@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from bench.bridge import contract as api, freeze, line_inputs
 from bench.line_pages import check
-from reader import layout
+from reader import layout, png
 from reader.gateway import GatewayError
 
 
@@ -17,14 +17,87 @@ BUDGET = api.Limits(calls=5)
 
 
 class LineTrialTests(unittest.TestCase):
+    def check_page_ink(self, width, pixels, bands):
+        """Account for each ink pixel on the prepared page exactly once."""
+        unclaimed = {i for i, shade in enumerate(pixels) if shade != 255}
+        count = len(unclaimed)
+        previous = 0
+        for top, bottom, boxes in bands:
+            self.assertTrue(previous <= top < bottom <= len(pixels)//width)
+            previous = bottom
+            edge = 0
+            for box in boxes:
+                self.assertTrue(all(type(v) is int for v in box))
+                left, first, right, last = box
+                self.assertTrue(edge <= left < right <= width and top <= first < last <= bottom)
+                edge = right
+                ink = {y*width+x for y in range(first, last) for x in range(left, right)
+                       if pixels[y*width+x] != 255}
+                self.assertTrue(ink and ink <= unclaimed)
+                unclaimed.difference_update(ink)
+                xs = [i % width for i in ink]
+                self.assertEqual(box, [min(xs), min(ink)//width, max(xs)+1, max(ink)//width+1])
+        self.assertEqual(len(unclaimed), 0, "Ink outside the labelled words")
+        return count
+
+    def test_frozen_word_boxes_account_for_every_ink_pixel_without_fonts(self):
+        raw = Path(line_inputs.__file__).with_name("stand_in_words.json").read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(), "49191fc77d5657e05b8ed6469e47c819648799207d5a154c7b2612f242960e14")
+        labels = json.loads(raw)
+        inputs = line_inputs.approved()
+        words = ink = 0
+        for name, ref, original in check.pages():
+            self.assertEqual(check.check_page(name, ref, original), len(ref["lines"]))
+            page = inputs.pop(name)
+            self.assertEqual((page["turn"], page["source"]), (ref["clockwise"], ref["image_sha256"]))
+            copy, pixels = layout.prepare_with_pixels(*png.decode(original), page["turn"])
+            self.assertEqual(freeze.digest(copy["image_base64"]), page["prepared"])
+            width = copy["width"]
+            bands = []
+            for i, (crop, line) in enumerate(zip(page["crops"], ref["lines"], strict=True)):
+                top, bottom, key = crop
+                self.assertEqual(freeze.digest(layout.line_png(width, pixels, top, bottom)), key)
+                src, index, boxes = labels.pop(key)
+                self.assertEqual((src, index, len(boxes)), (name, i, len(line["text"].split())))
+                self.assertEqual([boxes[0][0], min(b[1] for b in boxes),
+                                  boxes[-1][2], max(b[3] for b in boxes)], line["bounds"])
+                bands.append((top, bottom, boxes))
+                words += len(boxes)
+            ink += self.check_page_ink(width, pixels, bands)
+            if name == "mixed-birds":
+                # Losing the right edge of this word removes only one
+                # antialiased pixel, still almost as light as the paper.
+                box = bands[3][2][1]
+                self.assertEqual(box, [151, 160, 314, 194])
+                edge = [(y, pixels[y*width+313]) for y in range(160, 194) if pixels[y*width+313] != 255]
+                self.assertEqual(edge, [(170, 253)])
+                box[2] -= 1
+                with self.assertRaisesRegex(AssertionError, "Ink outside"):
+                    self.check_page_ink(width, pixels, bands)
+        self.assertEqual((inputs, labels, words, ink), ({}, {}, 110, 99648))
+
+    def test_word_coverage_detects_a_missing_edge_and_loose_or_duplicate_bounds(self):
+        row = bytes([254, 0, 255])
+        self.assertEqual(self.check_page_ink(3, row, [(0, 1, [[0, 0, 2, 1]])]), 2)
+        with self.assertRaisesRegex(AssertionError, "Ink outside"):
+            self.check_page_ink(3, row, [(0, 1, [[1, 0, 2, 1]])])
+        for boxes in ([[0, 0, 3, 1]], [[0, 0, 2, 1], [1, 0, 2, 1]]):
+            with self.assertRaises(AssertionError):
+                self.check_page_ink(3, row, [(0, 1, boxes)])
+
     @unittest.skipUnless(find_spec("PIL"), "Rebuilding the independent word ink requires Pillow")
     def test_rebuild_crop_pins_and_independent_word_layers(self):
-        from PIL import features
+        from PIL import __version__, features
         from bench.line_pages.generate import FONTS
         if not features.check("raqm") or not all(
                 (FONTS / f"Noto{family}{lang}-{weight}.ttf").is_file()
                 for family in ("Sans", "Serif") for lang in ("", "Bengali") for weight in ("Regular", "Bold")):
             self.skipTest("Rebuilding the frozen layers requires RAQM and Noto")
+        # Only the original rendering toolchain can serve as a byte-for-byte
+        # reproduction check. Every environment checks the stored pixels above.
+        renderer = (__version__, features.version("raqm"), features.version("freetype2"))
+        if renderer != ("10.2.0", "0.10.1", "2.13.2"):
+            self.skipTest("Exact regeneration requires Pillow 10.2.0, RAQM 0.10.1 and FreeType 2.13.2")
         rebuilt = freeze.fixtures()
         root = Path(line_inputs.__file__).parent
         for name, data in rebuilt.items():

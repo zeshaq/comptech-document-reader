@@ -237,9 +237,11 @@ The labels come from rendering each word separately and reproducing
 every source pixel. They do not come from a model. No saved OCR output
 is sent to or consumed by this drill.
 
-To reproduce both small files in a new directory, use the viewer's
-Pillow and RAQM environment with regular and bold Noto Sans and Noto Serif
-in both scripts. Regeneration is optional.
+To reproduce both small files in a new directory, use the original
+Pillow 10.2.0, RAQM 0.10.1 and FreeType 2.13.2 environment with regular
+and bold Noto Sans and Noto Serif in both scripts. Regeneration is
+optional. The explicit command always checks the original pixels and
+refuses to generate labels if even one differs.
 
 ```sh
 python3 -B -m bench.bridge.freeze /tmp/new-reader-fixtures
@@ -329,3 +331,13 @@ on each prepared raster. Include a negative check for a pixel missed on
 an edge. Keep the independent font regeneration test separate and run
 it in the documented reference environment. Never ignore a mismatch in
 an attempted reconstruction. Record the results for all three environments.
+
+Independent plan review at `68c9481` counted 937,750 prepared pixels.
+Of the 99,648 ink pixels, 23,317 would be missed by a threshold at 128.
+Use every value except white. Moving each of the 440 box edges inward
+by one pixel lost ink. On the fourth line of the bird count, the
+second word would lose just one pixel at (313, 170) with grey value
+253. The new test includes this example and verifies the original
+labels without invoking a font renderer. The automatic reproduction
+test checks its tools before starting and skips with a reason when
+they are unavailable. An attempted rebuild still fails on any difference.
