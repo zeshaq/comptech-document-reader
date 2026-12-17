@@ -29,10 +29,24 @@ async function inspectIssues() {
     document.activeElement.dispatchEvent(event);
     return event.defaultPrevented;
   }
-  function visible(el, region, top = 0) {
+  function visible(el, region) {
     const b = el.getBoundingClientRect(), a = region.getBoundingClientRect();
     return b.width && b.height && b.left >= a.left-1 && b.right <= a.right+1 &&
-      b.top >= Math.max(a.top,top)-1 && b.bottom <= a.bottom+1;
+      b.top >= a.top-1 && b.bottom <= a.bottom+1;
+  }
+  function revealed(el, pane) {
+    // A wrapped warning or a zoomed mark can exceed a phone's pane.
+    // Check both ends of each oversized axis, then restore the view.
+    const b = el.getBoundingClientRect(), a = pane.getBoundingClientRect();
+    if (b.height <= a.height && b.width <= a.width) return visible(el,pane);
+    const fits = (start,end,first,last) => end > start && start >= first-1 &&
+      (end-start > last-first ? start <= first+5 : end <= last+1);
+    if (!fits(b.left,b.right,a.left,a.right) || !fits(b.top,b.bottom,a.top,a.bottom)) return false;
+    const {scrollLeft,scrollTop} = pane;
+    pane.scrollBy(Math.max(0,Math.ceil(b.right-a.right)), Math.max(0,Math.ceil(b.bottom-a.bottom)));
+    const end = el.getBoundingClientRect();
+    pane.scrollTo(scrollLeft,scrollTop);
+    return end.bottom > a.top && end.bottom <= a.bottom+1 && end.right > a.left && end.right <= a.right+1;
   }
   async function close(dialog, button) {
     const closed = new Promise(resolve => dialog.addEventListener("close", resolve, {once:true}));
@@ -160,11 +174,11 @@ async function inspectIssues() {
         if (!n) get("boxes").click();
         check(get("issuesTab").querySelector(".count").textContent === String(page.issues.length) &&
           selected() === all("#issues .choice")[i] && document.activeElement === selected() &&
-          visible(selected(),get("readings")), "selected issue");
+          revealed(selected(),get("readings")), "selected issue");
         const region = document.querySelector("#marks .mark.issue.selected");
         const box = version === "copy" ? issue.box : issue.source_box;
         const label = get("details").querySelector(".bounds");
-        check(box ? region?.dataset.index === String(i) && visible(region,get("viewport")) &&
+        check(box ? region?.dataset.index === String(i) && revealed(region,get("viewport")) &&
           label?.textContent === "[" + box.join(", ") + "] px" : !label && !region, "region");
         evidence(entry);
         visits++;
