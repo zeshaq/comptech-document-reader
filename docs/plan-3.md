@@ -191,3 +191,22 @@ up to 868 ms preparation and a 120 ms gap for encoding. These are samples
 on this machine. They exclude the request, model and network. A partially
 noisy image can still produce a spurious crop. Very broad areas of uniform
 dark tone can look like paper. Limit the experiment to single-column print.
+
+## Frozen comparison
+
+Freeze the detectors, scoring rules, control modules, comparison program,
+parameters and inputs at `adeab3fdb427a632bad2b5338a3b1a6cf23ddf12` before
+opening the independent layouts. The complete unit suite passed 105 tests.
+Independent review of the candidate and test blobs at this revision
+passed 20 scan tests and confirmed the two fixes. It checked 400 full
+projections over 17,024,076 pixels, 80 sloped patterns and 6,000 rotation
+trials. Of the sloped patterns, 73 recovered the exact rises and line
+counts, six exceeded the line limit and one exceeded the region limit.
+The reviewer measured up to 1.038 seconds on additional large rasters
+and 305 ms between checks surrounding a PNG encode. Encoding is a
+bounded operation but cannot be interrupted mid-compression.
+
+Run `python3 -B -m bench.scans.compare --evaluation --details` with the
+system renderer. Keep the report digest, both controls, errors, blank
+controls and unfavourable differences. A re-run at the same fixed revision
+may verify the result. Any further detector work needs a new reservation.
