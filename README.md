@@ -121,6 +121,8 @@ region. It says nothing about the correctness of the text.
   The version includes a random value to reject replies from another page.
   Each reply must echo that version and contain just one line with
   crop-relative boxes, positioned words and unrounded confidences.
+  Line and word text must contain no line breaks, even at the end.
+  The reader preserves other spacing.
 - On success, index `i` identifies the same line in `lines`,
   `reading_copy.line_crops` and `gateway_calls`. Each crop includes its
   `crop_version` and padded `bounds` on the reading copy. Line and word
@@ -132,7 +134,8 @@ region. It says nothing about the correctness of the text.
   or disconnect stops further calls. Failure replies retain available IDs
   and usage from accepted crops. They omit partial text, geometry and images.
 - All exchanges share the request deadline and a 256 KiB total gateway reply
-  body limit. Each token count is an integer from 0 to 2,147,483,647.
+  body limit. Each token count per crop is an integer from 0 to 2,147,483,647.
+  The page total may be higher.
   No retries or whole-page fallback occur.
 
 Run `python3 -B -m unittest discover -s tests -p test_line_read.py -v` to

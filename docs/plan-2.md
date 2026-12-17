@@ -74,3 +74,19 @@ omitted or duplicated lines, including the faded page and all quarter turns.
 These are single-column pages with at least six white rows between lines.
 Four or fewer blank rows can merge lines and detached marks farther away
 can split. This does not establish accuracy on arbitrary scans.
+
+## Scoring and exchange reviews · 17 December 2026
+
+Independent Codex review of `b7b2178` against the scoring protocol in
+`76d5f92` reproduced both prediction file hashes, 68 input image hashes and
+all [edit counts](../bench/line_pages/README.md#results--17-december-2026).
+All eight layout and scoring tests passed. The reviewer caught a reporting
+error. Handwriting v1 improved on five pages and tied on the bird count.
+The printed base improved on all six.
+
+At `95ab266` independent review passed 59 tests and the exact 256 KiB reply
+boundary with 1, 2 and 32 calls. A separate probe found that one line entry
+could contain embedded or trailing line breaks. Lab-3 now checks each line
+and word before crediting usage. The reviewer verified all 22 line-break
+probes on the second crop stopped with HTTP 502, no partial text and only
+the first crop's usage. The documented token count limit applies per crop.

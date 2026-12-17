@@ -101,8 +101,8 @@ completion ID and `x-request-id`. A proposed `X-Comptech-Deadline-Ms`
 carries an absolute Unix millisecond deadline, bounded locally. Those
 headers do not exist in the current reader exchange.
 
-The six new pages need four or five calls each. The proposed test grant of
-three calls per minute would interrupt every one. Check aggregate request
+The six new pages need four or five calls each. The example limit of three
+calls per minute cannot fit a full page in one quota window. Check aggregate request
 and token budgets, including inline base64, before admitting a live page.
 Coordinate an authenticated test grant or a different batching contract
 before running this experiment. No grant or deployment is enabled here.

@@ -173,6 +173,8 @@ def exchange(gateway, body, receipt, size, version):
 def place_line(line, top, copy):
     """Lift validated crop-local boxes to the reading copy and original."""
     for item in [line, *line["words"]]:
+        # One array entry can still contain embedded or trailing line breaks.
+        require(item["text"].splitlines() == [item["text"]])
         box = item["box"]
         left, y0, right, y1 = box["bounds"]
         bounds = [left, top + y0, right, top + y1]
@@ -201,11 +203,11 @@ def read_lines(req, copy, pixels, bands, gateway, trace):
                 trace["gateway_calls"].append(receipt)
         require(len(reply["lines"]) == 1)
         require(all(count < 2**31 for count in reply["usage"].values()))
+        line = reply["lines"][0]
+        place_line(line, top, copy)
         receipt["usage"] = reply["usage"]
         for key, value in reply["usage"].items():
             totals[key] += value
-        line = reply["lines"][0]
-        place_line(line, top, copy)
         lines.append(line)
         copy["line_crops"].append(dict(crop_version=version, bounds=[0, top, width, bottom]))
     return dict(page=1, copy_version=copy["copy_version"], lines=lines,

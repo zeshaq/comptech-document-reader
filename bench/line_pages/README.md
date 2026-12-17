@@ -70,9 +70,11 @@ On line crops, handwriting v1 transcribed ২১, ১২, ৩ and ৩৬ as 21, 
 and 36 on the bilingual bird count. Keep the script of the original digits
 in OCR evidence. A caller can request separate normalised values later.
 
-Line splitting helped on all six layouts. These small, clean, single-column
-printed pages cannot establish handwriting or real-world accuracy. The
-model runs supplied text only. They do not prove word positions, confidence,
+The base improved on all six pages. Handwriting v1 improved on five and
+tied on the bird count at four line edits out of five in each pass.
+These small, clean, single-column printed pages cannot establish handwriting
+or real-world accuracy. The model runs supplied text only. They do not
+prove word positions, confidence,
 the gateway integration or the lab deadline. A page used four or five
 generations in the crop arm. No service or model was promoted.
 

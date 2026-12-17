@@ -161,6 +161,43 @@ class LineReadTests(ReadCase):
                 self.assertNotIn("reading_copy", failure)
                 self.assertNotIn("usage", failure["gateway_calls"][0])
 
+    def test_reject_line_breaks_in_line_and_word_text(self):
+        def broken(req):
+            page = scripted_crop(req)
+            if req["metadata"]["line_index"] == 1:
+                line = page["lines"][0]
+                item = line["words"][0] if word else line
+                item["text"] = "নীল" + separator + suffix
+            return page
+
+        self.fake.page = broken
+        for word in (False, True):
+            for separator, suffix in (("\n", "আকাশ"), ("\r", ""), ("\r\n", "আকাশ"),
+                                      ("\x85", ""), ("\u2028", "আকাশ"), ("\u2029", "")):
+                with self.subTest(word=word, separator=separator, suffix=suffix):
+                    self.fake.calls.clear()
+                    failure = self.invalid_reply()
+                    self.assertEqual(len(self.fake.calls), 2)
+                    first, second = failure["gateway_calls"]
+                    self.assertEqual(first["usage"]["total_tokens"], 32)
+                    self.assertNotIn("usage", second)
+                    self.assertNotIn("usage", failure)
+                    self.assertNotIn("reading_copy", failure)
+
+    def test_preserve_spacing_within_a_line(self):
+        text = "  Blue\t sky "
+
+        def spaced(req):
+            page = scripted_crop(req)
+            if req["metadata"]["line_index"] == 0:
+                page["lines"][0]["text"] = text
+            return page
+
+        self.fake.page = spaced
+        status, page = self.post()
+        self.assertEqual(status, 200)
+        self.assertEqual(page["lines"][0]["text"], text)
+
     def test_reject_unaccountable_usage_and_duplicate_ids(self):
         def script(reply):
             if duplicate:
