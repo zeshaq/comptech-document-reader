@@ -2,6 +2,7 @@
 import http.client
 import json
 import re
+import unicodedata
 import socket
 import threading
 import time
@@ -94,13 +95,28 @@ def payload(req, version):
                            messages=[{"role": "user", "content": content}]))
 
 
+def check_script(text, label):
+    """Validate strong script characters. Common digits and punctuation are neutral."""
+    require(label in ("Latin", "Bengali", "Mixed"))
+    latin = bengali = False
+    for char in text:
+        if "\u0980" <= char <= "\u09ff":
+            bengali = True
+        elif char.isalpha():
+            require("LATIN" in unicodedata.name(char, ""))
+            latin = True
+    if latin or bengali:
+        expected = "Mixed" if latin and bengali else "Latin" if latin else "Bengali"
+        require(label == expected)
+
+
 def evidence(item, width, height, version, *, line=False, threshold=0):
     require(type(item) is dict)
     keys = {"text", "script", "confidence", "bounds"}
     require(item.keys() == (keys | {"words"} if line else keys))
     require(isinstance(item["text"], str) and item["text"].strip())
     item["text"].encode("utf-8")
-    require(item["script"] in ("Latin", "Bengali", "Mixed"))
+    check_script(item["text"], item["script"])
     score(item["confidence"])
     bounds = item.pop("bounds")
     require(type(bounds) is list and len(bounds) == 4 and all(type(x) is int for x in bounds))
@@ -111,6 +127,8 @@ def evidence(item, width, height, version, *, line=False, threshold=0):
         require(type(item["words"]) is list and item["words"])
         for word in item["words"]:
             evidence(word, width, height, version, threshold=threshold)
+            x0, y0, x1, y1 = word["box"]["bounds"]
+            require(left <= x0 and top <= y0 and x1 <= right and y1 <= bottom)
     elif item["confidence"] < threshold:
         item["warning"] = "below_threshold"
 
@@ -129,16 +147,17 @@ def result(reply, size, threshold, version):
     page = parse(message["content"])
     require(page.keys() == {"page", "copy_version", "lines"})
     require(type(page["page"]) is int and page["page"] == 1 and page["copy_version"] == version)
-    require(type(page["lines"]) is list)
+    require(type(page["lines"]) is list and page["lines"])
     for line in page["lines"]:
         evidence(line, *size, version, line=True, threshold=threshold)
     return dict(page, model=MODEL, model_version=reply["model_version"], usage=usage)
 
 
-def read(raw, caller, port, deadline, started):
+def read(raw, caller, port, deadline, started, disconnected=lambda: False):
     trace = {"reader_version": VERSION}
     error = "invalid_request"
-    conn = timer = None
+    conn = watcher = None
+    done = threading.Event()
     try:
         req = parse(raw)
         require(all(identifier(req.get(key)) for key in TRACE))
@@ -147,6 +166,8 @@ def read(raw, caller, port, deadline, started):
             return failure("identity_conflict", **trace)
         validate_request(req)
         deadline = min(deadline, started + req["timeout_ms"] / 1000)
+        if time.monotonic() >= deadline or disconnected():
+            return failure("timeout", **trace)
         error = "invalid_image"
         width, height, pixels = png.decode(req["image_base64"])
         version = COPY
@@ -157,21 +178,24 @@ def read(raw, caller, port, deadline, started):
             version = prepared["copy_version"]
         body = payload(req, version)
         remaining = deadline - time.monotonic()
-        if remaining <= 0:
+        if remaining <= 0 or disconnected():
             return failure("timeout", **trace)
         error = "gateway_unavailable"
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=remaining)
         conn.connect()
 
-        # Bound the whole exchange even if the peer drips bytes continuously.
-        def expire(sock):
+        # Interrupt blocked gateway I/O on caller hangup or absolute expiry.
+        def watch(sock):
+            while time.monotonic() < deadline and not disconnected():
+                if done.wait(min(0.02, deadline - time.monotonic())):
+                    return
             try:
                 sock.shutdown(socket.SHUT_RDWR)
             except OSError:
                 pass
 
-        timer = threading.Timer(max(0, deadline - time.monotonic()), expire, (conn.sock,))
-        timer.start()
+        watcher = threading.Thread(target=watch, args=(conn.sock,))
+        watcher.start()
         conn.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
         with conn.getresponse() as response:
             request_id = response.getheader("x-request-id")
@@ -198,8 +222,9 @@ def read(raw, caller, port, deadline, started):
     except (ValueError, TypeError, KeyError, RecursionError, OSError, http.client.HTTPException):
         pass
     finally:
-        if timer:
-            timer.cancel()
+        if watcher:
+            done.set()
+            watcher.join()
         if conn:
             conn.close()
     return failure("timeout" if time.monotonic() >= deadline else error, **trace)

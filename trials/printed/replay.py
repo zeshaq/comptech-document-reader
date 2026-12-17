@@ -71,7 +71,7 @@ def main():
     images = {name: lab_image(name) for name in ("english", "bangla", "mixed")}
     request = json.loads((FIXTURES / "request.json").read_text())
     with bind(lambda p: HTTPServer(("127.0.0.1", p), Replay)) as gateway, \
-            bind(lambda p: make_server(gateway.server_port, port=p)) as reader:
+            make_server(gateway.server_port) as reader:
         gateway.pages = {"data:image/png;base64," + v: k for k, v in images.items()}
         threads = [Thread(target=s.serve_forever) for s in (gateway, reader)]
         for thread in threads:
@@ -93,7 +93,8 @@ def main():
                         if (word["text"], word["box"]["bounds"], word["confidence"]) != (
                                 source["text"], source["bounds"], source["confidence"]):
                             raise ValueError("Evidence changed")
-                    print(name, len(words), "words preserved:", " ".join(w["text"] for w in words))
+                    source = json.loads((ROOT / f"{name}.result.json").read_text())["model"]
+                    print(name, "archive", source, "via", result["model"], len(words), "words preserved:", " ".join(w["text"] for w in words))
                 finally:
                     client.close()
         finally:

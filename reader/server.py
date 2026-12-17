@@ -1,17 +1,36 @@
 """Loopback lab adapter. X-Test-Caller selects a fixture, never real authentication."""
+import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import socket
+import threading
 import time
 
 from .engine import failure, read
 
 MAX_BODY = 1_500_000
+LAB_PORTS = range(4010, 4020)
 
 
 class Handler(BaseHTTPRequestHandler):
-    def setup(self):
-        self.request.settimeout(self.server.timeout_seconds)
-        super().setup()
+    def handle(self):
+        self.started = time.monotonic()
+        self.deadline = self.started + self.server.timeout_seconds
+
+        # A socket timeout alone restarts with every byte of headers or body.
+        def stop_upload():
+            try:
+                self.connection.shutdown(socket.SHUT_RD)
+            except OSError:
+                pass
+
+        self.upload_timer = threading.Timer(self.server.timeout_seconds, stop_upload)
+        self.upload_timer.start()
+        try:
+            super().handle()
+        finally:
+            self.upload_timer.cancel()
+            self.upload_timer.join()
 
     def log_message(self, *args):
         pass
@@ -21,17 +40,32 @@ class Handler(BaseHTTPRequestHandler):
 
     def respond(self, status, obj):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        # After expiry, only attempt an immediate, non-blocking error response.
+        self.connection.settimeout(max(0, self.deadline - time.monotonic()))
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
+        self.connection.settimeout(max(0, self.deadline - time.monotonic()))
         self.wfile.write(data)
 
-    def do_POST(self):
-        started = time.monotonic()
+    def disconnected(self):
+        # The entire body has been read. In this one-request lab protocol,
+        # caller EOF (including a half-close) cancels the exchange.
         try:
-            length = int(self.headers.get("Content-Length", "0"))
+            return not self.connection.recv(1, socket.MSG_PEEK)
+        except BlockingIOError:
+            return False
+        except OSError:
+            return True
+
+    def do_POST(self):
+        try:
+            raw_length = self.headers.get("Content-Length", "").strip(" \t")
+            if not raw_length.isascii() or not raw_length.isdecimal():
+                raise ValueError
+            length = int(raw_length)
             if (self.path != "/v1/read" or not 0 < length <= MAX_BODY
                     or self.headers.get_content_type() != "application/json"
                     or len(self.headers.get_all("Content-Length")) != 1
@@ -39,13 +73,18 @@ class Handler(BaseHTTPRequestHandler):
                     or len(self.headers.get_all("X-Test-Caller", [])) != 1):
                 raise ValueError
             body = self.rfile.read(length)
-            if len(body) != length:
+            self.upload_timer.cancel()
+            if time.monotonic() >= self.deadline:
+                status, obj = failure("timeout")
+            elif len(body) != length:
                 return
-            status, obj = read(body, self.headers["X-Test-Caller"], self.server.gateway_port,
-                               started + self.server.timeout_seconds, started)
+            else:
+                self.connection.setblocking(False)
+                status, obj = read(body, self.headers["X-Test-Caller"], self.server.gateway_port,
+                                   self.deadline, self.started, self.disconnected)
         except ValueError:
-            status, obj = failure("invalid_request")
-        obj["elapsed_ms"] = int((time.monotonic() - started) * 1000)
+            status, obj = failure("timeout" if time.monotonic() >= self.deadline else "invalid_request")
+        obj["elapsed_ms"] = int((time.monotonic() - self.started) * 1000)
         self.respond(status, obj)
 
 
@@ -56,9 +95,20 @@ class LabServer(ThreadingHTTPServer):
 
 
 def make_server(gateway_port, *, port=0, timeout=2.0):
-    if type(gateway_port) is not int or gateway_port not in range(4010, 4020):
+    if type(gateway_port) is not int or gateway_port not in LAB_PORTS:
         raise ValueError("Expected a local test gateway port in 4010–4019.")
-    server = LabServer(("127.0.0.1", port), Handler)
-    server.gateway_port = gateway_port
-    server.timeout_seconds = min(timeout, 2.0)
-    return server
+    if type(port) is not int or (port and port not in LAB_PORTS):
+        raise ValueError("Expected a local reader port in 4010–4019.")
+    for candidate in (port,) if port else LAB_PORTS:
+        if candidate == gateway_port:
+            continue
+        try:
+            server = LabServer(("127.0.0.1", candidate), Handler)
+        except OSError as exc:
+            if port or exc.errno != errno.EADDRINUSE:
+                raise
+            continue
+        server.gateway_port = gateway_port
+        server.timeout_seconds = min(timeout, 2.0)
+        return server
+    raise OSError(errno.EADDRINUSE, "No local reader port available")

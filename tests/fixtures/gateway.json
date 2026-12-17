@@ -3,16 +3,16 @@
   "copy_version": "original-v1",
   "lines": [
     {"text":"Blue sky","script":"Latin","confidence":0.96,"bounds":[10,8,140,43],"words":[
-      {"text":"Blue","script":"Latin","confidence":0.97,"bounds":[10,8,76,43]},
-      {"text":"sky","script":"Latin","confidence":0.95,"bounds":[88,8,140,43]}
+      {"text":"Blue","script":"Latin","confidence":0.97,"bounds":[14,12,73,34]},
+      {"text":"sky","script":"Latin","confidence":0.95,"bounds":[92,12,137,40]}
     ]},
     {"text":"শিক্ষা ১২৩","script":"Bengali","confidence":0.89,"bounds":[8,55,164,93],"words":[
-      {"text":"শিক্ষা","script":"Bengali","confidence":0.87,"bounds":[8,55,76,93]},
-      {"text":"১২৩","script":"Bengali","confidence":0.91,"bounds":[108,55,164,93]}
+      {"text":"শিক্ষা","script":"Bengali","confidence":0.87,"bounds":[11,60,72,87]},
+      {"text":"১২৩","script":"Bengali","confidence":0.91,"bounds":[112,67,160,87]}
     ]},
     {"text":"City ঢাকা","script":"Mixed","confidence":0.94,"bounds":[9,111,144,148],"words":[
-      {"text":"City","script":"Latin","confidence":0.96,"bounds":[9,111,69,148]},
-      {"text":"ঢাকা","script":"Bengali","confidence":0.92,"bounds":[84,111,144,148]}
+      {"text":"City","script":"Latin","confidence":0.96,"bounds":[12,116,67,144]},
+      {"text":"ঢাকা","script":"Bengali","confidence":0.92,"bounds":[87,118,142,139]}
     ]}
   ]
 }

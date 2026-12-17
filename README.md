@@ -85,3 +85,17 @@ Reordered columns and simultaneous extra and missing regions can cause false
 warnings. These checks never change transcription, scores or quality decisions.
 If regions overflow or the comparison would exceed 250,000 pairs,
 `alignment.status` is `unavailable`. See the [four-page trial](trials/scans/README.md).
+
+### Lab limits and evaluation
+
+The two-second service deadline includes headers, upload and the gateway
+exchange. A shorter caller budget is checked from the start of the request
+once the body is available. On caller disconnect, including a TCP half-close,
+the reader closes its gateway connection. Only a real gateway and model
+server can confirm whether work and charges stop. The 1 MiB upload limit
+remains in force. A turned or contrast-adjusted PNG can compress less well,
+so its separate output limit is 2,008,192 bytes before base64 encoding.
+
+See the [offline evaluation guide](bench/evaluation.md) for separate
+Bangla and English scoring and the [segmentation comparison](bench/README.md)
+for the development grids.

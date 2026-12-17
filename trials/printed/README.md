@@ -10,8 +10,9 @@ bad highlights.
 
 Three separate direct Anthropic Messages requests succeeded with HTTP 200.
 Each sent one invented 800 × 540 PNG and [the same instructions](prompt.txt).
-The model was `claude-sonnet-4-6`, with temperature 0 and a 1,400 output token
-limit. This was an isolated experiment outside the reader. No credentials or
+The saved responses identify `claude-sonnet-4-6`. The original run used
+temperature 0 and a 1,400 token output limit according to the experiment
+notes. The saved response files do not independently verify those settings. This was an isolated experiment outside the reader. No credentials or
 live client are needed to replay the recorded observations.
 
 | Page | Exact words | Mean box overlap | Boxes at least 50% | Seconds | Input / output tokens | Estimated USD |

@@ -46,9 +46,14 @@ class GatewayHandler(BaseHTTPRequestHandler):
         server = self.server
         self.connection.settimeout(2)
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        key = request["metadata"]["call_id"]
+        server.headers[key] = dict(self.headers)
         server.calls.append((self.path, request))
         server.received.set()
-        key = request["metadata"]["call_id"]
+        if server.wait_for_close:
+            if not self.connection.recv(1):
+                server.disconnected.set()
+            return
         tokens = 21 if key == "second" else 20
         reply = dict(id="gw-" + key, model="scripted-ocr", model_version="fake-1",
                      usage=dict(prompt_tokens=tokens, completion_tokens=12,
@@ -84,6 +89,9 @@ def gateway():
         server.script = success
         server.page = fixture("gateway")
         server.calls = []
+        server.headers = {}
         server.received = Event()
+        server.wait_for_close = False
+        server.disconnected = Event()
         return server
     raise RuntimeError("No local gateway port available")

@@ -1,8 +1,9 @@
 # Matching printed words to local regions
 
 Four invented PNGs were prepared locally and sent in four separate, direct
-Anthropic Messages calls for this experiment. Each used `claude-sonnet-4-6`,
-temperature 0, a 3,600 token output limit and the same [prompt](prompt.txt).
+Anthropic Messages calls for this experiment. The saved responses identify `claude-sonnet-4-6`. The experiment notes
+record temperature 0, a 3,600 token output limit and the same [prompt](prompt.txt).
+The saved response files do not independently verify those settings.
 Only the prepared image and prompt were supplied. The reader itself continues
 to use the offline test gateway. The live calls took 37.92 seconds in total
 and used 2,632 input and 2,733 output tokens.

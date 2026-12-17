@@ -1,6 +1,6 @@
 """Deterministic large-grid stress case with one word per cell."""
 from PIL import Image, ImageDraw, ImageFont
-from .compare import load, coverage, cv2, np
+from .compare import GRID_CANDIDATE, load, coverage, cv2, np
 
 
 def grid(border):
@@ -24,7 +24,8 @@ def main():
     for border in (False, True):
         page, words = grid(border)
         for name, fn in (("v3",load("segment").segment_lines),
-                         ("v5",load("segment_v5").segment_lines_v5)):
+                         ("v5",load("segment_v5").segment_lines_v5),
+                         ("v5-fixed", load("segment_v5", GRID_CANDIDATE).segment_lines_v5)):
             lines = fn(page.copy())["lines"]
             polygons = [line["poly"] for line in lines]
             repeated = sum(sum(coverage([p], [word]) for p in polygons) > 1 for word in words)

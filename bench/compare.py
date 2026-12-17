@@ -14,11 +14,16 @@ SOURCE = Path.home() / "comptech-bengali-ai"
 REVISION = "b48b05717be286a73813240686cd9fa42e9aea4d"
 
 
-def load(name):
+GRID_CANDIDATE = "2dc76852b2d9b5a062b51fd4908d0db2b3b6b590"
+
+
+def load(name, revision=REVISION):
+    if revision not in (REVISION, GRID_CANDIDATE):
+        raise ValueError("Unreviewed benchmark revision")
     path = {"segment": "scan-service/app/segment.py",
             "segment_v5": "scan-service/app/segment_v5.py",
             "gcer": "eval/gcer.py"}[name]
-    blob = f"{REVISION}:{path}"
+    blob = f"{revision}:{path}"
     source = subprocess.check_output(["git", "--no-replace-objects", "-C", str(SOURCE),
                                       "cat-file", "blob", blob])
     module = ModuleType(name)

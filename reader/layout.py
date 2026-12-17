@@ -68,7 +68,7 @@ def prepare(width, height, pixels, clockwise=0):
         pixels = pixels.translate(scale)
     version = f"{VERSION}-cw{clockwise}" if clockwise else VERSION
     return dict(copy_version=version, clockwise=clockwise, page=1, width=width, height=height,
-                coordinates="pixels-top-left", image_base64=png.encode(width, height, pixels),
+                coordinates="pixels-top-left", image_base64=png.encode(width, height, pixels, limit=png.MAX_COPY_BYTES),
                 regions=regions(width, height, pixels) if high - low >= 16 else [])
 
 

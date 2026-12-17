@@ -1,0 +1,29 @@
+{
+  "dataset": "synthetic-holdout-1",
+  "pages": {
+    "en-01": {
+      "language": "en",
+      "font": "NotoSans",
+      "image_sha256": "17dac403640d5eebbbc618604409fda44f1001cdfc5ba69e55d9bad88699e749",
+      "reference_sha256": "c3122695efad25831e3d21f57d135938854a807c9135723c0a10ff381f705e0f"
+    },
+    "en-02": {
+      "language": "en",
+      "font": "NotoSerif",
+      "image_sha256": "c5e73b37da3a4ce86460ecbb17718a173c27dd3bfdd0ce2358f32dd2c92ceac1",
+      "reference_sha256": "bee0c4e5269786172fc04193de5b6d7493a9162c498250287ffc0050eae6d9ac"
+    },
+    "bn-01": {
+      "language": "bn",
+      "font": "NotoSansBengali",
+      "image_sha256": "0ca1aee939f63583b1e51aa474630a6ed563a641c795cf0cde932e721267f8d8",
+      "reference_sha256": "b7ae37bac6d491336352daa3928591343af6b74aaacc75d7a0b0501997b8eab6"
+    },
+    "bn-02": {
+      "language": "bn",
+      "font": "NotoSerifBengali",
+      "image_sha256": "8a3a96a219b461bbba8999b211a4e49a33534eb72ae1e7d220b191b4910fa024",
+      "reference_sha256": "0feac7160a8c3b309f68f4a4d65c9efd6859834573a8751043ef65ec3b77a31a"
+    }
+  }
+}

@@ -5,6 +5,8 @@ import zlib
 
 MAX_BYTES = 1_048_576
 MAX_PIXELS = 2_000_000
+# Rotation can destroy row-wise compression. Allow for filter bytes and zlib framing.
+MAX_COPY_BYTES = MAX_PIXELS + 4096 + 4096
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
@@ -56,7 +58,7 @@ def validate(encoded):
     return decode(encoded)[:2]
 
 
-def encode(width, height, pixels):
+def encode(width, height, pixels, *, limit=MAX_BYTES):
     if not (width > 0 and height > 0 and width * height == len(pixels) <= MAX_PIXELS):
         raise ValueError
 
@@ -71,6 +73,6 @@ def encode(width, height, pixels):
         rows[start:start+width] = pixels[y*width:(y+1)*width]
     data = (SIGNATURE + chunk(b"IHDR", header)
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
-    if len(data) > MAX_BYTES:
+    if len(data) > limit:
         raise ValueError
     return base64.b64encode(data).decode("ascii")

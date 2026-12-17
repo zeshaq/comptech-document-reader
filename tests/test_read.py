@@ -5,6 +5,7 @@ import http.client
 import io
 import json
 import logging
+import random
 from pathlib import Path
 import socket
 import struct
@@ -61,6 +62,7 @@ class ReadTests(unittest.TestCase):
             conn.request("POST", "/v1/read", data,
                          {"Content-Type": "application/json", "X-Test-Caller": caller})
             if disconnect:
+                self.assertTrue(self.fake.received.wait(1))
                 return
             response = conn.getresponse()
             return response.status, json.loads(response.read())
@@ -98,6 +100,32 @@ class ReadTests(unittest.TestCase):
         self.assertEqual(len(self.fake.calls), 1)
         self.check_image(0, "printed.png")
 
+    def test_boxes_cover_printed_ink(self):
+        status, reply = self.post()
+        self.assertEqual(status, 200)
+        width, height, pixels = png.decode(self.req["image_base64"])
+        # Independent labelled windows, measured against ink rather than scripted coordinates.
+        for line, (top, bottom, split, labels) in zip(reply["lines"], [
+                (0, 50, 82, ["Blue", "sky"]), (50, 100, 94, ["শিক্ষা", "১২৩"]),
+                (100, height, 76, ["City", "ঢাকা"])], strict=True):
+            for word, text, (a, b) in zip(line["words"], labels, [(0, split), (split, width)], strict=True):
+                points = [(x, y) for y in range(top, bottom) for x in range(a, b)
+                          if pixels[y * width + x] != 255]
+                xs, ys = zip(*points)
+                self.assertEqual(word["text"], text)
+                self.assertEqual(word["box"]["bounds"], [min(xs), min(ys), max(xs)+1, max(ys)+1])
+
+    def test_empty_page_script_and_line_containment(self):
+        self.fake.page["lines"] = []
+        self.invalid_reply()
+        for change in ({"script": "Bengali"}, {"script": "Mixed"}, {"bounds": [0, 0, 30, 20]}):
+            self.fake.page = fixture("gateway")
+            self.fake.page["lines"][0]["words"][0].update(change)
+            self.invalid_reply()
+        self.fake.page = fixture("gateway")
+        self.fake.page["lines"][2]["script"] = "Latin"
+        self.invalid_reply()
+
     def test_prepared_copy(self):
         width, height, original = png.decode(self.req["image_base64"])
         faded = bytes(130 + value // 4 for value in original)
@@ -134,6 +162,23 @@ class ReadTests(unittest.TestCase):
         self.assertEqual(reply["lines"][0]["words"][0]["box"]["copy_version"], "contrast-v1-cw90")
         self.fake.page["lines"][0]["bounds"] = [0, 0, 169, 10]
         self.assertEqual(self.post(request)[0], 502)
+
+    def test_rotated_copy_can_exceed_upload_limit(self):
+        rng = random.Random(222)
+        pixels = b"".join(row + row for row in (rng.randbytes(1000) for _ in range(1000)))
+        source = png.encode(2000, 1000, pixels)
+        self.fake.page["copy_version"] = "contrast-v1-cw90"
+        status, reply = self.post(dict(self.req, prepare=True, clockwise=90, image_base64=source))
+        self.assertEqual(status, 200)
+        copy = reply["reading_copy"]
+        data = base64.b64decode(copy["image_base64"], validate=True)
+        self.assertGreater(len(data), png.MAX_BYTES)
+        self.assertLessEqual(len(data), png.MAX_COPY_BYTES)
+        self.assertEqual((copy["width"], copy["height"]), (1000, 2000))
+        self.assertEqual(zlib.decompress(data[41:-16]),
+                         b"".join(b"\0" + pixels[x::2000][::-1] for x in range(2000)))
+        with self.assertRaises(ValueError):
+            png.decode(copy["image_base64"])
 
     def test_rotation_requires_explicit_preparation(self):
         for change in [dict(clockwise=90), dict(prepare=True, clockwise=True),
@@ -181,7 +226,8 @@ class ReadTests(unittest.TestCase):
             return success(reply)
 
         self.fake.script = both
-        second = dict(self.req, call_id="second", correlation_id="group-2", installation="south",
+        second = dict(self.req, image_base64=encode((FIXTURES / "blurred.png").read_bytes()),
+                      call_id="second", correlation_id="group-2", installation="south",
                       product="DataMesh", feature="AIX-021", idempotency_key="submission-2")
         with ThreadPoolExecutor(2) as pool:
             futures = [pool.submit(self.post), pool.submit(self.post, second, "lab-b")]
@@ -194,7 +240,13 @@ class ReadTests(unittest.TestCase):
                 expected = {k: req[k] for k in ("installation", "product", "feature", "call_id",
                                                 "correlation_id", "model_policy", "sensitivity")}
                 expected.update(reader_version="lab-1", copy_version="original-v1")
-                self.assertIn(expected, [call["metadata"] for _, call in self.fake.calls])
+                outgoing, = [call for _, call in self.fake.calls if call["metadata"] == expected]
+                image = outgoing["messages"][0]["content"][1]["image_url"]["url"]
+                self.assertEqual(image, "data:image/png;base64," + req["image_base64"])
+                headers = self.fake.headers[req["call_id"]]
+                self.assertEqual(set(headers), {"Host", "Content-Length", "Accept-Encoding", "Content-Type"})
+                self.assertEqual(headers["Host"], f"127.0.0.1:{self.fake.server_port}")
+                self.assertEqual(headers["Content-Type"], "application/json")
         self.assertEqual(len(self.fake.calls), 2)
 
     def test_unknown_and_conflicting_identities(self):
@@ -261,7 +313,11 @@ class ReadTests(unittest.TestCase):
 
     def test_no_retained_content(self):
         marker = "private-F3xQ"
-        self.req["document_version"] = marker + "-input"
+        # Put the input marker in actual pixels, and check both raw and encoded forms.
+        width, height, pixels = png.decode(self.req["image_base64"])
+        stamp = (marker + "-input").encode()
+        self.req["image_base64"] = png.encode(width, height, stamp + pixels[len(stamp):])
+        fragment = self.req["image_base64"][60:120]
         self.fake.page["lines"][0]["words"][0]["text"] = marker + "-output"
         captured = io.StringIO()
         handler = logging.StreamHandler(captured)
@@ -269,6 +325,7 @@ class ReadTests(unittest.TestCase):
         self.addCleanup(logging.getLogger().removeHandler, handler)
         with TemporaryDirectory() as directory, chdir(directory), redirect_stdout(captured), redirect_stderr(captured):
             self.assertIn(marker + "-output", str(self.post()))
+            self.assertIn(fragment, str(self.fake.calls))
             for status in [403, 200, 0]:
                 self.fake.script = lambda _: (status, (marker + "-error").encode())
                 result, reply = self.post()
@@ -299,4 +356,6 @@ class ReadTests(unittest.TestCase):
             self.assertNotIn(marker, str(clean))
             self.assertNotIn(marker, str(vars(self.server)))
             self.assertNotIn(marker, captured.getvalue())
+            for target in (clean, vars(self.server), captured.getvalue()):
+                self.assertNotIn(fragment, str(target))
             self.assertEqual(list(Path(".").rglob("*")), [])

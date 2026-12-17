@@ -59,3 +59,17 @@ tests and training pending source, consent, licence, sensitivity and prior
 training checks. Review draft transcriptions independently. Group related
 pages, writers and near-duplicates before assigning splits. Reserve unseen
 sources for final evaluation. None of the seven trial pages belongs there.
+
+## Candidate comparison and holdout
+
+The grid command also reads the v5 candidate at Bengali AI commit
+`2dc76852b2d9b5a062b51fd4908d0db2b3b6b590` on the local
+`codex/llm-evaluation` branch. It requires both commits in the same Git
+object database. The seven-page comparison remains pinned to the original
+revision. The grid candidate preserves short, detached horizontal strokes
+that the previous mask treated as rules. Both grids yielded 32 crops with
+all 32 centres covered and zero repeated centres. Verify on more tables
+before promotion. Long strokes and strokes touching rules still need tests.
+
+See [printed-text evaluation](evaluation.md) for the separate synthetic
+holdout and offline scoring of actual reader responses.
