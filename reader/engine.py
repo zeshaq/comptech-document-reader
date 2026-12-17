@@ -9,7 +9,7 @@ import time
 
 from . import layout, png
 
-VERSION = "lab-1"
+VERSION = "lab-2"
 COPY = "original-v1"
 MODEL = "scripted-ocr"
 MAX_REPLY = 256 * 1024
@@ -64,7 +64,7 @@ def score(number):
 def validate_request(req):
     required = {*IDENTITY, *TRACE, *FIXED, "image_base64", "page", "max_pages",
                 "timeout_ms", "idempotency_key", "document_version"}
-    require(required <= req.keys() <= required | {"threshold", "prepare", "clockwise"})
+    require(required <= req.keys() <= required | {"prepare", "clockwise"})
     require(all(req[key] == val for key, val in FIXED.items()))
     require(identifier(req["idempotency_key"]) and identifier(req["document_version"]))
     for name in ("page", "max_pages", "timeout_ms"):
@@ -74,7 +74,6 @@ def validate_request(req):
     if "clockwise" in req:
         require(req.get("prepare") and type(req["clockwise"]) is int
                 and req["clockwise"] in (0, 90, 180, 270))
-    score(req.get("threshold", 0))
 
 
 def payload(req, version):
@@ -110,7 +109,7 @@ def check_script(text, label):
         require(label == expected)
 
 
-def evidence(item, width, height, version, *, line=False, threshold=0):
+def evidence(item, width, height, version, *, line=False):
     require(type(item) is dict)
     keys = {"text", "script", "confidence", "bounds"}
     require(item.keys() == (keys | {"words"} if line else keys))
@@ -126,14 +125,12 @@ def evidence(item, width, height, version, *, line=False, threshold=0):
     if line:
         require(type(item["words"]) is list and item["words"])
         for word in item["words"]:
-            evidence(word, width, height, version, threshold=threshold)
+            evidence(word, width, height, version)
             x0, y0, x1, y1 = word["box"]["bounds"]
             require(left <= x0 and top <= y0 and x1 <= right and y1 <= bottom)
-    elif item["confidence"] < threshold:
-        item["warning"] = "below_threshold"
 
 
-def result(reply, size, threshold, version):
+def result(reply, size, version):
     require(reply["model"] == MODEL and reply["model_version"] == "fake-1")
     usage = reply["usage"]
     require(type(usage) is dict and usage.keys() == {"prompt_tokens", "completion_tokens", "total_tokens"})
@@ -149,7 +146,7 @@ def result(reply, size, threshold, version):
     require(type(page["page"]) is int and page["page"] == 1 and page["copy_version"] == version)
     require(type(page["lines"]) is list and page["lines"])
     for line in page["lines"]:
-        evidence(line, *size, version, line=True, threshold=threshold)
+        evidence(line, *size, version, line=True)
     return dict(page, model=MODEL, model_version=reply["model_version"], usage=usage)
 
 
@@ -209,7 +206,7 @@ def read(raw, caller, port, deadline, started, disconnected=lambda: False):
             reply = parse(raw_reply)
             require(identifier(reply["id"]) and request_id in (None, reply["id"]))
             trace["gateway_call_id"] = reply["id"]
-            output = result(reply, (width, height), req.get("threshold", 0), version)
+            output = result(reply, (width, height), version)
             if req.get("prepare"):
                 output["reading_copy"] = prepared
                 bounds = [word["box"]["bounds"] for line in output["lines"]

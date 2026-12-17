@@ -56,8 +56,9 @@ The reader keeps no job list, callback address or retry history.
    [23, 14, 33, 19] on the copy if the scale is unchanged.
 5. **Check the evidence.** Require boxes inside the copy, known versions and
    finite numeric scores from 0 to 1. Reject booleans and missing scores.
-   Flag a word strictly below the caller's advisory threshold. Equality does
-   not trigger a flag. Preserve the exact text even when flagged.
+   Preserve the exact text and line and word scores. When preparing a copy,
+   report numeric overlap with local regions. The caller applies its review
+   rules. See the [lab-2 response](../README.md#rotation-and-box-agreement).
 6. **When requested, extract fields and tables.** Keep the original beside
    each normalised value and link it to the source boxes. Compare coded and
    printed identity details and show disagreements. Combine reading, location

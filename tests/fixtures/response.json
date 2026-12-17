@@ -1,5 +1,5 @@
 {
-  "status":"success","call_id":"first","correlation_id":"group-1","reader_version":"lab-1",
+  "status":"success","call_id":"first","correlation_id":"group-1","reader_version":"lab-2",
   "gateway_call_id":"gw-first","elapsed_ms":2,"model":"scripted-ocr","model_version":"fake-1",
   "usage":{"prompt_tokens":20,"completion_tokens":12,"total_tokens":32},
   "page":1,"copy_version":"original-v1",

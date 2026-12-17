@@ -138,6 +138,10 @@ class ReadTests(unittest.TestCase):
         copy = reply["reading_copy"]
         self.assertEqual(copy["copy_version"], "contrast-v1")
         self.assertTrue(copy["regions"])
+        self.assertEqual(set(reply["alignment"]), {"status", "words"})
+        self.assertEqual(len(reply["alignment"]["words"]), 6)
+        self.assertTrue(all(0 <= item["runner_up"] <= item["overlap"] <= 1
+                            for item in reply["alignment"]["words"]))
         self.assertEqual(reply["lines"][0]["words"][0]["box"]["copy_version"], "contrast-v1")
         sent = self.fake.calls[-1][1]
         self.assertEqual(sent["metadata"]["copy_version"], "contrast-v1")
@@ -192,7 +196,7 @@ class ReadTests(unittest.TestCase):
         self.assertEqual(self.post(dict(self.req, prepare=True, image_base64=wide))[0], 422)
         self.assertEqual(self.fake.calls, [])
 
-    def test_advisory_threshold(self):
+    def test_preserves_uncertain_readings_without_decisions(self):
         lines = self.fake.page["lines"]
         lines[0]["text"] = "Bleu sky"
         lines[0]["words"][0]["text"] = "Bleu"
@@ -204,8 +208,12 @@ class ReadTests(unittest.TestCase):
         words = [w for line in reply["lines"] for w in line["words"]]
         self.assertEqual([w["confidence"] for w in words], scores)
         self.assertEqual(words[0]["text"], "Bleu")
-        self.assertEqual([w.get("warning") for w in words],
-                         ["below_threshold", None, None, "below_threshold", None, None])
+        for item in words + reply["lines"]:
+            self.assertNotIn("warning", item)
+        self.assertEqual([line["confidence"] for line in reply["lines"]],
+                         [line["confidence"] for line in lines])
+        self.assertEqual(self.post(dict(self.req, threshold=0.6))[0], 400)
+        self.assertEqual(len(self.fake.calls), 1)
         self.assertEqual(reply.keys(), fixture("response").keys())
 
     def test_unchanged_cropped_and_blurred(self):
@@ -239,7 +247,7 @@ class ReadTests(unittest.TestCase):
                 self.assertEqual(reply["usage"]["total_tokens"], 32 + i)
                 expected = {k: req[k] for k in ("installation", "product", "feature", "call_id",
                                                 "correlation_id", "model_policy", "sensitivity")}
-                expected.update(reader_version="lab-1", copy_version="original-v1")
+                expected.update(reader_version="lab-2", copy_version="original-v1")
                 outgoing, = [call for _, call in self.fake.calls if call["metadata"] == expected]
                 image = outgoing["messages"][0]["content"][1]["image_url"]["url"]
                 self.assertEqual(image, "data:image/png;base64," + req["image_base64"])

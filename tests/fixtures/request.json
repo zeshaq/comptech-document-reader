@@ -13,6 +13,5 @@
   "model_policy": "offline",
   "sensitivity": "synthetic",
   "max_pages": 1,
-  "timeout_ms": 2000,
-  "threshold": 0.6
+  "timeout_ms": 2000
 }

@@ -37,26 +37,23 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual((w, h), (3, 2) if angle == 180 else (2, 3))
             self.assertEqual(actual, bytes(pixels[i] for i in order))
 
-    def test_alignment_does_not_shift_after_missing_word(self):
-        a, b, c = [[x, 0, x+8, 8] for x in (0, 10, 20)]
-        result = layout.compare([a, b, c], [a, c])
-        self.assertEqual([(m["word"], m["region"]) for m in result["matches"]], [(0, 0), (1, 2)])
-        self.assertEqual(result["warnings"], [])
-        self.assertEqual(result["unmatched_regions"], [1])
-
-    def test_alignment_rejects_ambiguous_matches_and_limits_work(self):
+    def test_overlap_keeps_low_scores_and_input_order(self):
         a, b = [0, 0, 8, 8], [8, 0, 16, 8]
-        for result in (layout.compare([a, b], [[0, 0, 16, 8]]), layout.compare([a], [a, a])):
-            self.assertFalse(result["matches"])
-            self.assertTrue(result["warnings"])
-            self.assertEqual(result["warnings"][0]["reason"], "ambiguous_match")
+        result = layout.compare([a, b], [b, [0, 0, 2, 8], a])
+        self.assertEqual(result["words"], [
+            dict(word=0, region=1, overlap=1, runner_up=0),
+            dict(word=1, region=0, overlap=0.25, runner_up=0),
+            dict(word=2, region=0, overlap=1, runner_up=0)])
+
+    def test_equal_candidates_and_absent_regions(self):
+        a, b, both = [0, 0, 8, 8], [8, 0, 16, 8], [0, 0, 16, 8]
+        self.assertEqual(layout.compare([a, b], [both])["words"],
+                         [dict(word=0, region=None, overlap=0.5, runner_up=0.5)])
+        for regions in ([], [b]):
+            self.assertEqual(layout.compare(regions, [a])["words"],
+                             [dict(word=0, region=None, overlap=0, runner_up=0)])
+
+    def test_unavailable_comparison_is_distinct_from_zero_overlap(self):
+        a = [0, 0, 8, 8]
         self.assertEqual(layout.compare(None, [a]), {"status": "unavailable"})
         self.assertEqual(layout.compare([a]*501, [a]*500), {"status": "unavailable"})
-
-    def test_order_conflict_does_not_replace_evidence(self):
-        a, b = [0, 0, 8, 8], [8, 0, 16, 8]
-        result = layout.compare([a, b], [b, a])
-        self.assertEqual(result["matches"], [])
-        self.assertEqual([w["reason"] for w in result["warnings"]], ["order_conflict"]*2)
-        self.assertEqual(result["unmatched_regions"], [0, 1])
-        self.assertEqual(layout.compare([], [a])["warnings"][0]["reason"], "no_overlap_match")

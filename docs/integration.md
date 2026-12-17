@@ -35,7 +35,7 @@ Return only requested content plus the information needed to trace it.
 Use made-up documents only. Test caller behaviour in the caller's own project.
 
 1. Read printed Bangla and English pages against known text, word boxes and confidences. Include mixed text.
-2. Preserve uncertain words and their scores exactly. Test an advisory flag strictly below a caller-supplied threshold, including equality. digidoc sets the threshold and tests its own decisions.
+2. Preserve uncertain words and their scores exactly. Reject the old threshold parameter. Return numeric agreement when comparing boxes. digidoc tests thresholds and review flags.
 3. On a blurred or cropped page preserve the original, identify the reading copy and return no quality verdict. digidoc tests the verdict separately.
 4. Normalise Bangla digits, lakh and crore grouping, taka amounts, month names and Bengali calendar dates alongside the originals.
 5. Extract a fictional national ID's fields with source boxes and confidence. Leave acceptance to digidoc.

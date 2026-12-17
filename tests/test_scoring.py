@@ -56,7 +56,7 @@ def report():
               (["১", "২", "৩"], ["১", "৩"]),
               (["ঢা", "কা"], ["ঢা", "কি"])]
     return dict(source="scripted", fixture="hand-labelled-1", scorer="edits-1",
-                model="scripted-ocr", model_version="fake-1", reader_version="lab-1",
+                model="scripted-ocr", model_version="fake-1", reader_version="lab-2",
                 english_words=score(english), bangla_graphemes=score(bangla),
                 tables="unmeasured", live_model_accuracy="unmeasured")
 

@@ -38,9 +38,8 @@ All four responses have the expected number of words. Compare each word
 in reading order after Unicode NFC normalisation. For this small comparison,
 a model box is correct if its intersection with its reference ink box divided
 by their union is at least 0.5. That reference is used only for evaluation.
-The reader compares predictions against local regions without seeing the
-reference. It flagged 67 incorrect and two correct boxes. It retained 21
-unambiguous matches. It never rewrites model positions or text.
+The original lab-1 rule survives only in the offline scorer. It flagged 67 incorrect and two correct boxes. It retained 21
+unambiguous matches. The current lab-2 reader returns numeric agreement instead.
 
 The rotated fixture is a blurred quarter-turn with a supplied correction.
 The faded scan uses blur, reduced contrast and seeded noise. They share the

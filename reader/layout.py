@@ -85,34 +85,19 @@ def overlap(a, b):
 
 
 def compare(regions, bounds):
-    """Attach only unique, reciprocal matches. Zero-based indices are page-local."""
+    """Measure geometric overlap. Leave assignment and review policy to the caller."""
     if regions is None or len(bounds) * len(regions) > 250_000:
         return {"status": "unavailable"}
-    candidates = [[] for _ in bounds]
-    claims = [0] * len(regions)
-    for i, box in enumerate(bounds):
-        for j, region in enumerate(regions):
-            score = overlap(box, region)
-            if score >= 0.5:
-                candidates[i].append((j, score))
-                claims[j] += 1
-    matches = []
-    warnings = []
-    used = set()
-    for i, options in enumerate(candidates):
-        if not options:
-            warnings.append(dict(word=i, reason="no_overlap_match"))
-        elif len(options) != 1 or claims[options[0][0]] != 1:
-            warnings.append(dict(word=i, reason="ambiguous_match"))
-        else:
-            j, score = options[0]
-            # A simple row-order alignment can skip the excess on one side.
-            # Anything beyond that would require both omissions and additions.
-            delta = len(regions) - len(bounds)
-            if not min(0, delta) <= j - i <= max(0, delta):
-                warnings.append(dict(word=i, reason="order_conflict", candidate=j))
-                continue
-            used.add(j)
-            matches.append(dict(word=i, region=j, overlap=round(score, 4)))
-    return dict(status="compared", matches=matches, warnings=warnings,
-                unmatched_regions=[i for i in range(len(regions)) if i not in used])
+    words = []
+    for index, box in enumerate(bounds):
+        best = second = 0.0
+        region = None
+        for j, candidate in enumerate(regions):
+            score = overlap(box, candidate)
+            if score > best:
+                second, best, region = best, score, j
+            elif score > second:
+                second = score
+        words.append(dict(word=index, region=region if best > second else None,
+                          overlap=best, runner_up=second))
+    return dict(status="compared", words=words)

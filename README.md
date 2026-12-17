@@ -32,8 +32,9 @@ is public test data and provides no authentication. Use loopback only.
 The lab accepts a metadata-free 8-bit greyscale PNG with one unfiltered image
 data chunk, up to 1 MiB and two million pixels. The deadline is at most two
 seconds. The simulated response supplies word text, position and confidence.
-The reader marks scores below the supplied advisory threshold. digidoc owns
-quality verdicts and acceptance decisions.
+The lab-2 reader preserves raw scores. Remove the lab-1 `threshold` field
+before calling it. That field now triggers HTTP 400 before any gateway
+call. digidoc owns thresholds, review flags and acceptance decisions.
 
 ## Next milestones
 
@@ -66,7 +67,7 @@ boxes reached 90% intersection over union. These pages have wide gaps and
 upright text. Tight spacing, skew and noise can merge or split words. This
 check measures geometry only. It provides no evidence of recognition accuracy.
 
-### Rotation and alignment warnings
+### Rotation and box agreement
 
 With `prepare` enabled, an optional integer `clockwise` of 0, 90, 180 or 270
 turns the page before contrast adjustment. Supply the correction explicitly.
@@ -75,14 +76,19 @@ the source height. Repeat the transform with updated dimensions for further
 turns. All returned positions refer to the rotated copy. The gateway must
 echo the corresponding version, for example `contrast-v1-cw90`.
 
-The response includes `alignment.matches`, `warnings` and `unmatched_regions`
-when comparison succeeds. Word indices count from zero across the returned
-lines. Region indices refer to `reading_copy.regions`. A match needs at
-least 50% intersection over union with exactly one candidate, no competing
-claim and a plausible row-order index. The allowed index shift runs from
-zero to the signed difference between region count and word count.
-Reordered columns and simultaneous extra and missing regions can cause false
-warnings. These checks never change transcription, scores or quality decisions.
+In lab-2, replace lab-1 matches and warnings with `alignment.words`. Each
+entry refers to a word in zero-based reading order and gives the highest
+intersection over union (`overlap`) and second highest (`runner_up`) with
+local regions. The `region` index identifies a unique positive maximum in
+`reading_copy.regions`. A tie or zero overlap returns `null` for the index.
+Two words may share a candidate. Geometry alone cannot confirm the text.
+
+For example, a weak overlap remains available to the caller.
+
+```json
+{"status":"compared","words":[{"word":0,"region":2,"overlap":0.25,"runner_up":0.0}]}
+```
+
 If regions overflow or the comparison would exceed 250,000 pairs,
 `alignment.status` is `unavailable`. See the [four-page trial](trials/scans/README.md).
 
