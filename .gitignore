@@ -2,3 +2,5 @@ __pycache__/
 *.py[cod]
 
 .benchmark-env/
+
+/preview/reader.html

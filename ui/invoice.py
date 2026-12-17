@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import time
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, features
 
 from reader import engine, layout, png
 from reader.gateway import Gateway
@@ -16,6 +16,8 @@ INK = 43
 
 def draw_invoice():
     """Measure the ink on each word layer before combining the page."""
+    if not features.check("raqm"):
+        raise RuntimeError("The invoice needs Pillow with RAQM for Bangla shaping")
     sheet = Image.new("L", (W, H), PAPER)
     pen = ImageDraw.Draw(sheet)
     for y in (197, 405, 487, 706, 855, 949):

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{HASH}}'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document Reader · Comptech</title>
+  <style>{{CSS}}</style>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="searchIcon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="closeIcon" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="folderIcon" viewBox="0 0 24 24"><path d="M3 7q0-2 2-2h5l2 2h7q2 0 2 2v8q0 2-2 2H5q-2 0-2-2Z"/><path d="M3 10h18"/></symbol>
+  <symbol id="keyboardIcon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12.25h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 15.5h8"/></symbol>
+  <symbol id="copyIcon" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M4 16V5.5A2.5 2.5 0 0 1 6.5 3H16"/></symbol>
+  <symbol id="focusIcon" viewBox="0 0 24 24"><path d="M3 9V5q0-2 2-2h4M15 3h4q2 0 2 2v4M21 15v4q0 2-2 2h-4M9 21H5q-2 0-2-2v-4"/><rect x="7.5" y="8" width="9" height="8" rx="1.25"/></symbol>
+  <symbol id="minusIcon" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="plusIcon" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="fitIcon" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="backIcon" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="nextIcon" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="downIcon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="infoIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/></symbol>
+  <symbol id="lockIcon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+</svg>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <rect width="36" height="36" rx="10" fill="#106251"/>
+      <path d="M8 13V9q0-1 1-1h4m10 0h4q1 0 1 1v4M8 23v4q0 1 1 1h4m10 0h4q1 0 1-1v-4" fill="none" stroke="#aaf1c7" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M13 13h10m-10 5h10m-10 5h6" stroke="white" stroke-width="2.3" stroke-linecap="round"/>
+    </svg>
+    <span>Comptech</span><span class="product">Document Reader</span>
+  </div>
+  <div class="tools">
+    <span class="status"><i></i>Offline lab</span>
+    <button class="button" id="shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">
+      <svg><use href="#keyboardIcon"/></svg><span>Shortcuts</span>
+    </button>
+  </div>
+</header>
+<main>
+  <div class="shade" hidden></div>
+  <aside id="samples" aria-label="Sample documents">
+    <div class="sidehead">
+      <div class="bar"><h1>Samples <span id="sampleCount"></span></h1>
+        <button class="icon drawerControl" id="dismiss" aria-label="Close samples"><svg><use href="#closeIcon"/></svg></button>
+      </div>
+      <label class="search"><svg><use href="#searchIcon"/></svg>
+        <input type="search" id="filter" placeholder="Find a sample" aria-label="Find a sample" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+      </label>
+    </div>
+    <nav id="list" aria-label="Choose a sample"></nav>
+    <div class="offline"><svg><use href="#lockIcon"/></svg><span>Synthetic documents only</span></div>
+  </aside>
+  <section id="workspace" aria-label="Page inspector">
+    <div class="stage-head">
+      <button class="icon drawerControl" id="browse" title="Browse samples" aria-label="Browse samples" aria-controls="samples" aria-expanded="false">
+        <svg><use href="#folderIcon"/></svg>
+      </button>
+      <div class="pageTitle"><h2 id="title"></h2><span id="kind"></span></div>
+      <div class="imageTools">
+        <div class="switch" role="group" aria-label="Page version">
+          <button id="original" aria-pressed="false">Original</button>
+          <button id="copy" aria-pressed="true">Reading copy</button>
+        </div>
+        <label class="layers">
+          <svg><use href="#focusIcon"/></svg><span id="layerName">Selected</span>
+          <svg class="small"><use href="#downIcon"/></svg>
+          <select id="overlay" aria-label="Box display">
+            <option value="selected">Selected word</option>
+            <option value="reported">All reported boxes</option>
+            <option value="reference">All reference boxes</option>
+            <option value="both">Compare both</option>
+            <option value="off">Hide boxes</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="canvas">
+      <div id="viewport" tabindex="0" role="region" aria-label="Document image. Use the transcript to select words.">
+        <div id="surface">
+          <div id="sheet"><img id="page" alt="" draggable="false"><div id="marks" aria-hidden="true"></div></div>
+        </div>
+      </div>
+      <div class="zoom" role="group" aria-label="Image size">
+        <button class="icon" id="smaller" aria-label="Zoom out" title="Zoom out"><svg><use href="#minusIcon"/></svg></button>
+        <button id="zoomValue" aria-label="Actual size" title="Actual size"></button>
+        <button class="icon" id="larger" aria-label="Zoom in" title="Zoom in"><svg><use href="#plusIcon"/></svg></button>
+        <button class="icon" id="fit" aria-label="Fit page" title="Fit page"><svg><use href="#fitIcon"/></svg></button>
+      </div>
+      <div id="dimensions"></div>
+      <div id="legend" hidden></div>
+      <div id="empty" hidden><svg><use href="#searchIcon"/></svg><h2>No matching samples</h2>
+        <button class="button" id="clear">Clear search</button>
+      </div>
+    </div>
+  </section>
+  <section id="inspection" aria-label="Reading evidence">
+    <div class="tabs" role="tablist" aria-label="Document information">
+      <button role="tab" id="transcriptTab" aria-controls="transcript" aria-selected="true">Transcript</button>
+      <button role="tab" id="detailsTab" aria-controls="details" aria-selected="false" tabindex="-1">Run details</button>
+    </div>
+    <section id="transcript" role="tabpanel" aria-labelledby="transcriptTab">
+      <div class="texthead">
+        <span id="summary"></span>
+        <button class="icon" id="clipboard" title="Copy transcript" aria-label="Copy transcript"><svg><use href="#copyIcon"/></svg></button>
+      </div>
+      <div id="rows" role="group" aria-label="Words in reading order"></div>
+      <div class="evidence">
+        <div class="bar">
+          <h3>Word details</h3>
+          <div class="step">
+            <span id="position"></span>
+            <button class="icon" id="prev" aria-label="Previous word" title="Previous word"><svg><use href="#backIcon"/></svg></button>
+            <button class="icon" id="next" aria-label="Next word" title="Next word"><svg><use href="#nextIcon"/></svg></button>
+          </div>
+        </div>
+        <div id="comparison" aria-live="polite" aria-atomic="true"></div>
+        <div id="metrics"></div>
+      </div>
+    </section>
+    <section id="details" role="tabpanel" aria-labelledby="detailsTab" tabindex="0" hidden></section>
+    <div class="noWord" hidden>Choose a sample to inspect its reading.</div>
+  </section>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <form method="dialog">
+    <div class="bar"><h2 id="helpTitle">Keyboard shortcuts</h2>
+      <button class="icon" aria-label="Close shortcuts"><svg><use href="#closeIcon"/></svg></button>
+    </div>
+    <dl>
+      <dt>Find a sample</dt><dd><kbd>/</kbd></dd>
+      <dt>Previous or next word</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
+      <dt>Change page version</dt><dd><kbd>V</kbd></dd>
+      <dt>Show or hide boxes</dt><dd><kbd>B</kbd></dd>
+      <dt>Zoom out or in</dt><dd><kbd>−</kbd> <kbd>+</kbd></dd>
+      <dt>Fit page</dt><dd><kbd>0</kbd></dd>
+      <dt>Close or clear search</dt><dd><kbd>Esc</kbd></dd>
+    </dl>
+  </form>
+</dialog>
+<dialog id="manual" aria-labelledby="manualTitle">
+  <form method="dialog">
+    <div class="bar"><h2 id="manualTitle">Copy transcript</h2>
+      <button class="icon" aria-label="Close copy window"><svg><use href="#closeIcon"/></svg></button>
+    </div>
+    <p>Automatic copy is unavailable. Use your device’s Copy command on the selected text.</p>
+    <textarea id="plain" readonly aria-label="Transcript text" spellcheck="false"></textarea>
+  </form>
+</dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+<noscript>Enable JavaScript to open this offline preview.</noscript>
+<script type="application/json" id="data">{{EXAMPLES}}</script>
+<script>{{SCRIPT}}</script>
+</body>
+</html>
