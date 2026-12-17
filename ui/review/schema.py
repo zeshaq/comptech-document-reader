@@ -113,16 +113,20 @@ def _lines(page):
     return positions
 
 
-def _links(item, positions, *, crossing=False):
-    _label(item["label"])
+def _occurrences(refs, positions):
     previous = (-1, -1)
-    tokens = []
-    for pair in _list(item["refs"]):
+    for pair in _list(refs):
         _require(len(_list(pair)) == 2 and all(type(n) is int for n in pair))
         current = tuple(pair)
         _require(current in positions and previous < current)
         previous = current
-        word = positions[current]
+        yield current, positions[current]
+
+
+def _links(item, positions, *, crossing=False):
+    _label(item["label"])
+    tokens = []
+    for _, word in _occurrences(item["refs"], positions):
         tokens.extend(word["text"].split())
         for key in ("box", "source_box"):
             if crossing:
@@ -135,6 +139,10 @@ def _links(item, positions, *, crossing=False):
 
 def _value(item, page, ids, positions, table=None):
     extra = " row column row_span column_span" if table else ""
+    if table is None and "anchor_refs" in item:
+        extra += " anchor_refs"
+        for pair, _ in _occurrences(item["anchor_refs"], positions):
+            _require(list(pair) not in item["refs"])
     _keys(item, _VALUE + extra)
     _unique(ids, item["id"])
     state = item["status"]
@@ -208,13 +216,23 @@ def _page(page):
         _bounds(issue, page, optional=True)
         _links(issue, positions, crossing=issue["code"] in ("crossing", "shared_word", "length"))
         owner = issue["field_id"], issue["cell_id"]
+        fused = issue["code"] == "fused_label"
+        if fused:
+            _require(issue["field_id"] is not None and len(issue["refs"]) == 1)
         if owner != (None, None):
             _require(owner in values)
             target = values[owner]
             if issue["refs"]:
-                # A label fused to a value stays an anchor, never a value word.
-                if issue["code"] != "fused_label" and (target["refs"] or issue["code"] != "duplicate_label"):
-                    _require(all(pair in target["refs"] for pair in issue["refs"]))
+                if fused or not all(pair in target["refs"] for pair in issue["refs"]):
+                    # A fused or orphaned label stays separate from the value.
+                    _require(len(issue["refs"]) == 1 and issue["refs"][0] in target.get("anchor_refs", []))
+                    _require(issue["code"] in target["issues"] and
+                             (fused or
+                              (not target["refs"] and {"unlinked_word", "duplicate_label"} & set(target["issues"]))))
+                    word = positions[tuple(issue["refs"][0])]
+                    if fused:
+                        _require(any(mark in word["text"][:-1] for mark in ":ঃ："))
+                    _require(all(issue[k] == word[k] for k in ("box", "source_box")))
             else:
                 _require(all(issue[k] == target[k] for k in ("box", "source_box")))
 

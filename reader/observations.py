@@ -101,9 +101,9 @@ def _targets(result, settings, issues, check):
         check()
         for code in table["issues"]:
             if code != "crossing" or not table["unassigned_words"]:
-                issues.append(_issue(code, table["box"], []))
+                issues.append(dict(_issue(code, table["box"], []), table_id=table["id"]))
         for word in table["unassigned_words"]:
-            issues.append(_issue("crossing", word["box"], [_ref(word)]))
+            issues.append(dict(_issue("crossing", word["box"], [_ref(word)]), table_id=table["id"]))
         for cell in table["cells"]:
             key = cell_id(table, cell)
             refs = [_ref(w) for w in cell["words"]]

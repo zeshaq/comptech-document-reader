@@ -14,6 +14,23 @@ _TITLES = {
     "unread_ink": label("Printed marks have no matching text", "ছাপা অংশের পাঠ পাওয়া যায়নি"),
     "word_without_ink": label("No printed marks under this reading", "এই পাঠের নিচে ছাপার চিহ্ন নেই"),
     "invalid_id": label("Check the identifier", "পরিচিতি নম্বর যাচাই করুন"),
+    "ambiguous_date": label("Date has two possible readings", "তারিখটি দুইভাবে পড়া যায়"),
+    "invalid_date": label("Check the date", "তারিখ যাচাই করুন"),
+    "invalid_amount": label("Check the amount", "টাকার পরিমাণ যাচাই করুন"),
+    "invalid_number": label("Check the number", "সংখ্যা যাচাই করুন"),
+    "value_limit": label("Value too long to convert", "মানটি প্রমিত রূপে বদলানোর জন্য অতিরিক্ত দীর্ঘ"),
+    "fused_label": label("Label and value appear in one word", "শিরোনাম ও মান একই শব্দে পড়া হয়েছে"),
+    "label_geometry": label("Check the position of the label", "শিরোনামের অবস্থান যাচাই করুন"),
+    "unexpected_label": label("Another label may be present", "অন্য একটি শিরোনাম থাকতে পারে"),
+    "value_outside_area": label("Value extends outside the field", "মান ঘরের সীমানা ছাড়িয়েছে"),
+    "unlinked_word": label("Word has no clear field", "শব্দটি কোন ঘরের তা স্পষ্ট নয়"),
+    "word_order": label("Check the word order", "শব্দের ক্রম যাচাই করুন"),
+    "overlapping_words": label("Word boxes overlap", "শব্দের সীমানা পরস্পরের ওপর পড়েছে"),
+    "missing_table": label("Table not found", "সারণি পাওয়া যায়নি"),
+    "ambiguous_table": label("Table assignment is unclear", "কোন সারণিটি প্রযোজ্য তা স্পষ্ট নয়"),
+    "shape_mismatch": label("Table differs from the template", "সারণিটি নমুনার সঙ্গে মেলেনি"),
+    "irregular_grid": label("Check the cell borders", "ঘরের সীমানা যাচাই করুন"),
+    "overlapping_tables": label("Tables overlap", "সারণিগুলো পরস্পরের ওপর পড়েছে"),
     "length": label("Unexpected number of digits", "অঙ্কের সংখ্যা মেলেনি"),
     "multiple": label("Several codes in one area", "একটি ঘরে একাধিক কোড"),
     "unexpected": label("Unexpected characters in a code", "কোডে অপ্রত্যাশিত অক্ষর"),
@@ -27,20 +44,23 @@ _TITLES = {
 _GENERIC = label("Check the captured evidence", "পাঠ ও ছবি যাচাই করুন")
 
 
-def _issues(observed, frame):
+def _issues(observed, frame, labels):
     # Show one headline per occurrence and area. The extraction and JSON
     # preserve each underlying reason even when two share a headline.
-    priority = ("merged", "split", "crossing", "multiple", "unexpected", "length", "unread_ink")
+    priority = ("merged", "crossing", "split", "multiple", "unexpected", "length", "unread_ink")
     seen = {}
     for item in observed["issues"]:
         area = frame.positions(item["box"])
-        key = (item["field_id"], item["cell_id"], tuple(tuple(r) for r in item["refs"]),
-               tuple(area["box"] or ()), item.get("line_index"))
         code = item["code"]
+        table = item.get("table_id")
+        key = (item["field_id"], item["cell_id"], table, tuple(tuple(r) for r in item["refs"]),
+               tuple(area["box"] or ()), item.get("line_index"), code if not area["box"] else None)
         rank = priority.index(code) if code in priority else len(priority)
         if key not in seen or rank < seen[key][0]:
             row = subset(item, "code", "field_id", "cell_id", "refs")
             title = _TITLES.get(code, _GENERIC)
+            if table is not None:
+                title = {lang: f"{labels[table][lang]} · {text}" for lang, text in title.items()}
             if "line_index" in item:
                 n = item["line_index"]+1
                 title = label(f"Line {n} · {title['en']}", f"লাইন {n} · {title['bn']}")
@@ -50,8 +70,11 @@ def _issues(observed, frame):
 
 def _value(value, key, title, frame):
     refs = [[w["line_index"], w["word_index"]] for w in value["words"]]
-    return dict(subset(value, "kind", "status", "text", "normalized", "issues"),
+    data = dict(subset(value, "kind", "status", "text", "normalized", "issues"),
                 id=key, label=title, score=None, refs=refs, **frame.positions(value["box"]))
+    if value.get("anchors"):
+        data["anchor_refs"] = [[w["line_index"], w["word_index"]] for w in value["anchors"]]
+    return data
 
 
 def _table(table, title, frame):
@@ -81,4 +104,4 @@ def project(key, page, observed, labels, frame):
     trace = subset(page, "model", "model_version", "reader_version", "call_id", "usage")
     return dict(subset(frame.copy, *_FRAME), id=key, number=page["page"], lines=lines,
                 source=subset(frame.original, *_FRAME), fields=fields, tables=tables,
-                issues=_issues(observed, frame), **trace)
+                issues=_issues(observed, frame, labels), **trace)

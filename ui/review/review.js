@@ -118,6 +118,7 @@
     for (const items of Object.values(groups)) {
       for (const item of items) {
         if (item.data.refs) item.links = item.data.refs.map(([i, j]) => words[i][j]);
+        if (item.data.anchor_refs) item.anchors = item.data.anchor_refs.map(([i, j]) => words[i][j]);
         item.issues = groups.issues.filter(issue => {
           if (item.type === "field") return item.data.id === issue.data.field_id;
           if (item.type === "cell") return item.data.id === issue.data.cell_id;
@@ -656,7 +657,14 @@
       const row = make("div", "related");
       row.append(jump(item.row, t("View line {0}", item.i + 1)));
       for (const target of [...groups.fields, ...groups.tables])
-        if (target.links.includes(item)) row.append(jump(target, label(target.data.label)));
+        if (target.links.includes(item) || target.anchors?.includes(item))
+          row.append(jump(target, label(target.data.label)));
+      out.append(row);
+    }
+    if (item.anchors?.length) {
+      const row = make("div", "related anchors");
+      row.append(make("span", "valueLabel", t("Printed label")));
+      for (const word of item.anchors) row.append(jump(word, raw(word.data.text)));
       out.append(row);
     }
     if (!item.links?.length) return;

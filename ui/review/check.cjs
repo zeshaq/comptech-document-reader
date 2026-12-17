@@ -98,6 +98,10 @@ async function checkPage({documentIndex, pageIndex}) {
         if (item.status === "empty") verify(button.querySelector(".absent"), name + " omitted empty");
       }
       if (item.refs) {
+        const anchors = get("details").querySelectorAll(".anchors .jump");
+        verify(anchors.length === (item.anchor_refs?.length || 0), name + " label word count");
+        for (const [n, [line, word]] of (item.anchor_refs || []).entries())
+          verify(anchors[n].textContent === page.lines[line].words[word].text, name + " label word");
         const linked = get("marks").querySelectorAll(".linked");
         verify(linked.length === item.refs.length, name + " reference count");
         for (const [n, [line, word]] of item.refs.entries()) {
