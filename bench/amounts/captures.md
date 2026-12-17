@@ -19,15 +19,15 @@ available, keep it for inspection and avoid extra compression.
 | Agreement and exact linked suggestion, system | 148 | 343 | 1 | 84 |
 
 In the reference build, exact suggestions on the edited readings fell
-from 491 to 150. On all 576 edited readings in each capture the
-warning covered every assigned word and linked to the right field or
-cell. On the other 85 original and 426 compressed readings the checker
-requested inspection without suggesting a value. On correct readings
-the requests to inspect were all inconclusive.
+from 491 to 150. The remaining 85 original and 426 compressed readings
+needed inspection without a suggestion. Every edited reading in each
+capture had a warning that covered all assigned words and linked to
+the right field or cell. Every warning on a correct reading was a
+request to inspect an inconclusive result.
 Neither build produced a wrong suggestion, agreement with an edited
 reading, broken link, missing check, invalid reply or call failure.
 
-### Warnings on correct readings
+## Warnings on correct readings
 
 Each block of rows below divides the same 576 sources in the reference
 build. The size is the requested font size in pixels. Differences

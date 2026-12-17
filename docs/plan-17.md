@@ -88,3 +88,9 @@ the older exact crop test tied to the system rendering versions.
 With site packages disabled 351 passed in 30.825 seconds and 79
 optional tests skipped. No Reader, trial, UI or service code changed
 during this comparison.
+
+Independent Codex review at `7b5c105` matched the tables, percentages,
+reason counts and both input and output digests. The reviewer confirmed
+the lower bound of seven differing sources across builds and checked
+77 links and 20 section anchors. The final report clarifies how many
+edited readings needed inspection without a suggestion.
