@@ -156,3 +156,10 @@ valid decision for the second code left the preceding example's
 explanation visible. Before writing the example, require all seven
 outcomes, alternatives, indices and links to match the captions.
 Seven deliberate changes must fail. The verified HTML stayed byte-identical.
+
+Independent retest of `c661d7d` on both installed Pillow versions
+rejected the earlier case before writing and all 67 tested reason
+changes. The seven readings and decisions matched across versions.
+The final crop started one pixel lower on Pillow 13, following the
+actual ink. All four preview tests passed with either Pillow and
+skipped under the standard library alone.

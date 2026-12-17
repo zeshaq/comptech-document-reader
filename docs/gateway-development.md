@@ -23,6 +23,25 @@ five in a fresh window. The live gateway, original Reader lab and
 example policies are unchanged. Deployment, a suitable model, approved
 identity and quota settings, and durable records need separate checks.
 
+### Isolated budget and recovery check
+
+Gateway reported a separate local CPU run at test revision `38b6b327f4`,
+runtime `b4fc4563b1` and Reader `a600ef3`. Its isolated TCP relay
+preserved the client's end-to-end TLS certificate and address checks.
+The two synthetic issuers each used ten requests and 80,000 tokens
+per minute. All 72 fresh-window ordered page-pair preflights fit.
+The six pages for each caller retained their scripted word positions.
+The eleventh call was denied per caller, with receipts and no partial
+reading. Cancellation and expiry of the page deadline closed the
+upstream request on crop four. The test recorded 78 distinct dispatches
+and 156 file entries. Both authorizations were revoked after restart.
+
+A separate response test accepted 262,144 cumulative bytes and
+rejected 262,145. All four charges matched the records. Reader kept
+four IDs and three validated usage entries on the oversized case.
+This was a scripted test. It changed no shared quota, signed Reader
+profile, deployed endpoint or live permission.
+
 ## Earlier gateway baseline
 
 Source reviewed at `comptech-ai-gateway` revision `bd35eb84c6`, under

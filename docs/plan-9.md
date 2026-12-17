@@ -59,3 +59,22 @@ the lab upload parser cannot decode. Verify the digest and dimensions
 and decode only single-frame greyscale PNGs with Pillow. Keep unsupported
 tokens within the inconclusive count. Distinguish comparison omissions
 from absent OCR words. Run no model or provider calls.
+
+## Results and independent review
+
+Freeze `3f09fa14c7493a8a81bf3ed0ab6c4f92e6aabab1` preceded scoring.
+The [per-run counts](../bench/digits/numerals.md) separate full results
+from suggestions on fragments. Pillow 10.2.0 and 13.0.0 and independent
+review reproduced decision SHA-256
+`683d917fac9833e33138fc141ed77087fc10965093dfb0c7f0b775cf67769b3b`.
+The reviewer passed 25 tests and independently checked all 512 groups,
+2,048 pairs of each kind, 4,881 distinct ordered comparison inputs,
+1,050 aggregate fields, 3,680 original endpoints and 80 paired endpoints.
+
+Each run located 2,664 whole words. The lowest matched IoU was 0.8453.
+In 760 of the 1,432 splits exactly one fragment reached 0.5 IoU.
+Requiring one output in total correctly left every such case split.
+The mixed-trained versions had no additional exact suggestion on
+mixed strings, and four each on single-script strings. The other
+versions received between 113 and 138 useful suggestions on mixed
+strings. These outcomes motivate the [fresh field trial](plan-10.md).

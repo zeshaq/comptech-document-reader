@@ -12,7 +12,7 @@ also needs a test in the calling product before that product can release it.
 | --- | --- | --- |
 | 1. Printed reading | [Scan lab](plan-4.md), [colour PNG](plan-6.md), [PDF, JPEG and multi-page TIFF](formats.md) and [digit checks](digits.md) tested offline | [Compare Qwen and Tesseract](#qualify-the-models), [verify each word](#verify-each-word) and measure accuracy by format on unseen layouts |
 | [Reader interface](ui.md) | 16 synthetic examples in English and Bangla, including colour conversion, scan correction and two saved text-only runs | Check accessibility on physical devices and test the [screen handoff](ui-handoff.md) in each product |
-| Gateway | [Signed local trial](plan-5.md) linked both callers to receipts and tested whole pages and 28 crops | Test a [dedicated Reader budget](#test-the-gateway-budget) and verify a separate private vision service |
+| Gateway | [Signed local trial](plan-5.md) and [dedicated budget check](#test-the-gateway-budget) with both scripted callers | Verify a private vision service, its true costs and a batching contract for long pages |
 | 2. Caller integration | [Screen examples and acceptance cases](ui-handoff.md) prepared for both teams | Prove each caller's identity, access and record handling before enabling reads |
 | 3–8. Extraction, handwriting, identity, document packs, workflows and evaluation | Planned | Build on measured positions and versioned caller contracts |
 
@@ -52,9 +52,10 @@ still depends on the gateway and verified model evidence.
   the optional comparison suggested the correct alternative for 10 of
   11 numeric errors across 128 renderings of 32 invented pages. One
   error remained among 41 inconclusive checks. On separate controls it
-  helped 17 of 36 errors. Keep the original OCR and score. Check the
-  [ten frozen recognition runs](plan-9.md) with split and missing
-  numbers included before considering further changes.
+  helped 17 of 36 errors. Keep the original OCR and score. All
+  [ten frozen recognition runs](../bench/digits/numerals.md) split
+  1,432 of 4,096 numbers. Compare [explicit field boundaries](plan-10.md)
+  on fresh pages, including unfilled fields and two-code controls.
 
 **Hosted application calls are blocked.** Every model used by the reader,
 including custom models, must go through Comptech AI Gateway. The local
@@ -167,9 +168,11 @@ and 92,356 tokens. Measure each route separately and check the whole
 page budget, including any second pass, before dispatch. These figures
 measure reservations only.
 
-Review the example 240,000 tokens per UTC day and reconcile usage after
-a restart. Test Reader's shared two-second page deadline and 256 KiB
-reply limit. Gateway's 30-second cap cannot extend the page deadline.
+Gateway's [isolated signed test](gateway-development.md#isolated-budget-and-recovery-check)
+also verified the eleventh-call denial, recovery, shared two-second
+deadline and 256 KiB reply limit with file records. Recheck the
+240,000-token daily example against actual model usage. Gateway's
+30-second cap cannot extend the page deadline.
 For 11–32 crops, even one pass exceeds ten calls. Evaluate a separate
 batching contract that preserves crop identities, usage and receipts.
 If quota runs out mid-page, keep receipts, discard partial readings
