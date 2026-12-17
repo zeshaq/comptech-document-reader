@@ -8,7 +8,7 @@ MAX_PIXELS = 2_000_000
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
-def validate(encoded):
+def decode(encoded):
     if not isinstance(encoded, str) or len(encoded) > 4 * ((MAX_BYTES + 2) // 3):
         raise ValueError
     data = base64.b64decode(encoded, validate=True)
@@ -47,4 +47,30 @@ def validate(encoded):
         raise ValueError
     if any(rows[::width+1]):  # Only unfiltered rows.
         raise ValueError
-    return width, height
+    pixels = bytearray(rows)
+    del pixels[::width+1]
+    return width, height, bytes(pixels)
+
+
+def validate(encoded):
+    return decode(encoded)[:2]
+
+
+def encode(width, height, pixels):
+    if not (width > 0 and height > 0 and width * height == len(pixels) <= MAX_PIXELS):
+        raise ValueError
+
+    def chunk(tag, body):
+        return (struct.pack(">I", len(body)) + tag + body
+                + struct.pack(">I", zlib.crc32(tag + body)))
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+    rows = bytearray((width + 1) * height)
+    for y in range(height):
+        start = y * (width + 1) + 1
+        rows[start:start+width] = pixels[y*width:(y+1)*width]
+    data = (SIGNATURE + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+    if len(data) > MAX_BYTES:
+        raise ValueError
+    return base64.b64encode(data).decode("ascii")

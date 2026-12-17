@@ -1,35 +1,25 @@
 """Exercise the loopback reader with archived word evidence. Never contact a provider."""
-import base64
 import errno
 import http.client
 import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-import struct
 from threading import Thread
-import zlib
 
 from PIL import Image
 
 from reader.server import make_server
+from reader import png
 
 ROOT = Path(__file__).parent
 FIXTURES = ROOT.parents[1] / "tests" / "fixtures"
 
 
 def lab_image(name):
-    def chunk(tag, body):
-        return (struct.pack(">I", len(body)) + tag + body
-                + struct.pack(">I", zlib.crc32(tag + body)))
-
     with Image.open(ROOT / f"{name}.png") as page:
         width, height = page.size
         pixels = page.convert("L").tobytes()
-    header = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
-    rows = b"".join(b"\0" + pixels[i:i+width] for i in range(0, len(pixels), width))
-    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
-           + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
-    return base64.b64encode(png).decode()
+    return png.encode(width, height, pixels)
 
 
 def archived(name):

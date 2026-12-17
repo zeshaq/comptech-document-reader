@@ -14,6 +14,7 @@ import unittest
 from unittest.mock import patch
 import zlib
 
+from reader import png
 from reader.server import make_server
 from lab import FIXTURES, fixture, gateway, running, success
 
@@ -96,6 +97,34 @@ class ReadTests(unittest.TestCase):
         self.assertTrue(self.fake.received.wait(1))
         self.assertEqual(len(self.fake.calls), 1)
         self.check_image(0, "printed.png")
+
+    def test_prepared_copy(self):
+        width, height, original = png.decode(self.req["image_base64"])
+        faded = bytes(130 + value // 4 for value in original)
+        source = png.encode(width, height, faded)
+        self.req.update(prepare=True, image_base64=source)
+        self.invalid_reply()  # Gateway still reports original-v1.
+        self.fake.page["copy_version"] = "contrast-v1"
+        status, reply = self.post()
+        self.assertEqual(status, 200)
+        copy = reply["reading_copy"]
+        self.assertEqual(copy["copy_version"], "contrast-v1")
+        self.assertTrue(copy["regions"])
+        self.assertEqual(reply["lines"][0]["words"][0]["box"]["copy_version"], "contrast-v1")
+        sent = self.fake.calls[-1][1]
+        self.assertEqual(sent["metadata"]["copy_version"], "contrast-v1")
+        url = sent["messages"][0]["content"][1]["image_url"]["url"]
+        self.assertEqual(url, "data:image/png;base64," + copy["image_base64"])
+        w, h, adjusted = png.decode(copy["image_base64"])
+        self.assertEqual((w, h, min(adjusted), max(adjusted)), (width, height, 0, 255))
+        self.assertEqual(png.decode(source)[2], faded)
+        self.assertNotIn("verdict", reply)
+
+    def test_invalid_preparation(self):
+        self.assertEqual(self.post(dict(self.req, prepare="true"))[0], 400)
+        wide = png.encode(4097, 1, bytes(4097))
+        self.assertEqual(self.post(dict(self.req, prepare=True, image_base64=wide))[0], 422)
+        self.assertEqual(self.fake.calls, [])
 
     def test_advisory_threshold(self):
         lines = self.fake.page["lines"]

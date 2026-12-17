@@ -44,3 +44,24 @@ quality verdicts and acceptance decisions.
 
 The live gateway needs support for images, verified caller context and traceable
 replies before the reader can use it. The OpenShift benchmark is pending.
+
+## Optional reading copy
+
+Add `"prepare": true` to the lab request to stretch greyscale contrast while
+preserving page dimensions. This path limits each side to 4,096 pixels.
+The gateway must echo `contrast-v1` and receives the exact PNG returned in
+`reading_copy.image_base64`. The caller keeps the original. Omit the option
+to keep the existing `original-v1` exchange.
+
+`reading_copy.regions` lists candidate ink boxes in row order, in pixels from
+the top left with right and bottom excluded. The detector ignores long grid
+rules in its temporary mask only. The boxes have no text assignments and
+never overwrite model evidence. An empty list means no regions detected,
+including pages with less than 16 levels of contrast. More than 1,024 regions
+returns `null` to avoid presenting a truncated list.
+
+Run `python3 -m trials.printed.check_layout` with Pillow to compare against
+the reference ink bounds. On the three clean development pages, 26 of 26
+boxes reached 90% intersection over union. These pages have wide gaps and
+upright text. Tight spacing, skew and noise can merge or split words. This
+check measures geometry only. It provides no evidence of recognition accuracy.
