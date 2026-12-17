@@ -58,6 +58,105 @@ def total(*rows):
     return audit.metrics(rows)["total"]
 
 
+def inspect(case, fields=None):
+    with patch.dict(audit._EXPECTED, {"fixture": fields or {}}):
+        return audit.inspect(*case[1:])
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_word_identity_scores_and_indices_in_both_audits(self):
+        case = example()
+        line = case[3]["lines"][0]
+        raw = line["words"][0]
+        link = detected(case)[0]["cells"][0]["words"][0]
+        line["confidence"] = link["line_confidence"] = 0
+        raw["confidence"] = link["confidence"] = 1
+        for audit_page in (inspect, total):
+            self.assertEqual(audit_page(case)["exact_cells"], 3)
+            for item, change in (
+                    (link, dict(confidence=True)), (link, dict(confidence=1.0)),
+                    (link, dict(line_confidence=False)), (link, dict(line_confidence=0.0)),
+                    (link, dict(word_index=False)), (link, dict(line_index=0.0)),
+                    (link["box"], dict(bounds=[8.0, 8, 66, 23])),
+                    (raw["box"], dict(bounds=[8, 8, 66, 23.0]))):
+                with self.subTest(change=change), patch.dict(item, change):
+                    row = audit_page(case)
+                    self.assertEqual((row["located_cells"], row["exact_cells"]), (3, 2))
+
+    def test_invalid_evidence_even_when_faithfully_copied(self):
+        case = example()
+        raw = case[3]["lines"][0]["words"][0]
+        link = detected(case)[0]["cells"][0]["words"][0]
+        for change in (dict(page=99), dict(page=2.0), dict(copy_version="old"),
+                       dict(coordinates="mm"), dict(bounds=[8.0, 8, 66, 23])):
+            with self.subTest(change=change), patch.dict(raw["box"], change), patch.dict(link["box"], change):
+                self.assertEqual((inspect(case)["exact_cells"], total(case)["exact_cells"]), (2, 2))
+        for change in (dict(confidence=True), dict(confidence=-0.1), dict(confidence=float("inf")),
+                       dict(confidence=None), dict(script="Bengali"), dict(script=None)):
+            with self.subTest(change=change), patch.dict(raw, change), patch.dict(link, change):
+                self.assertEqual((inspect(case)["exact_cells"], total(case)["exact_cells"]), (2, 2))
+
+    def test_invalid_page_identity_shared_by_every_level(self):
+        for key, bad in (("page", True), ("page", 0), ("page", -1), ("copy_version", None),
+                         ("copy_version", ""), ("copy_version", "  "), ("copy_version", 1)):
+            case = example()
+            extraction, page = case[2]["extraction"], case[3]
+            table, = detected(case)
+            page[key] = extraction[key] = table["box"][key] = bad
+            for cell in table["cells"]:
+                cell["box"][key] = bad
+                for link in cell["words"]:
+                    link["box"][key] = bad
+                    page["lines"][link["line_index"]]["words"][0]["box"][key] = bad
+            for audit_page in (inspect, total):
+                with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
+                    audit_page(case)
+
+    def test_unresolved_outlines_and_cell_types_checked_by_both_audits(self):
+        case = example()
+        table, = detected(case)
+        cell = table["cells"][0]
+        for item, change in ((cell, dict(row=False)), (cell, dict(column_span=2.0)),
+                             (cell["box"], dict(bounds=[2.0, 2, 200, 50])), (table, dict(rows=2.0))):
+            for audit_page in (inspect, total):
+                with self.subTest(change=change), patch.dict(item, change), self.assertRaises(ValueError):
+                    audit_page(case)
+        table.update(cells=[], rows=0, columns=0)
+        self.assertEqual((inspect(case)["exact_tables"], total(case)["unresolved_tables"]), (0, 1))
+        for change in (dict(page=9), dict(copy_version="old"), dict(bounds=[0.0, 0, 202, 102])):
+            for audit_page in (inspect, total):
+                with self.subTest(change=change), patch.dict(table["box"], change), self.assertRaises(ValueError):
+                    audit_page(case)
+
+    def test_field_and_label_must_retain_typed_evidence(self):
+        case = example(tables=())
+        paper, observed, page = case[1:]
+        paper.fields.append(dict(id="applicant", kind="name", labels=["Name"]))
+        words = [dict(text="Name:", box=[2, 2, 20, 14]), dict(text="Ava", box=[28, 2, 53, 14])]
+        paper.lines.append(dict(words=words))
+        raw = [dict(text=w["text"], script="Latin", confidence=1,
+                    box=dict(page=2, copy_version="upright-2", coordinates="pixels-top-left",
+                             bounds=list(w["box"]))) for w in words]
+        page["lines"].append(dict(words=raw, confidence=1))
+        anchor, value = [dict(deepcopy(w), line_index=0, word_index=i, line_confidence=1)
+                         for i, w in enumerate(raw)]
+        field = dict(id="applicant", kind="name", status="observed", text="Ava", normalized="Ava",
+                     box=deepcopy(value["box"]), words=[value], anchors=[anchor])
+        observed["extraction"]["fields"].append(field)
+        expected = {"applicant": (0, 1, 2, None)}
+        self.assertEqual(inspect(case, expected)["exact_fields"], 1)
+        for i, link in enumerate((anchor, value)):
+            for change in (dict(confidence=True), dict(line_confidence=1.0), dict(word_index=bool(i))):
+                with self.subTest(i=i, change=change), patch.dict(link, change):
+                    self.assertEqual(inspect(case, expected)["exact_fields"], 0)
+            with patch.dict(link["box"], page=99), patch.dict(raw[i]["box"], page=99):
+                self.assertEqual(inspect(case, expected)["exact_fields"], 0)
+        with patch.dict(field["box"], bounds=[20, 2, 53, 14]):
+            self.assertEqual(inspect(case, expected)["exact_fields"], 0)
+        with patch.dict(field["box"], bounds=[28.0, 2, 53, 14]), self.assertRaises(ValueError):
+            inspect(case, expected)
+
+
 class TableMetricsTests(unittest.TestCase):
     def test_spans_blanks_multiple_tables_and_input_order(self):
         case = example(tables=("incoming", "outgoing"))

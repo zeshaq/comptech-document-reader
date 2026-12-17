@@ -2,6 +2,8 @@
 from collections import Counter
 from unicodedata import normalize
 
+from reader import engine
+from .binding import _same
 from .paper import union
 from .transport import require
 
@@ -34,19 +36,47 @@ _EXPECTED = {
 }
 
 
+def _extraction(observed, page):
+    if observed is None:
+        return {"fields": [], "tables": []}
+    result = observed["extraction"]
+    require(page.get("status") == "success" and type(page.get("page")) is int and page["page"] > 0
+            and type(page.get("copy_version")) is str and page["copy_version"].strip()
+            and _same(result.get("page"), page["page"])
+            and _same(result.get("copy_version"), page["copy_version"]))
+    for table in result["tables"]:
+        # A failed search may retain an outline even without a single cell.
+        if table["box"] is not None or table["cells"]:
+            _bounds(table, page)
+    return result
+
+
 def _located(words, actual, page):
-    if len(words) != len(actual):
+    if type(actual) is not list or len(words) != len(actual):
         return False
     for printed, item in zip(words, actual):
-        i, j = item["line_index"], item["word_index"]
+        if type(item) is not dict:
+            return False
+        i, j = item.get("line_index"), item.get("word_index")
         if not (type(i) is type(j) is int and 0 <= i < len(page["lines"])
                 and 0 <= j < len(page["lines"][i]["words"])):
             return False
         line = page["lines"][i]
         raw = line["words"][j]
-        if (item["box"]["bounds"] != printed["box"] or item["text"] != printed["text"]
-                or any(item[k] != raw[k] for k in ("text", "box", "confidence", "script"))
-                or item["line_confidence"] != line["confidence"]):
+        # A stale word copied faithfully from a stale response still cannot
+        # establish a link on this page. Check the frame against the page too.
+        expected = dict(page=page["page"], copy_version=page["copy_version"],
+                        coordinates="pixels-top-left", bounds=printed["box"])
+        try:
+            engine.check_script(printed["text"], raw.get("script"))
+            engine.score(raw.get("confidence"))
+            engine.score(line.get("confidence"))
+        except ValueError:
+            return False
+        if (not _same(item.get("box"), expected) or not _same(item.get("text"), printed["text"])
+                or any(not _same(item.get(k), raw.get(k))
+                       for k in ("text", "box", "confidence", "script"))
+                or not _same(item.get("line_confidence"), line["confidence"])):
             return False
     return True
 
@@ -89,7 +119,7 @@ def _exact_cell(paper, page, template, printed, cell):
 
 def inspect(paper, observed, page):
     """Check field assignments, grid topology, blank and merged cells, and value evidence."""
-    result = observed["extraction"] if observed else {"fields": [], "tables": []}
+    result = _extraction(observed, page)
     fields = _index(result["fields"], "id")
     tables = _index(result["tables"], "id")
     templates = _index(paper.fields, "id")
@@ -108,15 +138,15 @@ def inspect(paper, observed, page):
         bounds = union([w["box"] for w in words]) if labelled else spec["bounds"]
         anchors = paper.lines[i]["words"][:j] if labelled else []
         if (value and value["status"] == "observed" and value["text"] == raw
-                and value["kind"] == spec["kind"] and value["box"]["bounds"] == bounds
+                and value["kind"] == spec["kind"] and _same(_bounds(value, page), bounds)
                 and _located(words, value["words"], page)
                 and _located(anchors, value["anchors"], page)
                 and value["normalized"] == (canonical or normalize("NFC", raw))):
             counts["exact_fields"] += 1
     for key, grid in paper.grids.items():
         table = tables.get(key)
-        cells = _index(table["cells"], "row", "column") if table else {}
-        shape = (table and table["box"] and table["box"]["bounds"] == grid["box"]
+        cells = _cells(table) if table else {}
+        shape = (table and table["box"] and _same(table["box"]["bounds"], grid["box"])
                  and table["rows"] == grid["rows"] and table["columns"] == grid["columns"]
                  and len(table["cells"]) == len(grid["cells"]) == len(cells))
         for printed in grid["cells"]:
@@ -124,7 +154,7 @@ def inspect(paper, observed, page):
             counts["empty_cells"] += int(not printed["text"])
             counts["spanning_cells"] += int(printed["row_span"] * printed["column_span"] > 1)
             cell = cells.pop((printed["row"], printed["column"]), None)
-            if not (cell and cell["box"]["bounds"] == printed["box"]
+            if not (cell and _same(_bounds(cell, page), printed["box"])
                     and cell["row_span"] == printed["row_span"]
                     and cell["column_span"] == printed["column_span"]):
                 shape = False
@@ -173,12 +203,7 @@ def _table_counts(paper, observed, page):
                      located_tables=0, exact_tables=0,
                      cells=sum(map(len, expected.values())), detected_cells=0, unresolved_cells=0,
                      located_cells=0, raw_text_cells=0, located_text_cells=0, exact_cells=0)
-    found = {}
-    if observed is not None:
-        result = observed["extraction"]
-        require(page["status"] == "success" and type(page["page"]) is int and type(result["page"]) is int
-                and result["page"] == page["page"] and result["copy_version"] == page["copy_version"])
-        found = _index(result["tables"], "id")
+    found = _index(_extraction(observed, page)["tables"], "id")
     for key, table in found.items():
         require(type(key) is str and key)
         predicted = _cells(table)
@@ -193,8 +218,7 @@ def _table_counts(paper, observed, page):
             _bounds(cell, page)
             require(cell["status"] in ("observed", "empty", "missing", "ambiguous", "invalid"))
             counts["unresolved_cells"] += int(cell["status"] not in ("observed", "empty"))
-        region = _bounds(table, page)
-        if key not in expected or paper.grids[key]["box"] != region:
+        if key not in expected or not _same(paper.grids[key]["box"], table["box"]["bounds"]):
             continue
         counts["located_tables"] += 1
         grid = paper.grids[key]
@@ -204,7 +228,7 @@ def _table_counts(paper, observed, page):
             # Same address, independent of the cell's own span and borders.
             raw = printed["text"] == cell["text"]
             counts["raw_text_cells"] += int(raw)
-            if (printed["box"] != cell["box"]["bounds"] or printed["row_span"] != cell["row_span"]
+            if (not _same(printed["box"], cell["box"]["bounds"]) or printed["row_span"] != cell["row_span"]
                     or printed["column_span"] != cell["column_span"]):
                 continue
             located += 1
