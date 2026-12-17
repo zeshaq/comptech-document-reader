@@ -11,12 +11,13 @@ import unittest
 from unittest.mock import patch
 
 from bench.fields import score, stage
-from reader import png
+from reader import digit_shapes, png
 
-IMAGES = find_spec("PIL") and os.name == "posix" and Path("/usr/share/fonts/truetype/noto").is_dir()
+IMAGES = find_spec("PIL") and os.name == "posix" and all(
+    (digit_shapes.FONT_ROOT / (name+".ttf")).is_file() for name in digit_shapes.FONTS)
 if IMAGES:
     from PIL import features
-    IMAGES = features.check("raqm")
+    IMAGES = features.check("raqm") and features.check("jpg")
     from bench.fields import forms
 
 
@@ -30,6 +31,7 @@ def fixture_file(path, record):
     return sha256(data).hexdigest()
 
 
+@unittest.skipUnless(os.name == "posix", "needs private POSIX directories")
 class FieldReceiptTests(unittest.TestCase):
     """Exercise the file contract with small independent test doubles."""
 
@@ -168,6 +170,7 @@ class FieldScoreTests(unittest.TestCase):
             score.tally(meta, json.dumps(dict(row, id="other")), Counter())
         self.assertEqual(score.tally(meta, json.dumps(row), Counter()), row["words"])
 
+    @unittest.skipUnless(os.name == "posix", "needs private POSIX directories")
     def test_private_stage_no_overwrite_or_silent_edits(self):
         files = {"summary.json": b"test", "manifest.jsonl": b"example", "inputs/manifest.jsonl": b"anonymous"}
         with TemporaryDirectory() as tmp:
@@ -189,7 +192,7 @@ class FieldScoreTests(unittest.TestCase):
                 stage.verify(stage_path, files)
 
 
-@unittest.skipUnless(IMAGES, "needs Linux lab fonts, Pillow and RAQM")
+@unittest.skipUnless(IMAGES, "needs lab Noto fonts, Pillow, JPEG and RAQM")
 class FieldLayoutTests(unittest.TestCase):
     def test_pairing_keeps_punctuation_and_values(self):
         self.assertEqual([forms.spell("B-01,57", s) for s in forms.SCRIPTS],
