@@ -169,6 +169,67 @@ class ReviewTrial(unittest.TestCase):
         self.assertEqual(other.structure["total"]["exact_fields"], 25)
         self.assertEqual(other.structure["total"]["exact_cells"], 49)
 
+    def test_opt_in_trial_supplies_evidence_without_changing_a_reading(self):
+        with self.assertRaises(ValueError):
+            build(check_amounts=1)
+        checked = guarded_build(check_amounts=True)
+        self.assertEqual(checked.roster, self.bundle.roster)
+        self.assertEqual(checked.structure, self.bundle.structure)
+        self.assertEqual(evaluate(checked.roster, checked.run), checked.report)
+        self.assertNotIn("amount_method", self.bundle.review)
+        self.assertEqual(checked.review["amount_method"], "printed-amount-v1")
+        self.assertTrue(checked.run["revision"].startswith("printed-amount-v1-"))
+        for old, new in zip(self.bundle.run["pages"], checked.run["pages"], strict=True):
+            self.assertEqual(new, dict(old, flags=new["flags"]))
+        expected = dict(region_flags=9, reviewed_pages=4, withheld_words=7, delivered_words=219,
+                        raw_exact_words=219, exact_words=219, numeric_errors=8, covered_numeric_errors=8,
+                        silent_numeric_errors=0, raw_exact_numeric_fields=33)
+        for key, value in expected.items():
+            self.assertEqual(checked.report["total"][key], value)
+
+        views = [p for d in checked.review["documents"] for p in d["pages"]]
+        for record, view, old in zip(checked.evidence["pages"], views, self.views, strict=True):
+            self.assertEqual(view["lines"], old["lines"])
+            for part in ("request", "metadata", "response"):
+                self.assertNotIn("amount_checks", record[part])
+                self.assertNotIn("check_amounts", record[part])
+            checks = record["observations"]["amount_checks"]
+            self.assertEqual((checks["page"], checks["copy_version"]), (view["number"], view["copy_version"]))
+            owners = {(x["id"], None): x for x in view["fields"]}
+            owners.update({(None, c["id"]): c for t in view["tables"] for c in t["cells"]})
+            for item in checks["items"]:
+                owner = owners.pop((item["field_id"], item["cell_id"]))
+                self.assertEqual(owner["amount_check"],
+                                 {k: v for k, v in item.items() if k not in ("field_id", "cell_id")})
+                self.assertIn([item["line_index"], item["word_index"]], owner["refs"])
+            self.assertFalse(any("amount_check" in v for v in owners.values()))
+
+        receipt = views[3]
+        amount = receipt["fields"][-1]
+        self.assertEqual(amount["amount_check"], dict(line_index=9, word_index=1,
+                                                       status="differs", candidate="২৩০.০০"))
+        self.assertEqual((amount["text"], amount["normalized"], amount["score"]), ("২৮০.০০", "280.00", None))
+        issue, = receipt["issues"]
+        self.assertEqual((issue["code"], issue["field_id"], issue["refs"]), ("amount_difference", "paid", [[9, 1]]))
+        self.assertEqual(issue["box"], amount["box"])
+        l, t, r, b = amount["box"]
+        self.assertEqual(issue["source_box"], [t, receipt["width"]-r, b, receipt["width"]-l])
+        self.assertEqual(checked.run["pages"][3]["flags"], [issue["source_box"]])
+        with patch("trials.review.__main__.build", return_value=checked) as run, redirect_stdout(StringIO()) as out:
+            self.assertEqual(main(["--check-amounts"]), 0)
+        run.assert_called_once_with(faults=True, check_amounts=True)
+        self.assertEqual(json.loads(out.getvalue())["amount_checks"], dict(agrees=21, differs=1, inconclusive=0))
+
+    def test_opt_in_clean_control_and_new_cli(self):
+        control = guarded_build(faults=False, check_amounts=True)
+        self.assertEqual(control.roster, self.bundle.roster)
+        self.assertEqual(control.report["total"]["exact_words"], 227)
+        self.assertEqual(control.report["total"]["region_flags"], 0)
+        with patch("trials.review.__main__.build", return_value=control) as run, redirect_stdout(StringIO()) as out:
+            self.assertEqual(main(["--check-amounts", "--clean"]), 0)
+        run.assert_called_once_with(faults=False, check_amounts=True)
+        self.assertEqual(json.loads(out.getvalue())["amount_checks"], dict(agrees=22, differs=0, inconclusive=0))
+
     def test_failed_calls_retain_denominators_and_no_partial_results(self):
         bundle = guarded_build(faults=False, actions={"press-2": "stale", "bank-1": "refused"})
         docs = list(documents())

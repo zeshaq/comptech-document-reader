@@ -4,7 +4,7 @@
   const get = id => document.getElementById(id);
   const pack = JSON.parse(get("pack").textContent);
   const image = get("image"), drawer = get("drawer"), find = get("find");
-  let views = 0, selections = 0, suggestions = 0;
+  let views = 0, selections = 0, suggestions = 0, amounts = 0;
   function check(ok, name) {
     if (!ok) throw new Error([name, views, selections].join(" · "));
   }
@@ -62,7 +62,7 @@
   for (const lang of ["en", "bn"]) {
     if (lang === "bn") get("language").click();
     check(document.documentElement.lang === lang, "language");
-    for (const doc of pack.documents) {
+    for (const [documentIndex, doc] of pack.documents.entries()) {
       await openDocument(doc.title[lang]);
       for (const [index, page] of doc.pages.entries()) {
         if (index) key("PageDown");
@@ -93,6 +93,7 @@
           inspect("text", page.lines.flatMap(l => [l, ...l.words]), frame, original);
           key("ArrowRight");
           inspect("issues", page.issues, frame, original);
+          if (pack.amount_method) amounts += await inspectAmounts({documentIndex,pageIndex:index});
           key("v");
           views++;
         }
@@ -104,5 +105,5 @@
     }
   }
   check(!localStorage.length && !sessionStorage.length && !document.cookie, "browser storage");
-  return [innerWidth, innerHeight, views, selections, suggestions];
+  return [innerWidth, innerHeight, views, selections, suggestions, amounts];
 })()

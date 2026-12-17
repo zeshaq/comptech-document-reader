@@ -11,7 +11,7 @@ from ui.review import render
 LABELS = dict(a=dict(en="Code", bn="কোড"), b=dict(en="Credits", bn="জমা"), c=dict(en="Debits", bn="খরচ"))
 
 
-def preview(lines, field=None, tables=None, settings=None):
+def preview(lines, field=None, tables=None, settings=None, *, amounts=False):
     w, h = 240, 144
     pixels = bytearray(b"\xff" * w * h)
     page = dict(page=1, copy_version="proof", lines=[], model="scripted", model_version="test",
@@ -31,10 +31,12 @@ def preview(lines, field=None, tables=None, settings=None):
     pixels = bytes(pixels)
     grid = dict(page=1, copy_version="proof", width=w, height=h, clockwise=0, image_base64=png.encode(w, h, pixels))
     template = dict(version="form", fields=[dict(id="a", **field)] if field else [], tables=tables or [])
-    observed = review_page(page, w, h, pixels, settings=settings, template=template)
+    observed = review_page(page, w, h, pixels, settings=settings, template=template, check_amounts=amounts)
     view = project("sample", page, observed, LABELS, Frame(grid, grid, None))
     doc = dict(id="form", title=LABELS["a"], format="PNG", pages=[view])
     pack = dict(version="review-v1", documents=[doc])
+    if amounts:
+        pack["amount_method"] = observed["amount_checks"]["method"]
     render(pack)
     return pack, view, observed
 

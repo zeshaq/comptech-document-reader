@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright");
+const inspectAmounts = require("./check-amounts.js");
 
 async function checkPage({documentIndex, pageIndex}) {
   const get = id => document.getElementById(id);
@@ -169,6 +170,29 @@ async function inspect(browser, file, width, height) {
   await click(by("about"));
   assert.match(await by("infoBody").textContent(), /scripted/);
   await click(by("dismiss"));
+  const [optedIn, discrepancy] = await by("pack").evaluate(el => {
+    const pack = JSON.parse(el.textContent);
+    return [!!pack.amount_method, pack.documents.some(d => d.pages.some(p =>
+      p.issues.some(issue => issue.code === "amount_difference")))];
+  });
+  if (optedIn && discrepancy) {
+    assert.equal(await by("title").textContent(), "Payment receipt");
+    assert.equal(await page.locator(".numberRead .raw").textContent(), "২৮০.০০");
+    assert.equal(await page.locator(".suggestedNumber .raw").textContent(), "২৩০.০০");
+    const crop = page.locator("#details .enlarge");
+    for (const version of ["copy", "source"]) {
+      await click(by(version));
+      await crop.focus();
+      if (version === "copy") await page.keyboard.press("Enter");
+      else await click(crop);
+      await page.locator("#infoBody canvas[data-ready]").waitFor();
+      assert.equal(await page.locator("#infoBody .suggestedNumber .raw").textContent(), "২৩০.০০");
+      assert.equal(await page.locator("#infoBody .numberRead .raw").textContent(), "২৮০.০০");
+      await page.keyboard.press("Escape");
+      assert.equal(await crop.evaluate(el => el === document.activeElement), true);
+    }
+    await click(by("copy"));
+  }
   await page.keyboard.press("/");
   await by("find").fill("no such document");
   assert.equal(await by("noMatches").isVisible(), true);
@@ -185,7 +209,7 @@ async function inspect(browser, file, width, height) {
     await page.keyboard.press("Escape");
   }
   if (await by("drawer").isVisible()) await page.keyboard.press("Escape");
-  let positions = 0, checks = 0;
+  let positions = 0, checks = 0, amounts = 0;
   for (const [documentIndex, doc] of docs.entries()) {
     await browse();
     await click(page.locator(".doc").nth(documentIndex));
@@ -198,6 +222,7 @@ async function inspect(browser, file, width, height) {
           const result = await page.evaluate(checkPage, {documentIndex,pageIndex});
           positions += result.positions;
           checks += result.checks;
+          if (optedIn) amounts += await page.evaluate(inspectAmounts, {documentIndex,pageIndex});
         }
         await click(by("language"));
       }
@@ -274,7 +299,9 @@ async function inspect(browser, file, width, height) {
   assert.deepEqual(await page.evaluate(() => [sessionStorage.length, localStorage.length, document.cookie]), [0,0,""]);
   assert.deepEqual(requests, [file]);
   assert.deepEqual(errors, []);
-  console.log(width + " × " + height + " · " + positions + " placements, " + checks + " marked suggestions, keyboard and privacy passed.");
+  if (optedIn) assert.equal(amounts, 88);
+  console.log(width + " × " + height + " · " + positions + " placements, " + checks + " marked suggestions, " +
+    (optedIn ? amounts + " numeric crops, " : "") + "keyboard and privacy passed.");
   await ctx.close();
 }
 

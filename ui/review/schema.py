@@ -1,5 +1,7 @@
 """Only the synthetic display contract may enter the local HTML bundle."""
-from reader import digits, png
+import re
+
+from reader import amount_shapes, amounts as amount_rules, digits, png
 from reader.extraction._normalize import normalize
 
 VERSION = "review-v1"
@@ -7,6 +9,9 @@ _FRAME = "width height image_base64 copy_version"
 _VALUE = "id label kind status text normalized score box source_box refs issues"
 _KINDS = {"text", "name", "address", "date", "id", "number", "amount"}
 _STATUS = {"observed", "empty", "missing", "ambiguous", "invalid"}
+_AMOUNT_ISSUES = {"differs": "amount_difference", "inconclusive": "amount_unconfirmed"}
+_AMOUNT_REASONS = {"unsupported_token", "length_limit", "box_limit", "page_limit", "low_contrast",
+                   "segmentation", "geometry", "ambiguous", "unavailable", "line_conflict"}
 
 
 def _require(valid):
@@ -137,8 +142,50 @@ def _links(item, positions, *, crossing=False):
     return tokens
 
 
-def _value(item, page, ids, positions, table=None):
+def _amount(item, positions):
+    """Bind one comparison to the actual numeric word, never the currency or label."""
+    check = item["amount_check"]
+    i, j = check["line_index"], check["word_index"]
+    _count(i)
+    _count(j)
+    numeric = [pair for pair in item["refs"] if re.search("[0-9০-৯]", positions[tuple(pair)]["text"])]
+    _require(numeric == [[i, j]])
+    state = check["status"]
+    common = "line_index word_index status"
+    if state == "inconclusive":
+        _keys(check, common + " reason")
+        _require(check["reason"] in _AMOUNT_REASONS)
+        return
+
+    def token(text):
+        _require(type(text) is str and len(text) <= amount_shapes.MAX_GLYPHS and re.fullmatch(r"[+−-]?[0-9০-৯.,]+", text)
+                 and normalize(item["kind"], text)[1] is None)
+
+    # A sign attached to a separate currency is outside this crop. It cannot
+    # be verified by a conclusive comparison of the numeric word alone.
+    _require(not any(re.search("[+−-]", positions[tuple(p)]["text"]) for p in item["refs"] if p != [i, j]))
+    word = positions[i, j]
+    text = word["text"]
+    token(text)
+    if state == "agrees":
+        _keys(check, common)
+    else:
+        _keys(check, common + " candidate")
+        _require(state == "differs" and check["candidate"] != text)
+        token(check["candidate"])
+    prior = word["check"]
+    if prior:
+        _require(prior.get("reason") != "line_conflict")
+        if prior["status"] != "inconclusive":
+            _require(prior["status"] == state and
+                     (state == "agrees" or prior["candidate"]["text"] == check["candidate"]))
+
+
+def _value(item, page, ids, positions, amounts, table=None):
     extra = " row column row_span column_span" if table else ""
+    checked = amounts and item["status"] == "observed" and item["kind"] in amount_rules.KINDS
+    if checked:
+        extra += " amount_check"
     if table is None and "anchor_refs" in item:
         extra += " anchor_refs"
         for pair, _ in _occurrences(item["anchor_refs"], positions):
@@ -161,11 +208,13 @@ def _value(item, page, ids, positions, table=None):
     if state == "observed":
         canonical, reason = normalize(item["kind"], item["text"])
         _require(reason is None and item["normalized"] == canonical)
+        if checked:
+            _amount(item, positions)
     else:
         _require(item["normalized"] is None)
 
 
-def _grid(table, page, cells, positions):
+def _grid(table, page, cells, positions, amounts):
     _keys(table, "id label box source_box rows columns cells")
     _label(table["label"])
     _bounds(table, page)
@@ -175,7 +224,7 @@ def _grid(table, page, cells, positions):
     _require(rows * columns <= 65534)
     used = set()
     for cell in _list(table["cells"]):
-        _value(cell, page, cells, positions, table)
+        _value(cell, page, cells, positions, amounts, table)
         for key in ("row", "column"):
             _count(cell[key])
             _count(cell[key + "_span"], 1)
@@ -189,7 +238,7 @@ def _grid(table, page, cells, positions):
     _require(len(used) == rows * columns)
 
 
-def _page(page):
+def _page(page, amounts):
     _keys(page, _FRAME + " id number source lines fields tables issues model model_version reader_version call_id usage")
     _keys(page["source"], _FRAME)
     _image(page)
@@ -204,24 +253,45 @@ def _page(page):
     positions = _lines(page)
     fields, tables, cells = set(), set(), set()
     for field in _list(page["fields"]):
-        _value(field, page, fields, positions)
+        _value(field, page, fields, positions, amounts)
     for table in _list(page["tables"]):
         _unique(tables, table["id"])
-        _grid(table, page, cells, positions)
+        _grid(table, page, cells, positions, amounts)
     values = {(f["id"], None): f for f in page["fields"]}
     values.update({(None, c["id"]): c for t in page["tables"] for c in t["cells"]})
+    expected = {}
+    checked = set()
+    for key, value in values.items():
+        if "amount_check" in value:
+            check = value["amount_check"]
+            occurrence = (check["line_index"], check["word_index"])
+            _require(occurrence not in checked)
+            checked.add(occurrence)
+            if check["status"] in _AMOUNT_ISSUES:
+                expected[key] = _AMOUNT_ISSUES[check["status"]]
     for issue in _list(page["issues"]):
         _keys(issue, "code label refs box source_box field_id cell_id")
         _name(issue["code"])
         _bounds(issue, page, optional=True)
         _links(issue, positions, crossing=issue["code"] in ("crossing", "shared_word", "length"))
         owner = issue["field_id"], issue["cell_id"]
+        if issue["code"] in _AMOUNT_ISSUES.values():
+            _require(expected.pop(owner, None) == issue["code"])
+            _require(all(issue[k] == values[owner][k] for k in ("box", "source_box", "refs")))
         fused = issue["code"] == "fused_label"
         if fused:
             _require(issue["field_id"] is not None and len(issue["refs"]) == 1)
         if owner != (None, None):
             _require(owner in values)
             target = values[owner]
+            if (amounts and target["kind"] in ("id", *amount_rules.KINDS) and target["status"] == "observed"
+                    and issue["code"] in ("digit_difference", "possible_swap")):
+                _require(all(issue[k] == target[k] for k in ("box", "source_box")))
+                if "amount_check" in target:
+                    check = target["amount_check"]
+                    _require(issue["refs"] == [[check["line_index"], check["word_index"]]])
+                else:
+                    _require(issue["refs"] == target["refs"])
             if issue["refs"]:
                 if fused or not all(pair in target["refs"] for pair in issue["refs"]):
                     # A fused or orphaned label stays separate from the value.
@@ -235,12 +305,16 @@ def _page(page):
                     _require(all(issue[k] == word[k] for k in ("box", "source_box")))
             else:
                 _require(all(issue[k] == target[k] for k in ("box", "source_box")))
+    _require(not expected)
 
 
 def validate(pack):
     """Reject broken occurrence links, excess metadata and ambiguous grids."""
     try:
-        _keys(pack, "version documents metrics" if "metrics" in pack else "version documents")
+        amounts = "amount_method" in pack
+        _keys(pack, "version documents" + (" metrics" if "metrics" in pack else "")
+              + (" amount_method" if amounts else ""))
+        _require(not amounts or pack["amount_method"] == amount_rules.METHOD)
         _require(pack["version"] == VERSION and _list(pack["documents"]))
         docs = set()
         for doc in pack["documents"]:
@@ -253,7 +327,7 @@ def validate(pack):
                 _unique(ids, page["id"])
                 _count(page["number"], last + 1)
                 last = page["number"]
-                _page(page)
+                _page(page, amounts)
         metrics = pack.get("metrics")
         if metrics is not None:
             _keys(metrics, "pages exact_pages words exact_words numeric_errors silent_numeric_errors")

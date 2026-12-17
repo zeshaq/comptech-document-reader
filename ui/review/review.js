@@ -127,6 +127,17 @@
         });
       }
     }
+    // A numeric comparison follows one word. A separately boxed currency
+    // or label can lead back to its field, but never inherits this result.
+    for (const owner of [...groups.fields, ...groups.tables]) {
+      const check = owner.data.amount_check;
+      if (!check) continue;
+      const word = words[check.line_index][check.word_index];
+      const issue = owner.issues.find(x => ["amount_difference","amount_unconfirmed"].includes(x.data.code));
+      const amount = {owner, word, check, issue};
+      owner.amount = word.amount = amount;
+      if (issue) issue.amount = amount;
+    }
   }
 
   // Library and navigation. Search both titles without changing the open page.
@@ -226,8 +237,9 @@
     doc = entry;
     page = doc.pages[index];
     indexPage();
-    state.tab = tabs.find(tab => groups[tab].length) || "fields";
-    selected = entries().find(x => x.links?.some(w => w.data.check?.status === "differs")) || entries()[0];
+    const difference = [...groups.fields, ...groups.tables].find(x => x.data.amount_check?.status === "differs");
+    state.tab = difference?.tab || tabs.find(tab => groups[tab].length) || "fields";
+    selected = difference || entries().find(x => x.links?.some(w => w.data.check?.status === "differs")) || entries()[0];
     state.zoom = "auto";
     viewport.scrollTo(0, 0);
     documents();
@@ -543,8 +555,10 @@
   for (const tab of tabs) {
     get(tab + "Tab").onclick = () => {
       if (state.tab === tab) return;
-      const first = tab === "text" ? selected?.links?.[0] || words.flat()[0] : null;
-      show(tab, first && first.tab === "text" ? first : null);
+      const amount = selected?.amount;
+      const first = tab === "text" ? amount?.word || selected?.links?.[0] || words.flat()[0]
+        : tab === "issues" ? amount?.issue : amount?.owner;
+      show(tab, first?.tab === tab ? first : null);
       get(tab + "Tab").focus();
     };
   }
@@ -589,6 +603,60 @@
     }
     return row;
   }
+  function ink(word) {
+    const [x, y, right, bottom] = bounds(word.data);
+    const panel = make("span", "ink");
+    const bitmap = make("canvas");
+    bitmap.width = right - x;
+    bitmap.height = bottom - y;
+    if (bitmap.height > bitmap.width) bitmap.className = "portrait";
+    bitmap.setAttribute("role", "img");
+    bitmap.setAttribute("aria-label", version() + " · " + description(word));
+    panel.append(bitmap);
+    const image = get("image");
+    // Switching pages or frames replaces the panel. A previous decode must
+    // never paint the next selection, even when both pages have the same size.
+    image.decode().then(() => {
+      if (!bitmap.isConnected) return;
+      bitmap.getContext("2d").drawImage(image, x, y, bitmap.width, bitmap.height,
+        0, 0, bitmap.width, bitmap.height);
+      bitmap.dataset.ready = "true";
+    }).catch(() => panel.replaceChildren(make("span", "absent", t("Image unavailable"))));
+    return panel;
+  }
+  function amountDetails(out, item) {
+    const {owner, word, check} = item.amount;
+    const d = owner.data, text = word.data.text;
+    const differs = check.status === "differs";
+    const status = differs ? t("Number differs") :
+      check.status === "agrees" ? t("Printed number") : t("Number unconfirmed");
+    const indices = [];
+    if (differs && text.length === check.candidate.length)
+      for (let i = 0; i < text.length; i++) if (text[i] !== check.candidate[i]) indices.push(i);
+    const result = () => differs ? [t("Suggested number"), raw(check.candidate, indices), "suggestedNumber"]
+      : check.status === "agrees" ? [t("Comparison"), t("Number matches"), "finding"]
+      : [t("Reason"), localized(reason, check.reason), "finding"];
+    const block = make("section", "amountProof " + check.status);
+    const header = make("div", "bar");
+    const title = make("strong", "", status);
+    if (check.status !== "agrees") title.prepend(icon("issue"));
+    header.append(title, make("span", "", version()));
+    const zoom = action("enlarge", () => explain(t("Printed number"), body => {
+      body.append(make("h3", "", label(d.label) + " · " + version()), ink(word),
+        pair([t("Word as read"), raw(text, indices), "numberRead"], result()),
+        make("p", "position", description(word) + " · [" + bounds(word.data).join(", ") + "] px"),
+        pair([t("Full reading"), raw(d.text)], [t("Normalized"), raw(d.normalized)]),
+        make("p", "note", t("Only the number on the reading copy was checked. The comparison does not change the reading.")));
+    }));
+    zoom.title = t("Enlarge number");
+    zoom.setAttribute("aria-label", zoom.title + " · " + description(word));
+    zoom.setAttribute("aria-haspopup", "dialog");
+    zoom.append(ink(word), icon("enlarge"));
+    const observed = item === word ? raw(text, indices) : jump(word, raw(text, indices), "numberLink");
+    const summary = pair([t("Word as read"), observed, "numberRead"], result());
+    block.append(header, zoom, summary);
+    out.append(block);
+  }
   function comparison(out, word) {
     const {check, text} = word.data;
     const original = [t("Word as read"), raw(text, check?.indices), "observed"];
@@ -617,7 +685,11 @@
     const position = make("div", "position");
     position.append(icon("bounds"), version(), rect
       ? make("code", "bounds", "[" + rect.join(", ") + "] px") : t("No position supplied"));
-    if (item.type === "word") comparison(out, item);
+    if (item.amount) amountDetails(out, item);
+    if (item.type === "word") {
+      if (item.amount) out.append(make("h4", "digitTitle", t("Separate digit check")));
+      comparison(out, item);
+    }
     if (item.type === "line") {
       const meta = make("div", "meta");
       meta.append(t("Line score"), make("b", "score", String(d.score)));
@@ -625,7 +697,7 @@
     }
     if (item.type === "field" || item.type === "cell") {
       const normalized = d.normalized === null ? make("span", "absent", t("Unavailable")) : raw(d.normalized);
-      out.append(pair([t("As read"), d.text ? raw(d.text) : missing(d), "observed"],
+      out.append(pair([item.amount ? t("Full reading") : t("As read"), d.text ? raw(d.text) : missing(d), "observed"],
                       [t("Normalized"), normalized, "normalized"]));
       const meta = make("div", "meta");
       meta.append(make("b", "", localized(fieldKinds, d.kind)), make("span", "", localized(statuses, d.status)),
@@ -708,6 +780,9 @@
     info.scrollTop = 0;
   }
   get("dismiss").onclick = () => info.close();
+  info.addEventListener("close", () => {
+    if (!info.open) get("infoBody").replaceChildren();
+  });
   get("about").onclick = () => explain(t("Run details"), out => {
     out.append(make("p", "note", t("Invented pages and scripted readings. No live model or uploads.")));
     facts(out, [["Document", label(doc.title)], ["Page", page.number], ["Reader", page.reader_version],
@@ -715,6 +790,7 @@
       ["Original", page.source.copy_version], ["Reading copy", page.copy_version],
       ["Prompt tokens", page.usage.prompt_tokens], ["Completion tokens", page.usage.completion_tokens],
       ["Total tokens", page.usage.total_tokens]]);
+    if (pack.amount_method) facts(out, [["Printed number", pack.amount_method]]);
     out.append(make("h3", "", t("Reading the evidence")),
       make("p", "note", t("A solid outline follows the selection. Blue dashes show linked word boxes. A field or cell can extend beyond its words.")),
       make("p", "note", t("Bounds are pixels from the top left of the visible image. Right and bottom edges are excluded.")),
@@ -784,6 +860,12 @@
   translate();
   document.querySelector("header").hidden = false;
   document.querySelector("main").hidden = false;
-  openPage(pack.documents[0], 0);
+  const start = pack.amount_method && pack.documents.find(d => d.pages.some(hasDifference));
+  function hasDifference(p) {
+    return p.fields.some(f => f.amount_check?.status === "differs") ||
+      p.tables.some(t => t.cells.some(c => c.amount_check?.status === "differs"));
+  }
+  if (start) openPage(start, start.pages.findIndex(hasDifference));
+  else openPage(pack.documents[0], 0);
   new ResizeObserver(size).observe(viewport);
 })();

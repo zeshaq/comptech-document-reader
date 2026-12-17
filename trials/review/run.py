@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 
 from bench.pilot import evaluate, roster_digest
-from reader import png
+from reader import amounts, png
 from reader.observations import review_page
 from . import audit
 from .binding import bind, subset
@@ -25,18 +25,18 @@ class Bundle:
     review: dict | None
 
 
-def _read(doc, index, frame, response, grid):
+def _read(doc, index, frame, response, grid, check_amounts):
     """Inspect only completed evidence, form settings, and actual copy pixels."""
     paper = doc.pages[index]
     observed = review_page(response, *png.decode(grid.copy["image_base64"]),
-                           template=paper.template(), settings=paper.settings)
+                           template=paper.template(), settings=paper.settings, check_amounts=check_amounts)
     key = f"{doc.id}-{index+1}"
     view = project(key, response, observed, paper.labels, grid)
     lines = [dict(text=line["text"], box=line["source_box"],
                   words=[dict(text=w["text"], box=w["source_box"]) for w in line["words"]])
              for line in view["lines"]]
-    # Example review behaviour for scoring only. No automatic page-level
-    # referral or enlargement to neighbouring words. Keep the raw OCR.
+    # Use exactly the projected areas, including any opted-in full field
+    # or cell. No additional enlargement at scoring time. Keep the raw OCR.
     flags = dict.fromkeys(tuple(x["source_box"]) for x in view["issues"] if x["source_box"])
     result = dict(id=key, sha256=frame["sha256"], status="ok", page_flag=False,
                   flags=list(map(list, flags)), lines=lines)
@@ -75,10 +75,11 @@ def _failure(key, frame, page):
     return dict(id=key, sha256=frame["sha256"], status=status, page_flag=True, flags=[], lines=[])
 
 
-def _revision(rows):
+def _revision(rows, check_amounts):
     """Pin exactly the observations and flags evaluated, independent of receipt nonces."""
     encoded = json.dumps(rows, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
-    return "scripted-v1-" + sha256(encoded).hexdigest()
+    method = amounts.METHOD if check_amounts else "scripted-v1"
+    return method + "-" + sha256(encoded).hexdigest()
 
 
 def _structure(assessments, layout_metrics):
@@ -93,9 +94,9 @@ def _structure(assessments, layout_metrics):
     return structure
 
 
-def build(*, faults=True, actions=None, layout_metrics=True):
+def build(*, faults=True, actions=None, layout_metrics=True, check_amounts=False):
     """Run six new pages. Tests may explicitly refuse or corrupt a peer response."""
-    require(type(layout_metrics) is bool)
+    require(type(layout_metrics) is bool and type(check_amounts) is bool)
     actions = {} if actions is None else dict(actions)
     # Freeze all labels in source coordinates before any observation.
     sources = list(documents())
@@ -122,7 +123,7 @@ def build(*, faults=True, actions=None, layout_metrics=True):
                     require(page["gateway_call_id"] not in receipts)
                     receipts.add(page["gateway_call_id"])
                 if grid is not None:
-                    row, observed, display = _read(doc, i, frame, page, grid)
+                    row, observed, display = _read(doc, i, frame, page, grid, check_amounts)
                     view["pages"].append(display)
                 else:
                     row, observed = _failure(key, frame, page), None
@@ -130,7 +131,7 @@ def build(*, faults=True, actions=None, layout_metrics=True):
                 records.append(_evidence(key, frame, exchange, grid, paper, observed))
                 assessments.append((key, paper, observed, page))
     require(not actions and digest == roster_digest(roster))
-    run = dict(version="pilot-v1", roster_sha256=digest, revision=_revision(results), pages=results)
+    run = dict(version="pilot-v1", roster_sha256=digest, revision=_revision(results, check_amounts), pages=results)
     report = evaluate(roster, run)
     counts = report["total"]
     structure = _structure(assessments, layout_metrics)
@@ -140,4 +141,6 @@ def build(*, faults=True, actions=None, layout_metrics=True):
         metrics = subset(counts, "pages", "exact_pages", "words", "exact_words",
                          "numeric_errors", "silent_numeric_errors")
         pack = dict(version="review-v1", documents=views, metrics=metrics)
+        if check_amounts:
+            pack["amount_method"] = amounts.METHOD
     return Bundle(roster, run, report, evidence, structure, pack)

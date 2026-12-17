@@ -15,6 +15,48 @@ A change of language keeps the page, selected item, image, zoom and
 search. The interface preserves spelling, combining signs and digit
 scripts in every reading.
 
+## Check the amount on a receipt
+
+To include the [printed number comparison](plan-15.md), build a
+second file. This leaves the original example available for comparison.
+
+```sh
+python3 -B -m trials.review --check-amounts --preview preview/amounts.html
+```
+
+Open `preview/amounts.html`. It starts at **Payment receipt** with
+**Amount paid** selected. The word as read is **২৮০.০০** and its
+normalized value is `280.00`. The separate comparison suggests
+**২৩০.০০**. Compare the second digit against the printed image.
+
+1. Select the small image to enlarge it. Press **Escape** to return.
+   **Original** shows the same word on the sideways JPEG. **Reading
+   copy** restores the upright view. Each crop comes directly from
+   the selected image and its word bounds. The comparison itself
+   always uses the reading copy.
+2. Select **২৮০.০০** under **Word as read**. The word's scripted score
+   is `0.999`. The separate digit check cannot compare this decimal
+   form. Only the printed number check supplies this suggestion.
+   No score or correction is applied to the suggestion.
+3. Choose **Issues** to see the full review area. Select the field
+   link to return to the reading. For a checked table cell, **Tables**
+   brings the selected word back to its cell. Select **বাংলা** at any
+   step to keep the evidence in place and change the controls.
+
+Try **Sales invoice** as well. The total has a separate **৳** word.
+Both words belong to the field. Only the numeric word has a comparison.
+The full reading preserves currency and signs. A match covers only the
+checked word. An unconfirmed result shows a reason without a suggestion.
+If a suggestion has a different length, compare the two complete words.
+The viewer marks changed characters only for equal lengths.
+
+The optional screen links each observed number or amount to its
+`printed-amount-v1` result. The scripted example has 22 checks, with one
+difference and 21 matches. All 22 match in the clean control. The
+warning for the receipt brings the number of fully covered numeric
+errors from seven to eight. No original reading changes. A caller must
+still decide what to review and what to deliver.
+
 ## Follow an invoice number
 
 1. On **Sales invoice**, the first field reads **০০৮৭২**. The normalized
@@ -39,7 +81,7 @@ scripts in every reading.
 | Document | What to inspect |
 | --- | --- |
 | Bank application | The account number has two pieces. Inspect each word separately. The branch code has ink but no word. Its location remains available. |
-| Payment receipt | Switch from **Reading copy** to **Original** to inspect a sideways JPEG. The amount illustrates how an error can survive without a warning. |
+| Payment receipt | Switch from **Reading copy** to **Original** to inspect a sideways JPEG. In the default preview the amount error has no warning. |
 | Account statement, page 1 | Select one of the three empty transaction cells, then inspect a separate balance table. A cell can have a location without a reading. |
 | Account statement, page 2 | Two words have suggestions consistent with a swap. One other reading crosses two field areas. Check both outlines and the shared word. |
 
@@ -109,8 +151,10 @@ use locally installed Node, Playwright and Chromium.
 
 ```sh
 python3 -BS -m unittest discover -s tests -p 'test_review_ui*.py' -v
+python3 -BS -m unittest discover -s tests -p 'test_review_amount_ui.py' -v
 python3 -BS -m unittest discover -s tests -p 'test_review_projection.py' -v
 node ui/review/check.cjs preview/review.html
+node ui/review/check.cjs preview/amounts.html
 ```
 
 The [offline Chromium check](../ui/review/check.cjs) exercises the
@@ -127,12 +171,17 @@ The lab desktop also has PyGObject, GTK 3 and WebKit2 4.1. Run the
 
 ```sh
 GDK_BACKEND=x11 python3 -B -m ui.review.check_webkit preview/review.html
+GDK_BACKEND=x11 python3 -B -m ui.review.check_webkit preview/amounts.html
 ```
 
 This exercises DOM keyboard events, focus, geometry, image decoding,
 navigation, zoom, language and local storage at 1366 × 820, 390 × 844
-and 320 × 568. Both browser scripts expect the default six pages with
-scripted errors. WebKitGTK may print GTK offscreen window warnings.
+and 320 × 568. Both scripts check the six-page examples. With amount
+checks enabled, both compare all 22 crops pixel by pixel against each
+displayed image in both languages, giving 88 checks per size. They
+follow each comparison to the word and back to its owner. The amount
+example adds one issue, bringing the placement count to 1,580 per size.
+WebKitGTK may print GTK offscreen window warnings.
 Physical devices, native key input in WebKit and screen-reader speech
 still need separate testing.
 

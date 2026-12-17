@@ -76,16 +76,24 @@ def main(argv=None):
     parser.add_argument("--preview", type=Path, help="new standalone HTML file")
     parser.add_argument("--export", type=Path, help="new directory for separate synthetic JSON outputs")
     parser.add_argument("--clean", action="store_true", help="run a clean control without scripted errors")
+    parser.add_argument("--check-amounts", action="store_true", help="inspect printed numbers and full review areas")
     args = parser.parse_args(argv)
     try:
         _check(args.preview, args.export)
-        bundle = build(faults=not args.clean)
+        bundle = build(faults=not args.clean, check_amounts=args.check_amounts)
         publish(bundle, preview=args.preview, export=args.export)
     except (ImportError, OSError, RuntimeError, ValueError) as exc:
         parser.error(str(exc))
     counts = subset(bundle.report["total"], "pages", "failed_pages", "raw_exact_pages",
                     "words", "raw_exact_words", "numeric_fields", "numeric_errors",
                     "covered_numeric_errors", "silent_numeric_errors")
+    if args.check_amounts:
+        status = dict(agrees=0, differs=0, inconclusive=0)
+        for row in bundle.evidence["pages"]:
+            if "observations" in row:
+                for item in row["observations"]["amount_checks"]["items"]:
+                    status[item["status"]] += 1
+        counts["amount_checks"] = status
     print(json.dumps(dict(synthetic=True, clean_control=args.clean, **counts,
                           structure=bundle.structure["total"]), indent=2))
     if not bundle.review:
