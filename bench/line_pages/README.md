@@ -32,3 +32,20 @@ the PNG pixel bytes as well as the tight ink boxes in both coordinate
 systems. Add `--export /path/to/new/directory` to write just the six
 prepared images and their line crops for a separate offline benchmark.
 No synthetic answers or positions are sent to a model by this command.
+
+## Text scoring protocol
+
+Freeze the inputs at reader `1237a40`. Compare the same fixed model and
+decoding settings on each prepared page and its ordered line crops. Read
+only generated tokens. Score raw output separately from reader evidence.
+Use the pinned `bench.evaluate` scorer to pool Bangla grapheme edits on
+`bn-*` and English word edits on `en-*`. Score a missing response as
+empty. Concatenate crop outputs in order with newline separators.
+
+For the two `mixed-*` pages, preserve both scripts on each reference line.
+Report ordered line edits with the same normalisation applied to each
+nonempty line and literal comparison thereafter. Report the number of
+entire mixed pages correct as well. This measures line boundaries and
+script order together. Keep mixed pages out of the monolingual rates.
+Report all failures and truncations. Do not pick a model, change prompts
+or tune line detection on these pages.
