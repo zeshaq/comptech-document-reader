@@ -23,6 +23,10 @@ Pillow, RAQM and Noto fonts. On either loopback route, the optional
 boolean `check_digits` requests the same comparison on a completed page.
 It leaves the OCR text, boxes and scores intact.
 
+For a fixed-length code, [check the selected area](docs/digits.md#link-one-fixed-length-code)
+against a completed reading. The local example keeps split words
+separate and withholds the link when a box crosses the boundary.
+
 See the [paired field experiment](bench/fields/) for the effect of
 supplying a known single-value rectangle. It improved exact readings
 of complete fields on invented forms but merged every two-code control.

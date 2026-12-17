@@ -58,9 +58,11 @@ still depends on the gateway and verified model evidence.
 - **Known fields.** On [4,096 fresh single-value crops](../bench/fields/),
   treating the whole rectangle as one value took the three mixed-trained
   runs from 3,019–3,028 exact to 4,083–4,091. It also merged **all 128**
-  two-code controls. Keep ordinary line reading as the default. Test
-  how to detect shifted templates, unexpected entries and stray marks
-  on new material before using an explicit field assumption.
+  two-code controls. Keep ordinary line reading as the default.
+  The [local caller example](digits.md#link-one-fixed-length-code)
+  checks existing words against a declared area and length. Test how
+  to detect shifted templates, unexpected entries and stray marks on
+  new material before using an explicit field assumption.
 
 **Hosted application calls are blocked.** Every model used by the reader,
 including custom models, must go through Comptech AI Gateway. The local

@@ -65,3 +65,28 @@ Seven passed with one optional image skip under the standard library.
 The integration test exercised both callers, original and prepared PNG,
 and the second TIFF page with and without preparation. Eight scripted
 reads made eight Gateway calls in total. The helper made none.
+
+## Independent implementation review
+
+At `bc5ec6b` the reviewer repeated the example and the tests on
+both image installations and without site packages. All 52 extra
+scripted cases linked the intended words across the two callers,
+both routes, three operations and each quarter turn. Responses were
+unchanged and no additional calls occurred. The reviewer rejected
+360 stale contexts, 115 malformed area inputs and 49 inconsistent
+reports or references. They checked 2,000 combinations of rectangle
+geometry and all eight states and 132 positions across the two
+reporting caps. No material issue remained for an intact, validated
+reading. Original PNG dimensions must come from the bound request.
+
+A separate pixel-set calculation matched all 3,582 area selections
+on 300 invented pages. On both library versions, 56 checks of the
+seven illustrated examples included four word links, two inconclusive
+comparisons and one wrong length. No clipped, stale or multi-row
+selection returned a comparison index.
+
+The full regression at `bc5ec6b` passed all 267 tests on the primary
+installation. Pillow 13 passed 266 and skipped one exact regeneration
+that requires the earlier libraries. Without site packages 211 passed
+and 56 optional tests skipped. Both JavaScript files passed syntax
+checks and all 141 local links in the changed guides resolved.
