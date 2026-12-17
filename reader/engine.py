@@ -5,7 +5,7 @@ import secrets
 import time
 import unicodedata
 
-from . import document_lab, documents, layout, png, scan
+from . import digits, document_lab, documents, layout, png, scan
 from .gateway import Gateway, GatewayError, identifier
 from .geometry import ScanLimit
 
@@ -266,6 +266,10 @@ def read(raw, caller, port, deadline, started, disconnected=lambda: False, *, do
         trace.update({key: req[key] for key in TRACE})
         if CALLERS.get(caller) != tuple(req.get(key) for key in IDENTITY):
             return failure("identity_conflict", **trace)
+        # Only the two scripted lab routes accept this option. The signed
+        # trial uses validate_request directly and keeps its original schema.
+        check_digits = req.pop("check_digits", False)
+        require(type(check_digits) is bool)
         validate_request(req, document=document)
         deadline = min(deadline, started + req["timeout_ms"] / 1000)
         gateway = Gateway(port, deadline, disconnected, MAX_REPLY)
@@ -323,6 +327,11 @@ def read(raw, caller, port, deadline, started, disconnected=lambda: False, *, do
         if document:
             document_lab.bind(output, page, req["document_version"], raster_version,
                               prepared, gateway.remaining_time)
+        if check_digits:
+            if prepared is not None:
+                width, height = prepared["width"], prepared["height"]
+            report = digits.compare_page(width, height, pixels, output["lines"], gateway.remaining_time)
+            output["digit_checks"] = dict(report, page=output["page"], copy_version=output["copy_version"])
         gateway.remaining_time()
         return 200, dict(trace, status="success", **output)
     except (GatewayError, documents.DocumentError) as exc:

@@ -78,3 +78,33 @@ They sealed 52 other invented images with 102 comparisons, including
 21 JPEG conversions. Regeneration and visual checks passed. Manifest
 SHA-256 `020775f3e227cff0c62f3e315934420208e75851c903300d78e72febfd0aea69`.
 Keep that material separate until the comparison has been committed.
+
+## Step 1 review and freeze
+
+Commit `cae6c930cd5be265c5cf147c67f9717b2489037c` fixed the method and
+scorer before replay. Three independent Codex reviewers checked it.
+All 17 targeted tests passed on both installed Pillow versions. The
+standard library passed 12 with five optional image checks skipped.
+
+- **Implementation.** The reviewer reproduced 3,040 development cases
+  and 5,456 stress cases. They checked 400 descriptions, 7,600 changes,
+  15 cancellation points, 1,500 geometry cases and 500 numeric counts.
+  A 64-word, 256-character page took about 1.04 seconds cold and
+  0.26 seconds warm. Test expiry during font rendering. Keep counters
+  for numeric regressions separate from nonnumeric and extra suggestions.
+- **Independent controls.** All 102 reports reproduced in reverse order
+  in another process, with inputs unchanged. Of 72 numeric cases, 19
+  agreed, 17 proposed the exact alternative and 36 were inconclusive.
+  All 30 controls were left alone, including three with no numeric
+  character to select. The method helped 17 of 36 errors. Every length
+  error and every case using the alternate fonts remained unresolved.
+- **Replay.** The reviewer verified all five digests, 336 PNGs and 768
+  occurrences. A separate integer overlap calculation uniquely matched
+  all 2,688 words, with minimum overlap 0.7401. All 92 aggregate checks
+  and another 5,000 geometry tests passed. At most three numeric words,
+  eight characters and 2,959 pixels were selected per page. The two
+  installed Pillow versions and the review agreed on the decision digest
+  `9107e90f2a1104c3b4e86294de9e20531b0c7c133ef40b79d107ac8ed2c4b846`.
+  Ten of 11 errors had an exact suggestion. One remained inconclusive.
+  There were no numeric regressions, suggestions on 2,304 other words
+  or extra words. See the [retrospective results](../bench/digits/).
