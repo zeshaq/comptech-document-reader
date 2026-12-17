@@ -78,6 +78,8 @@ class Handler(BaseHTTPRequestHandler):
                     or len(self.headers.get_all("X-Test-Caller", [])) != 1):
                 raise ValueError
             if document:
+                if len(self.headers.get_all("Content-Type", [])) != 1 or "Content-Encoding" in self.headers:
+                    raise ValueError
                 admitted = _DOCUMENT_UPLOADS.acquire(blocking=False)
             if document and not admitted:
                 status, obj = failure("reader_busy", reader_version=document_lab.VERSION)
@@ -92,6 +94,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.connection.setblocking(False)
                     status, obj = read(body, self.headers["X-Test-Caller"], self.server.gateway_port,
                                        self.deadline, self.started, self.disconnected, document=document)
+                del body
         except ValueError:
             status, obj = failure("timeout" if time.monotonic() >= self.deadline else "invalid_request")
         finally:

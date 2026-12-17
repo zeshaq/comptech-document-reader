@@ -1,5 +1,6 @@
 """Local scripted chat endpoint, deliberately confined to integration tests."""
 from contextlib import contextmanager
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import http.client
 import json
@@ -66,7 +67,8 @@ class GatewayHandler(BaseHTTPRequestHandler):
             return
         tokens = 21 if metadata["call_id"] == "second" else 20
         page = server.page(request) if callable(server.page) else server.page
-        reply = dict(id="gw-" + key, model="scripted-ocr", model_version="fake-1",
+        receipt = key if len(key) <= 77 else sha256(key.encode("ascii")).hexdigest()
+        reply = dict(id="gw-" + receipt, model="scripted-ocr", model_version="fake-1",
                      usage=dict(prompt_tokens=tokens, completion_tokens=12,
                                 total_tokens=tokens + 12),
                      choices=[dict(finish_reason="stop", message=dict(

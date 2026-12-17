@@ -127,6 +127,18 @@ class DocumentReads(ReadCase):
             self.rejected(b"", 400, "invalid_request",
                           extra={"Content-Length": str(document_lab.MAX_BODY + 1)})
             self.rejected(b"", 400, "invalid_request", extra={"Transfer-Encoding": "chunked"})
+            self.rejected(req, 400, "invalid_request", extra={"Content-Encoding": "gzip"})
+            conn = http.client.HTTPConnection(*self.server.server_address, timeout=3)
+            try:
+                conn.putrequest("POST", document_lab.PATH)
+                conn.putheader("X-Test-Caller", "lab-a")
+                conn.putheader("Content-Type", "application/json")
+                conn.putheader("Content-Type", "image/png")
+                conn.putheader("Content-Length", str(len(raw)))
+                conn.endheaders(raw)
+                self.assertEqual(conn.getresponse().status, 400)
+            finally:
+                conn.close()
             render.assert_not_called()
         self.assertFalse(self.fake.calls)
 
@@ -181,6 +193,24 @@ class DocumentReads(ReadCase):
         self.rejected(self.request(doc[:-8]), 422, "invalid_document")
         self.rejected(self.request(b"file:///invented.pdf"), 422, "invalid_document")
         self.assertFalse(self.fake.calls)
+
+    @unittest.skipUnless(PDF, "Linux and Poppler required")
+    def test_pdf_source_versions_identify_the_actual_grid_and_long_trace(self):
+        doc = pdf((b"/MediaBox [0 0 595 842]", LABEL))
+        self.fake.page = printed.tiny_line
+        versions = set()
+        for n, angle in ((78, None), (79, None), (80, None), (79, 0), (80, 90)):
+            req = self.request(doc, page=1, call_id="a" * n)
+            if angle is not None:
+                req.update(prepare=True, operation="scan-lines", clockwise=angle)
+            code, reply = self.send(req)
+            self.assertEqual(code, 200)
+            self.check_page(req, reply)
+            source = reply["source"]
+            version = source["copy_version"]
+            self.assertIn(f'{source["dpi"]}dpi-{source["width"]}x{source["height"]}', version)
+            versions.add(version)
+        self.assertEqual(len(versions), 3)
 
     @unittest.skipUnless(PDF, "Linux and Poppler required")
     def test_stale_copy_and_wrong_wire_page_are_rejected(self):

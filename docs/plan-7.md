@@ -150,3 +150,27 @@ maximum supported shift in the requested upright frame before decoding
 for `scan-lines`. At 1,171 × 1,626 the same example passed all 19 crops
 and returned source coordinates. Whole pages and ordinary printed lines
 retain the original limits. Check A4 PDFs across all four caller turns.
+
+## Step 2 results and review
+
+At `724e649` one reviewer passed 83 route, original PNG, signed contract
+and transport tests. A 22,373,720-byte request at both limits passed.
+An extra decoded byte or metadata byte failed without dispatch. Two
+partial uploads took both slots. A third received HTTP 503. The two slots
+recovered after disconnects. Disconnecting on crop two stopped further
+calls and retained the first receipt. Four A4 turns gave 36 checked
+mappings from twelve crops.
+
+The second reviewer passed 36 targeted tests. Independent checks covered
+3,536 mapped boxes, 64 boxes in padding only, 48 TIFF size cases,
+16 PDF turn combinations and 12 high-entropy image reductions. Eight
+tilted TIFF reads returned 48 source boxes whose edges were within two
+stored pixels of the independently drawn marks.
+
+The reviews found that an A4 PDF could use the same source version at
+143, 140 and 137 dpi. Include the resolution and dimensions in each
+PDF source version. Reject duplicate content types and content encodings
+before reading the body. Drop the upload before releasing its slot. The
+test gateway now bounds its own receipt when a 78–80 character caller
+ID would otherwise exceed the 80-character receipt limit. The Reader's
+ID rules stay unchanged.

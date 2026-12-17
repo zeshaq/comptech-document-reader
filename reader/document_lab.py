@@ -44,7 +44,9 @@ def render(req, encoded, deadline, disconnected):
 def bind(output, page, document_version, raster_version, prepared, check):
     """Bind validated one-image evidence to the selected source page."""
     pdf = page.media_type == "application/pdf"
-    source_version = "pdf-display-v1" if pdf else "stored-v1"
+    # Reserving space for a later scan can change the PDF coordinate grid.
+    source_version = (f"pdf-display-v1-{page.dpi}dpi-{page.width}x{page.height}"
+                      if pdf else "stored-v1")
     common = dict(page=page.page, coordinates="pixels-top-left")
     source = dict(common, width=page.source_width, height=page.source_height,
                   copy_version=source_version)
