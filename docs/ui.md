@@ -6,6 +6,10 @@ the result places it on the original or the reading copy. A reviewer
 should be able to spot a correctly read word in the wrong place and a
 confidently misspelt word in the right place.
 
+[Build the standalone preview](../README.md#explore-the-offline-viewer)
+and open `preview/reader.html` in a browser. The invoice uses a scripted
+local exchange. The other seven pages preserve archived readings.
+
 ## Where the screens belong
 
 | Surface | Primary use | Owner |
@@ -85,3 +89,18 @@ copy maps to [44,604,84,726] on the original. Use the upright dimensions
 to undo the turn. Select by sample and index, since text repeats. Clearly
 label reconstructed rows, later preparation and scripted scores. Test
 empty search, clipboard denial and selections after changing the image.
+
+
+Independent data review of `52d5166` verified 16 pinned files, 157 words
+in 48 rows and 3,764,800 source pixels. Two disconnected builds matched.
+The reviewer checked fresh crop versions, receipts and rejection of an
+altered file. Forcing the basic font renderer changed a 104-pixel word to
+124 pixels. Build `e398d80` requires RAQM to shape Bangla.
+
+Independent browser review of `e398d80` matched 1,256 rectangles across
+eight pages, both images and both layers at two screen sizes. Thirteen
+sizes from 320 × 568 to 1366 × 768 passed the overflow and selected-token
+checks. The reviewer found ambiguous reference coordinates and lost focus
+at keyboard limits and after clearing search. The viewer now shows both
+sets of bounds with a coordinate system, focuses the selected word at
+either end, and restores focus after zoom limits and mobile search.

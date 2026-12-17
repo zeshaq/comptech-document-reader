@@ -11,7 +11,7 @@ also needs a test in the calling product before that product can release it.
 | Work | Status | Next evidence |
 | --- | --- | --- |
 | 1. Printed reading | Whole-page and line-by-line labs work offline | Check skew, uneven backgrounds and faint Bangla marks on new layouts |
-| [Reader interface](ui.md) | Local inspection tool planned | Try linked image and text selection on synthetic examples |
+| [Reader interface](ui.md) | Offline preview with eight synthetic samples | Show measured scan transforms and text-only results without invented boxes |
 | Gateway | Offline compatibility tests only | Verify one bounded authenticated image request against a stand-in, with a traceable receipt |
 | 2. Caller integration | Responsibilities assigned | Prove each caller's identity, access and record handling before enabling reads |
 | 3–8. Extraction, handwriting, identity, document packs, workflows and evaluation | Planned | Build on measured positions and versioned caller contracts |

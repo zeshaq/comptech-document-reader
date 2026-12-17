@@ -5,7 +5,28 @@ The offline HTTP prototype validates a synthetic page, sends either a
 whole page or individual line crops to a simulated gateway and checks the
 returned word evidence. Live OCR remains separate from the reader.
 
-## Try it locally
+## Explore the offline viewer
+
+Open the [Reader interface](docs/ui.md) on a phone or desktop. Choose from
+eight synthetic samples, select a word on either side and compare its
+reported position with the reference. Try **Faded receipt → Run details**
+to see a high-confidence error. **Rotated receipt → Original** maps the
+selection back to the sideways scan. All interaction stays in the browser.
+
+Build the standalone file once with Python, Pillow with RAQM, and the
+regular and bold Noto Sans and Noto Sans Bengali fonts under
+`/usr/share/fonts/truetype/noto`.
+
+```sh
+mkdir -p preview
+python3 -m ui.build preview/reader.html
+```
+
+Open `preview/reader.html` directly in a browser. Use a new output path
+for each build. With Node, Playwright and Chromium already installed,
+`node ui/check.cjs preview/reader.html` checks the viewer offline.
+
+## Try the engine locally
 
 From the repository root with Python 3.11 or later, run the following commands.
 
@@ -15,7 +36,8 @@ python3 trials/printed/score.py
 python3 -m trials.printed.replay
 ```
 
-The first two commands use the standard library. Replay also needs Pillow.
+The engine and printed scorer use the standard library. Viewer tests run
+when the build dependencies above are present. Replay also needs Pillow.
 It starts a local reader and a stand-in gateway, submits three synthetic
 pages and closes both servers. It needs no API key. The numbers printed by
 the scorer describe the saved [Anthropic trial](trials/printed/README.md).

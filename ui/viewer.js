@@ -61,8 +61,10 @@ function updateList() {
 function clearSearch() {
   $("filter").value = "";
   filterSamples();
-  if (narrow.matches) drawer(false);
-  else $("filter").focus();
+  if (narrow.matches) {
+    drawer(false);
+    $("browse").focus();
+  } else $("filter").focus();
 }
 
 function filterSamples() {
@@ -294,6 +296,11 @@ function revealMark() {
   }
 }
 
+function setLimit(button, disabled, fallback) {
+  if (disabled && button === document.activeElement) fallback.focus({preventScroll:true});
+  button.disabled = disabled;
+}
+
 function evidence() {
   const word = state.words[state.word];
   if (!word) return;
@@ -305,14 +312,18 @@ function evidence() {
     pair.append(item);
   }
   const demo = state.page.run.kind === "script";
-  const label = state.mode === "copy" ? "Copy" : "Original";
+  const bounds = (name, boxes) => fact(name + " · " + state.mode,
+    "[" + boxes[state.mode].join(", ") + "]", true);
   $("metrics").replaceChildren(
     fact(demo ? "Scripted score" : "Model confidence", word.score),
     fact("Box overlap (IoU)",word.iou.toFixed(3)),
-    fact(label + " bounds", "["+word.box[state.mode].join(", ")+"]",true));
+    bounds("Reported", word.box), bounds("Reference", word.reference));
   $("position").textContent = (state.word+1) + " / " + state.words.length;
-  $("prev").disabled = state.word === 0;
-  $("next").disabled = state.word === state.words.length-1;
+  const active = $("rows").querySelector('[aria-pressed="true"]');
+  if (active) {
+    setLimit($("prev"), state.word === 0, active);
+    setLimit($("next"), state.word === state.words.length-1, active);
+  }
 }
 
 function select(index, pan, focus = false) {
@@ -349,8 +360,8 @@ function sizePage() {
   $("sheet").style.width = w*zoom + "px";
   $("sheet").style.height = h*zoom + "px";
   $("zoomValue").textContent = Math.round(zoom*100) + "%";
-  $("smaller").disabled = zoom <= 0.1;
-  $("larger").disabled = zoom >= 4;
+  setLimit($("smaller"), zoom <= 0.1, $("zoomValue"));
+  setLimit($("larger"), zoom >= 4, $("zoomValue"));
   $("fit").setAttribute("aria-pressed", String(state.zoom === null));
   if (state.zoom === null) frame.scrollTo(0,0);
   else revealMark();
