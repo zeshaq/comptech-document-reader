@@ -154,6 +154,11 @@ def prepare(raw, account, limits=Limits()):
 
 def accept_headers(status, headers, receipt, seen):
     """Only gateway-owned headers can acknowledge a call. An early refusal may have no ID."""
+    if not isinstance(headers, (list, tuple)) or not all(
+        isinstance(pair, (tuple, list)) and len(pair) == 2 and all(type(i) is str for i in pair)
+        for pair in headers
+    ):
+        raise GatewayError("invalid_reply")
     call, rev = "x-comptech-call-id", "x-comptech-model-revision"
     items = [(k.lower(), v) for k, v in headers if k.lower().startswith("x-comptech-")]
     calls = [v for k, v in items if k == call]
@@ -196,18 +201,18 @@ def _content(data, receipt):
 
 def reading(raw, page, part, receipt):
     try:
-        require(len(raw) <= engine.MAX_REPLY)
+        require(len(page.parts) == 1 and page.parts[0] is part and part.version == page.version)
+        require(type(raw) is bytes and len(raw) <= engine.MAX_REPLY)
         content = _content(engine.parse(raw.decode("utf-8")), receipt)
         result = engine.parse(content)
         require(result.keys() == {"page", "copy_version", "lines"})
         require(type(result["page"]) is int and result["page"] == 1 and result["copy_version"] == part.version)
         lines = result["lines"]
         require(type(lines) is list and lines)
+        copy = dict(width=page.width, height=page.height, clockwise=page.clockwise, copy_version=page.version)
         for line in lines:
             engine.evidence(line, page.width, page.height, part.version, line=True)
-            if page.version != engine.COPY:
-                copy = dict(width=page.width, height=page.height, clockwise=page.clockwise, copy_version=page.version)
-                engine.place_line(line, 0, copy)
+            engine.place_line(line, 0, copy)
         return lines
     except DATA_ERRORS:
         raise GatewayError("invalid_reply") from None

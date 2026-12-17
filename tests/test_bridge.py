@@ -189,3 +189,24 @@ class ReceiptTests(unittest.TestCase):
                 for a,b in zip([source,*source["words"]],[placed,*placed["words"]],strict=True):
                     self.assertEqual(a["bounds"], b["original_box"]["bounds"])
                     self.assertEqual(b["box"]["copy_version"], page.version)
+
+    def test_different_page_part_cannot_supply_geometry(self):
+        self.headers()
+        for turn in (None, 90):
+            other = api.prepare(api.fixture(api.SOUTH, turn), api.SOUTH)
+            with self.assertRaisesRegex(GatewayError, "^invalid_reply$"):
+                api.reading(json.dumps(answer()).encode(), other, self.page.parts[0], self.receipt)
+        self.assertNotIn("usage", self.receipt)
+
+    def test_malformed_response_types_and_line_breaks(self):
+        for pairs in ([("x-comptech-call-id", 123)], [(b"a", b"b")], [("one",)], None):
+            with self.assertRaisesRegex(GatewayError, "^invalid_reply$"):
+                api.accept_headers(200, pairs, {}, set())
+        self.headers()
+        for raw in (None, "text", {}, 7):
+            with self.assertRaisesRegex(GatewayError, "^invalid_reply$"):
+                api.reading(raw, self.page, self.page.parts[0], self.receipt)
+        for break_at in ("Blue", "Blue sky"):
+            content = json.dumps(READING).replace('"'+break_at+'"', json.dumps(break_at+"\n"))
+            with self.assertRaisesRegex(GatewayError, "^invalid_reply$"):
+                self.read(answer(content))
