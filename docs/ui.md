@@ -1,0 +1,76 @@
+# Document Reader interface
+
+The first interface is a local viewer for engineers and product reviewers.
+Open an invented document, select a word in its transcript and see where
+the result places it on the original or the reading copy. A reviewer
+should be able to spot a correctly read word in the wrong place and a
+confidently misspelt word in the right place.
+
+## Where the screens belong
+
+| Surface | Primary use | Owner |
+| --- | --- | --- |
+| Offline reader lab | Inspect synthetic examples, versions, raw readings, coordinates and known reference errors | Document Reader |
+| Capture and verification | Intake, finding work, correcting text, drawing zones, checking fields, approvals, redaction and audit | digidoc |
+| Setup and sample tests | Define document types, provide verified examples and present draft results and release criteria | digidoc |
+| Document ingestion and search | Select the governed source and destination table, show permitted text and search results | DataMesh |
+
+This follows the [integration contract](integration.md), digidoc's
+`docs/feature-plan/06-ai-reader-split.md` as checked at `7b4a49b4`, and
+DataMesh milestone 26 as checked at `6971845`. Keep AIX-003 verdicts and
+AIX-009 public access with digidoc. The local lab never connects to either
+product. It is outside the deployed reader image.
+
+## First build
+
+Start at `969632b`. Provide a single local HTML file with the scripts,
+styles and approved example pixels built in. It should open without
+sign-in, installation, a running reader or a network connection.
+
+1. **Find a page.** Start with a readable bilingual example. Offer named
+   printed and scanned samples, search and a clear empty state. Identify
+   synthetic data and distinguish scripted examples from saved, direct
+   trial responses. Display only the selected sample's data.
+2. **Inspect the image.** Toggle original and reading copy, zoom in and
+   out, fit the image and hide overlays. Show selectable, correctly scaled
+   boxes in the visible coordinate system, including after rotation. A
+   reference overlay must stay distinct from the reported locations.
+3. **Inspect the text.** Link the transcript and image in both directions.
+   Preserve Bangla signs, punctuation, digits, spelling and raw confidence.
+   Support keyboard navigation, focus indicators, accessible labels,
+   narrow layouts and copying the selected sample's transcript on request.
+   State how trial words are grouped. Never invent missing readings.
+4. **Check the evidence.** Show the selected text and the known reference
+   with clearly labelled bounds and numeric overlap. Preserve errors.
+   Expose source, model or script version, preparation and measured usage
+   where available. Report missing evidence plainly. No pass thresholds,
+   verdicts, edits, automatic correction, approval or training actions.
+5. **Keep it local.** Use fixed synthetic fixtures only. No uploads,
+   credentials, remote fonts, analytics, remote assets, external requests,
+   local storage or background jobs. Build safely with escaped embedded
+   data. Use text nodes for readings. Deny network connections in the
+   browser policy. Do not write over existing previews by default.
+
+## Acceptance
+
+- Independently check the plan, fixture provenance, text, bounds, source
+  images and rotations against the archived data or scripted lab.
+- Exercise the built file in a browser at desktop and phone sizes. Test
+  switching samples, empty search, two-way selection, keyboard operation,
+  zoom, copy, image changes and source details. Check the layout visually.
+  Verify no unexpected requests, console errors or retained data.
+- Record the revisions, automated test results, findings and fixes here.
+  Keep a short local build command with the preview.
+
+## Later milestones
+
+- For [printed reading](roadmap.md#1-read-printed-pages), add measured scan
+  geometry once the reader can describe its inverse mapping. Show missing
+  word positions explicitly on text-only runs.
+- For caller integration, give both product teams example response states,
+  keyboard behaviour and a specification for highlighting a word across
+  image changes. Test permission changes, isolation, cancellation and
+  removal in each calling product before release.
+- For fields and tables, link each value to its source, show original and
+  normalised values side by side and retain empty cells and spans.
+  The receiving workflow controls what its user may see and change.

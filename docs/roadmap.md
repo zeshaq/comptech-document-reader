@@ -6,6 +6,18 @@ part. The [integration contract](integration.md#feature-allocation) gives the
 handoff for all 30 reader features and 41 shared features. A shared feature
 also needs a test in the calling product before that product can release it.
 
+## Current priorities
+
+| Work | Status | Next evidence |
+| --- | --- | --- |
+| 1. Printed reading | Whole-page and line-by-line labs work offline | Check skew, uneven backgrounds and faint Bangla marks on new layouts |
+| [Reader interface](ui.md) | Local inspection tool planned | Try linked image and text selection on synthetic examples |
+| Gateway | Offline compatibility tests only | Verify one bounded authenticated image request against a stand-in, with a traceable receipt |
+| 2. Caller integration | Responsibilities assigned | Prove each caller's identity, access and record handling before enabling reads |
+| 3–8. Extraction, handwriting, identity, document packs, workflows and evaluation | Planned | Build on measured positions and versioned caller contracts |
+
+The UI work supports the milestones. It adds no product feature IDs.
+
 ## Early results
 
 These studies measure different parts of printed reading. Live operation
