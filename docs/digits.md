@@ -106,6 +106,8 @@ The **Entry pass** example has the following comparison.
 The caller owns quality policy, review and acceptance. Keep the original
 field and score, comparison and source link together. Never copy the OCR
 score onto a suggestion. Never infer a complete field from a fragment.
+The [screen examples](ui-handoff.md#reviewing-a-printed-number) cover
+identifiers with mixed scripts, split readings and ambiguous boundaries.
 
 ## What the comparison measures
 

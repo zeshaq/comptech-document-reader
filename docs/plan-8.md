@@ -163,3 +163,12 @@ changes. The seven readings and decisions matched across versions.
 The final crop started one pixel lower on Pillow 13, following the
 actual ink. All four preview tests passed with either Pillow and
 skipped under the standard library alone.
+
+Later regression at `5152e3b` passed the Chromium keyboard and
+coordinate checks at six widths. An offscreen WebKitGTK check
+verified seven links in each language at 1366 × 820, 390 × 844 and
+320 × 568. Measure the page and selection together after each layout
+change. An initial test had retained the earlier viewport position
+while opening the evidence panel. Recalculating after each selection
+resolved that test error. Physical devices and spoken navigation
+remain unverified.

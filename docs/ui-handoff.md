@@ -67,6 +67,34 @@ has already added each crop offset. The [scan transform](plan-4.md)
 can enclose extra paper on the original. Suppress unsupported overlays.
 Local ink regions and input crops alone provide no word locations.
 
+### Reviewing a printed number
+
+In the [scripted digit example](digits.md), select **Entry pass**.
+The reading is `00872` at a simulated score of 0.9991. The separate
+shape comparison suggests `00৪72`, whose decimal sequence is `00472`.
+Highlight the third character in both strings. Keep the score on the
+original, keep all leading zeroes and show the alternative only for
+the selected occurrence. The original remains the text returned by
+Reader. A product can record a human correction separately.
+
+Match the comparison to the current page and copy version, then to the
+zero-based line and word indices. Mark the differing characters in the
+text. Use the word box on the image. The check supplies no character
+locations. Recompute the overlay after a language, layout or zoom change.
+If a comparison is missing or cannot be linked, suppress its suggestion.
+If a line and its words disagree, preserve the discrepancy.
+
+| Exercise | What the screen should make clear |
+| --- | --- |
+| `০০৭` versus `007` | Both have decimal sequence `007`. They are different transcriptions. |
+| One expected code returned in two pieces | Even when every piece agrees, the field boundary is unresolved. Keep both positions. Never join their scores. |
+| One selected rectangle covers two codes | A one-word reading can merge them. Show the whole permitted rectangle and its word box separately. Avoid presenting either code as verified. |
+| No comparison, a faint sample or an omitted word | Leave the original visible where permitted. Show no approval mark. |
+
+Keep any suggestion out of the original-text copy action and out of
+automatic replacement in governed search text. The product controls
+who can see each value, its image and a recorded correction.
+
 ## What to show when a read stops
 
 | State | Screen behaviour |

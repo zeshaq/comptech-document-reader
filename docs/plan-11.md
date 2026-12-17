@@ -75,3 +75,13 @@ comparison status, both kinds of wrong suggestion and decimal
 benefit and harm. Reconcile their subtotals. This changes accounting
 only. Both image environments passed all 18 field tests after adding
 the regression. The standard library passed 16 with two image skips.
+
+Independent retest of `5152e3b` passed seven secondary tests with
+and without site packages. A miniature replay of six invented crops
+across twenty runs verified nine distinct comparison inputs, digest
+order, reference separation, reordered run receipts and rejection of
+changed prediction bytes. Reversing the declared pair order changed
+the digest. Eight noncanonical records were rejected. The reviewer
+checked 630 exact, decimal and high-score outcomes, 25 fragment and
+25 located-pair combinations. The original scoring step in this check
+used an invented stand-in. Real run verification remains separate.
