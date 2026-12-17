@@ -60,20 +60,27 @@ def ink(layer, paper):
     return ImageChops.difference(layer, Image.new("L", layer.size, paper)).getbbox()
 
 
+def placements(text, width, family, size, weight):
+    x = size
+    for word in text.split():
+        bengali = any("\u0980" <= c <= "\u09ff" for c in word)
+        name = f"Noto{family}{'Bengali' if bengali else ''}-{weight}.ttf"
+        font = ImageFont.truetype(str(FONTS / name), size)
+        yield word, (x, 2 * size), font, "Bengali" if bengali else "Latin"
+        x += font.getlength(word + " ")
+    if x > width + 2 * size:
+        raise ValueError(text)
+
+
 def render(text, width, family, size, weight, paper, colour):
     layer = Image.new("L", (width + 2 * size, 4 * size), paper)
     draw = ImageDraw.Draw(layer)
-    x = size
     scripts = set()
-    for word in text.split():
-        bengali = any("\u0980" <= c <= "\u09ff" for c in word)
-        scripts.add("Bengali" if bengali else "Latin")
-        name = f"Noto{family}{'Bengali' if bengali else ''}-{weight}.ttf"
-        font = ImageFont.truetype(str(FONTS / name), size)
-        draw.text((x, 2 * size), word, font=font, anchor="ls", fill=colour)
-        x += font.getlength(word + " ")
+    for word, point, font, script in placements(text, width, family, size, weight):
+        scripts.add(script)
+        draw.text(point, word, font=font, anchor="ls", fill=colour)
     bounds = ink(layer, paper)
-    if not bounds or x > layer.width or bounds[1] == 0 or bounds[3] == layer.height:
+    if not bounds or bounds[1] == 0 or bounds[3] == layer.height:
         raise ValueError(text)
     return layer.crop(bounds), scripts.pop() if len(scripts) == 1 else "Mixed"
 

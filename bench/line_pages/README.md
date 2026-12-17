@@ -74,8 +74,8 @@ The base improved on all six pages. Handwriting v1 improved on five and
 tied on the bird count at four line edits out of five in each pass.
 These small, clean, single-column printed pages cannot establish handwriting
 or real-world accuracy. The model runs supplied text only. They do not
-prove word positions, confidence,
-the gateway integration or the lab deadline. A page used four or five
+prove word positions, confidence, gateway integration or compliance with
+the lab deadline. A page used four or five
 generations in the crop arm. No service or model was promoted.
 
 Run `python3 -B -m bench.line_pages.score /path/to/predictions.jsonl` for
@@ -84,3 +84,30 @@ each saved Bengali AI run, with the pinned scorer available as described in
 
 - Base `c5191c5c293a8323c729d7b110f6b43e722cb82d2562632755105e309b3f459b`
 - v1 `6f0bb69100474e4a94b514498c1f8d07e368c89da96b40ed1980f3820d66ee83`
+
+## Local word positions
+
+Run `python3 -B -m bench.line_pages.word_regions` with the renderer and
+fonts listed above. This separate diagnostic draws each space-delimited
+word in isolation and requires the combined layers, rotated back to the
+stored orientation, to reproduce every original pixel. It uses no OCR.
+
+A region touches a word when it contains at least one ink pixel from that
+word, including antialiasing. A one-to-one pair requires both a region
+touching a single word and that word touching a single region. We measure
+intersection over union (IoU) against tight ink bounds only for those pairs.
+
+| Pages | Reference words | Candidate regions | One-to-one pairs | Regions spanning multiple words | Words split across regions |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| English | 46 | 47 | 42 | 1 | 2 |
+| Bangla | 30 | 23 | 12 | 6 | 3 |
+| Mixed | 34 | 30 | 27 | 3 | 0 |
+| Total | 110 | 100 | 81 | 10 | 5 |
+
+Nine lines had fewer regions than words, three had more and 16 had equal
+counts. Every region touched ink and every word touched a region. This
+only measures contact. Among the 81 one-to-one pairs, mean IoU was 0.9761,
+minimum IoU was 0.8846 and 19 boxes matched exactly. The other 29 words
+had no unique pairing. Do not attach boxes to text by position in a list
+or treat overlap as recognition confidence. The biggest gap on these pages
+was Bangla word separation. Use separate development pages to work on it.

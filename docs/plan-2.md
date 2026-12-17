@@ -91,6 +91,14 @@ and word before crediting usage. The reviewer verified all 22 line-break
 probes on the second crop stopped with HTTP 502, no partial text and only
 the first crop's usage. The documented token count limit applies per crop.
 
+At `281e573`, both the implementation and independent review runs of
+`python3 -B -m unittest discover -s tests -v` passed 61 tests each with
+zero failures, errors or skips. The 15 line exchange tests also passed
+three consecutive runs. Independent review passed another 99 loopback
+probes for embedded, leading and trailing line breaks with no remaining
+blocker. Archived replay preserved 26 words on three printed pages. The
+four scan responses reproduced 79 correct words out of 90.
+
 ## Follow-up measurement of local word regions
 
 Before trusting word positions, check what the existing detector covers.
@@ -108,3 +116,8 @@ with different counts on 12 of the 28 lines. Matching counts can hide errors.
 3. Test invented edge cases and replay the six frozen pages. Keep this a
    descriptive offline measurement. No detector changes, model calls, inferred
    confidence, word assignment to OCR text or decisions about acceptance.
+
+Independent Codex review at `59a5a7f` reproduced all six original images
+and the baseline counts. Following review, require one hit on both sides
+for a one-to-one pair and include antialiasing. Test a split and a merge
+that cancel in the counts, even though none of the six pages shows that case.
