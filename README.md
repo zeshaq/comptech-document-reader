@@ -23,9 +23,9 @@ The blue rectangles are independent image estimates. The script has 40
 words and the image detector found 42 regions. Select a word and switch
 images to see how its position changes. All interaction stays in the browser.
 
-Search **কাগজের নৌকা** or **Paper boat workshop**. The notice opens on
-the word **নৌকা**. Switch between **Colour** and **Reading copy** or
-press **V**. The same word stays highlighted. **Run details** explains
+Search for **কাগজের নৌকা** and select **Paper boat workshop** or
+**কাগজের নৌকার কর্মশালা**. Choose **Reading copy** or press **V** to
+switch views. The word **নৌকা** stays highlighted. **Run details** explains
 how the colour page becomes a greyscale input. A local script supplies
 the five lines and 20 word positions.
 

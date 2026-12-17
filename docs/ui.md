@@ -79,8 +79,8 @@ sign-in, installation, a running reader or a network connection.
 ## Later milestones
 
 - The [printed reading](roadmap.md#1-read-printed-pages) viewer now includes
-  measured scan geometry and text-only results. Next, check the bilingual
-  interface and its accessibility on more browser engines.
+  measured scan geometry and text-only results. Next, check touch controls
+  on physical devices and listen to a screen reader in both languages.
 - For caller integration, run the [acceptance cases](ui-handoff.md#interaction-and-acceptance)
   in each product before release, including permission changes, isolation,
   cancellation and removal.
@@ -357,3 +357,28 @@ names and descriptions. WebKitGTK passed at three sizes with the
 offscreen warnings described above. These results cover synthetic
 examples and browser behaviour. Actual speech, physical devices and
 live OCR still need separate checks.
+
+### Workshop walkthrough in Firefox
+
+Independent review of the [session handoff](handoff.md#reader-state)
+at `2cdef7e` found a missing step. Search for **কাগজের নৌকা**, then
+**select the result**. This moves focus out of the search field and
+closes the sample menu on a narrow screen. Choose **Reading copy** or
+press **V**. Shortcuts are inactive while typing or browsing the open
+menu. The review also distinguished the earlier gateway limitations
+from the [signed local trial](plan-5.md).
+
+Firefox 162.0 with geckodriver 0.37.1 checked the `47441fd` viewer in a
+fresh profile with external networking disabled. The first test containers
+lost a tab under tight resource limits. After increasing those limits,
+two runs of the [language checks](../ui/check-languages.js) passed on
+the standalone file and in frames at 1440 × 900, 761 × 620, 390 × 844
+and 320 × 568. Each covered 16 samples and 273 selections. The viewer
+file was unchanged throughout.
+
+A separate WebDriver run at each frame size entered the Bangla query,
+selected the result, pressed **V**, switched to **বাংলা**, pressed
+**V** again and clicked the reading copy control. The word **নৌকা**
+and its highlighted rectangle stayed in place. The frames reported
+zero remote resources. These checks exercised real browser input
+events on a desktop with simulated viewport sizes.
