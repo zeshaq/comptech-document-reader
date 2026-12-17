@@ -295,6 +295,26 @@ class ReadTests(unittest.TestCase):
             self.assertEqual(reply, expected)
         self.assertEqual(self.fake.calls, [])
 
+    def test_confidence_decimal_round_trip(self):
+        def substitute(reply):
+            message = reply["choices"][0]["message"]
+            self.assertIn(original, message["content"])
+            message["content"] = message["content"].replace(original, token, 1)
+            return success(reply)
+
+        self.fake.script = substitute
+        for original in ("0.96", "0.97"):  # Line and word.
+            for token in ("1.00000000000000001", "-1e-999", "0.59999999999999999",
+                          "1e999999999999999999999999"):
+                with self.subTest(original=original, token=token):
+                    self.invalid_reply()
+            token = "6.00e-1"
+            status, result = self.post()
+            self.assertEqual(status, 200)
+            line = result["lines"][0]
+            item = line if original == "0.96" else line["words"][0]
+            self.assertEqual(item["confidence"], 0.6)
+
     def test_invalid_evidence(self):
         for bad in [True, "1", None, float("nan"), float("inf"), -0.1, 1.1, "missing"]:
             word = self.fake.page["lines"][0]["words"][0]

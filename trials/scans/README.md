@@ -29,7 +29,7 @@ whether the text or confidence is trustworthy.
 
 Run `python3 -m trials.scans.score` with Pillow from the repository root.
 The script verifies the prepared PNG against the recorded SHA-256 digest,
-then runs the reader's alignment code on the saved responses. Changes to PNG
+then runs the frozen lab-1 rule on the saved responses. Changes to PNG
 compression can change that digest. The images and reference boxes were
 created with [fixtures.py](fixtures.py) before the calls. Use the checked-in
 images for reproduction. The generator uses Noto fonts and Pillow with RAQM.

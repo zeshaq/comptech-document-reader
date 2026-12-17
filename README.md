@@ -32,7 +32,9 @@ is public test data and provides no authentication. Use loopback only.
 The lab accepts a metadata-free 8-bit greyscale PNG with one unfiltered image
 data chunk, up to 1 MiB and two million pixels. The deadline is at most two
 seconds. The simulated response supplies word text, position and confidence.
-The lab-2 reader preserves raw scores. Remove the lab-1 `threshold` field
+The lab-2 reader preserves raw scores. Confidence values must be in [0, 1]
+and survive conversion to a Python float and back to JSON without changing
+their decimal value. The reader rejects a reply that would lose precision. Remove the lab-1 `threshold` field
 before calling it. That field now triggers HTTP 400 before any gateway
 call. digidoc owns thresholds, review flags and acceptance decisions.
 

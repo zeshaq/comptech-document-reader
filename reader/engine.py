@@ -1,4 +1,5 @@
 """One synthetic page in, one local gateway request, no persistence."""
+from decimal import Decimal, InvalidOperation
 import http.client
 import json
 import re
@@ -48,7 +49,17 @@ def parse(raw):
         require(len(obj) == len(pairs))
         return obj
 
-    obj = json.loads(raw, object_pairs_hook=unique)
+    def round_trip(token):
+        # Reject decimals that would silently change value in our JSON response.
+        try:
+            exact = Decimal(token)
+            value = float(token)
+            require(exact.is_finite() and exact == Decimal(str(value)))
+            return value
+        except InvalidOperation:
+            raise ValueError from None
+
+    obj = json.loads(raw, object_pairs_hook=unique, parse_float=round_trip)
     require(type(obj) is dict)
     return obj
 
