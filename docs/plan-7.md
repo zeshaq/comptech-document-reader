@@ -132,3 +132,21 @@ A local Pango/Cairo visual check rendered an invented two-page PDF. The
 selectable text page retained the two leading zeroes in `০০৭`, the vowel
 marks and English label. The second page showed a scanned Bangla and
 English fixture. Both pages rendered in 0.17 seconds in this run.
+
+### Independent correction check
+
+At `0b9e251` each of the two Pillow versions passed the 28 tests, eight
+complete 16-bit ramps of 65,536 levels, 20 alpha cases and 504 JPEG
+header checks. The reviewer verified four status paths in isolated
+workers. Even a short entropy stream with a surviving JPEG end marker
+can satisfy the minimum length and yield grey fill. Limit integrity
+claims to the checks the reader actually makes.
+
+### Step 2 adjustment for tilted scans
+
+During integration, a 1,200 × 1,666 synthetic scan exhausted the
+two-million-pixel limit when straightening added padding. Reserve the
+maximum supported shift in the requested upright frame before decoding
+for `scan-lines`. At 1,171 × 1,626 the same example passed all 19 crops
+and returned source coordinates. Whole pages and ordinary printed lines
+retain the original limits. Check A4 PDFs across all four caller turns.

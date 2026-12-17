@@ -9,7 +9,7 @@ from PIL import Image, ImageFile, JpegImagePlugin, TiffImagePlugin  # register b
 
 from . import layout, png
 from ._native import (DocumentError, FRAME, MAX_BYTES, MAX_PAGES, MAX_SOURCE_PIXELS,
-                      STATUS, check_source_size, require, selection)
+                      STATUS, check_source_size, fits_scan, require, selection)
 
 Image.MAX_IMAGE_PIXELS = MAX_SOURCE_PIXELS
 ImageFile.LOAD_TRUNCATED_IMAGES = False
@@ -213,13 +213,24 @@ def _grey(image):
     return image.convert("L")
 
 
-def _fit(image):
+def _fit(image, scan_clockwise):
     w, h = image.size
     # The second limit leaves room for the PNG row filters and zlib framing
     # even for photo noise. Both attempts sample the original greyscale page.
     for limit in (png.MAX_PIXELS, 1_040_000):
         factor = min(1, layout.MAX_SIDE / max(w, h), math.sqrt(limit / (w * h)))
         size = max(1, int(w * factor)), max(1, int(h * factor))
+        if not fits_scan(*size, scan_clockwise):
+            # Find the longest side that still leaves room for straightening.
+            lo, hi = 1, max(size)
+            while lo < hi:
+                mid = (lo + hi + 1) // 2
+                trial = max(1, w * mid // max(w, h)), max(1, h * mid // max(w, h))
+                if fits_scan(*trial, scan_clockwise):
+                    lo = mid
+                else:
+                    hi = mid - 1
+            size = max(1, w * lo // max(w, h)), max(1, h * lo // max(w, h))
         page = image if size == image.size else image.resize(size, Image.Resampling.LANCZOS)
         try:
             return *size, png.encode(*size, page.tobytes()).encode("ascii")
@@ -229,7 +240,8 @@ def _fit(image):
     raise DocumentError()
 
 
-def render(kind, first, last, ceiling):
+def render(kind, first, last, ceiling, angle):
+    scan_clockwise = None if angle == "-1" else int(angle)
     source = sys.stdin.buffer.read(MAX_BYTES + 1)
     require(0 < len(source) <= MAX_BYTES and kind in ("TIFF", "JPEG"))
     try:
@@ -251,7 +263,7 @@ def render(kind, first, last, ceiling):
                     grey = grey.point(list(reversed(range(256))))
                 if orientation != 1:
                     grey = grey.transpose(_TURNS[orientation])
-                width, height, encoded = _fit(grey)
+                width, height, encoded = _fit(grey, scan_clockwise)
                 del grey
                 sys.stdout.buffer.write(FRAME.pack(len(frames), number, raw_w, raw_h, orientation,
                                                    width, height, len(encoded)))

@@ -55,10 +55,11 @@ class Page:
         return [left, top, right, bottom]
 
 
-def _images(data, media_type, first, last, ceiling, check):
+def _images(data, media_type, first, last, ceiling, check, scan_clockwise):
     maximum = 4 * ((png.MAX_BYTES + 2) // 3)
     limit = (FRAME.size + maximum) * (MAX_SELECTED if last is None else last - first + 1)
-    raw = _native.run(data, check, limit, "image", FORMATS[media_type], first, last or 0, ceiling)
+    angle = -1 if scan_clockwise is None else scan_clockwise
+    raw = _native.run(data, check, limit, "image", FORMATS[media_type], first, last or 0, ceiling, angle)
     require(len(raw) >= FRAME.size)
     count = FRAME.unpack_from(raw)[0]
     pos = 0
@@ -72,6 +73,7 @@ def _images(data, media_type, first, last, ceiling, check):
         limit_w, limit_h = (h, w) if orientation >= 5 else (w, h)
         require(0 < width <= min(layout.MAX_SIDE, limit_w)
                 and 0 < height <= min(layout.MAX_SIDE, limit_h)
+                and _native.fits_scan(width, height, scan_clockwise)
                 and abs(width * limit_h - height * limit_w) <= max(limit_w, limit_h)
                 and 0 < length <= maximum and pos + length <= len(raw))
         try:
@@ -85,11 +87,13 @@ def _images(data, media_type, first, last, ceiling, check):
 
 
 def render_pages(data, media_type, *, first_page=1, last_page=None, max_pages=MAX_PAGES,
-                 deadline, cancelled=lambda: False):
+                 deadline, cancelled=lambda: False, scan_clockwise=None):
     """Render an inclusive range, through the last page if omitted, or raise.
 
     The absolute deadline uses time.monotonic(). max_pages limits the whole
     document. At most eight pages can be returned in a single selection.
+    Set scan_clockwise to reserve space for later scan preparation. The
+    renderer itself does not apply this additional quarter turn.
     """
     require(type(deadline) in (int, float) and (type(deadline) is int or math.isfinite(deadline))
             and callable(cancelled))
@@ -106,6 +110,8 @@ def render_pages(data, media_type, *, first_page=1, last_page=None, max_pages=MA
     require(type(data) is bytes and 0 < len(data) <= MAX_BYTES
             and type(media_type) is str and media_type in FORMATS)
     require(type(max_pages) is int and 1 <= max_pages <= 2**31 - 1)
+    require(scan_clockwise is None or (type(scan_clockwise) is int
+                                      and scan_clockwise in (0, 90, 180, 270)))
     if (type(first_page) is not int or first_page < 1
             or (last_page is not None and (type(last_page) is not int or last_page < first_page))):
         raise DocumentError("page_out_of_range")
@@ -117,7 +123,7 @@ def render_pages(data, media_type, *, first_page=1, last_page=None, max_pages=MA
         pass
     try:
         check()
-        args = (data, first_page, last_page, min(max_pages, MAX_PAGES), check)
+        args = (data, first_page, last_page, min(max_pages, MAX_PAGES), check, scan_clockwise)
         if media_type == "application/pdf":
             pages = tuple(Page(media_type, n, count, w, h, 1, w, h, image, dpi, turn, crop)
                           for n, count, w, h, image, dpi, turn, crop in _pdf.render(*args))
@@ -130,7 +136,8 @@ def render_pages(data, media_type, *, first_page=1, last_page=None, max_pages=MA
 
 
 def render_page(data, media_type, *, page=1, max_pages=MAX_PAGES,
-                deadline, cancelled=lambda: False):
+                deadline, cancelled=lambda: False, scan_clockwise=None):
     """Select a single one-based source page, subject to the document ceiling."""
     return render_pages(data, media_type, first_page=page, last_page=page,
-                        max_pages=max_pages, deadline=deadline, cancelled=cancelled)[0]
+                        max_pages=max_pages, deadline=deadline, cancelled=cancelled,
+                        scan_clockwise=scan_clockwise)[0]

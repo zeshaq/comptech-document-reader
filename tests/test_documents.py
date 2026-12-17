@@ -49,6 +49,7 @@ class Boundaries(unittest.TestCase):
                 with self.assertRaises(DocumentError):
                     one(body, mime)
             for options in [dict(first_page=True), dict(last_page=False), dict(first_page=0),
+                            dict(scan_clockwise=False), dict(scan_clockwise=45),
                             dict(first_page=3, last_page=2), dict(first_page=1, last_page=9),
                             dict(max_pages=0), dict(max_pages=1.5), dict(max_pages=True)]:
                 with self.assertRaises(DocumentError):
@@ -234,6 +235,15 @@ class PdfTests(unittest.TestCase):
             self.assertLessEqual(p.width * p.height, png.MAX_PIXELS)
         with self.assertRaises(DocumentError):
             one(pdf((b"/MediaBox [0 0 4097 20]", LABEL)))
+
+    def test_scan_reserves_padding_after_rotation_without_applying_the_turn(self):
+        data = pdf((b"/MediaBox [0 0 595 842]", LABEL))
+        for angle in (0, 90, 180, 270):
+            page = one(data, scan_clockwise=angle)
+            self.assertLess(page.width, page.height)
+            self.assertLess(page.dpi, 143)
+            w, h = (page.height, page.width) if angle % 180 else (page.width, page.height)
+            self.assertLessEqual(w * (h + (w - 1) * 7 // 100), png.MAX_PIXELS)
 
     def test_damaged_document_and_metadata_collisions(self):
         good = pdf((PAPER, LABEL))

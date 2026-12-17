@@ -6,10 +6,12 @@ import socket
 import threading
 import time
 
+from . import document_lab
 from .engine import failure, read
 
 MAX_BODY = 1_500_000
 LAB_PORTS = range(4010, 4020)
+_DOCUMENT_UPLOADS = threading.BoundedSemaphore(2)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -61,29 +63,40 @@ class Handler(BaseHTTPRequestHandler):
             return True
 
     def do_POST(self):
+        document = self.path == document_lab.PATH
+        admitted = False
         try:
             raw_length = self.headers.get("Content-Length", "").strip(" \t")
             if not raw_length.isascii() or not raw_length.isdecimal():
                 raise ValueError
             length = int(raw_length)
-            if (self.path != "/v1/read" or not 0 < length <= MAX_BODY
+            maximum = document_lab.MAX_BODY if document else MAX_BODY
+            if (self.path not in ("/v1/read", document_lab.PATH) or not 0 < length <= maximum
                     or self.headers.get_content_type() != "application/json"
                     or len(self.headers.get_all("Content-Length")) != 1
                     or "Transfer-Encoding" in self.headers
                     or len(self.headers.get_all("X-Test-Caller", [])) != 1):
                 raise ValueError
-            body = self.rfile.read(length)
-            self.upload_timer.cancel()
-            if time.monotonic() >= self.deadline:
-                status, obj = failure("timeout")
-            elif len(body) != length:
-                return
+            if document:
+                admitted = _DOCUMENT_UPLOADS.acquire(blocking=False)
+            if document and not admitted:
+                status, obj = failure("reader_busy", reader_version=document_lab.VERSION)
             else:
-                self.connection.setblocking(False)
-                status, obj = read(body, self.headers["X-Test-Caller"], self.server.gateway_port,
-                                   self.deadline, self.started, self.disconnected)
+                body = self.rfile.read(length)
+                self.upload_timer.cancel()
+                if time.monotonic() >= self.deadline:
+                    status, obj = failure("timeout")
+                elif len(body) != length:
+                    return
+                else:
+                    self.connection.setblocking(False)
+                    status, obj = read(body, self.headers["X-Test-Caller"], self.server.gateway_port,
+                                       self.deadline, self.started, self.disconnected, document=document)
         except ValueError:
             status, obj = failure("timeout" if time.monotonic() >= self.deadline else "invalid_request")
+        finally:
+            if admitted:
+                _DOCUMENT_UPLOADS.release()
         obj["elapsed_ms"] = int((time.monotonic() - self.started) * 1000)
         self.respond(status, obj)
 

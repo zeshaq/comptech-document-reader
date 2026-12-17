@@ -7,6 +7,9 @@ import struct
 import subprocess
 import sys
 
+from . import layout, png
+from .geometry import max_rise
+
 MAX_BYTES = 16 * 1024 * 1024
 MAX_PAGES = 32
 MAX_SELECTED = 8
@@ -48,6 +51,16 @@ def selection(count, first, last, ceiling):
 def check_source_size(width, height):
     require(0 < width <= MAX_SOURCE_SIDE and 0 < height <= MAX_SOURCE_SIDE
             and width * height <= MAX_SOURCE_PIXELS)
+
+
+def fits_scan(width, height, clockwise):
+    """Reserve the largest permitted column shift in the requested upright frame."""
+    if clockwise is None:
+        return True
+    if clockwise in (90, 270):
+        width, height = height, width
+    padded = height + max_rise(width)
+    return padded <= layout.MAX_SIDE and padded * width <= png.MAX_PIXELS
 
 
 def _status(code):

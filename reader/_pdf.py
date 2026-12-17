@@ -70,20 +70,21 @@ def _dimensions(points, dpi, margin):
     return tuple(max(1, math.ceil((n + margin) * dpi / 72)) for n in points)
 
 
-def _resolution(points, limit):
+def _resolution(points, limit, scan_clockwise):
     for dpi in range(MAX_DPI, 0, -1):
         width, height = _dimensions(points, dpi, _TOLERANCE)
-        if max(width, height) <= layout.MAX_SIDE and width * height <= limit:
+        if (max(width, height) <= layout.MAX_SIDE and width * height <= limit
+                and _native.fits_scan(width, height, scan_clockwise)):
             return dpi, (width, height)
     raise DocumentError()
 
 
-def _page(data, number, crop, rotation, check):
+def _page(data, number, crop, rotation, check, scan_clockwise):
     points = crop[2] - crop[0], crop[3] - crop[1]
     if rotation in (90, 270):
         points = points[::-1]
     for limit in (png.MAX_PIXELS, 1_040_000):
-        dpi, upper = _resolution(points, limit)
+        dpi, upper = _resolution(points, limit, scan_clockwise)
         lower = _dimensions(points, dpi, -_TOLERANCE)
         raw = _native.run(data, check, upper[0] * upper[1] + 32, "page", number, dpi)
         header = re.match(rb"P5\n([1-9][0-9]{0,3}) ([1-9][0-9]{0,3})\n255\n", raw)
@@ -102,12 +103,12 @@ def _page(data, number, crop, rotation, check):
     raise DocumentError()
 
 
-def render(data, first, last, ceiling, check):
+def render(data, first, last, ceiling, check, scan_clockwise):
     _envelope(data)
     info = _native.run(data, check, 65_536, "info")
     count, pages, boxes = _inspect(info, first, last, ceiling)
     for number in pages:
         crop, rotation = boxes[number]
-        width, height, dpi, encoded = _page(data, number, crop, rotation, check)
+        width, height, dpi, encoded = _page(data, number, crop, rotation, check, scan_clockwise)
         check()
         yield number, count, width, height, encoded, dpi, rotation, crop
