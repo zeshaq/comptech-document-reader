@@ -160,7 +160,7 @@ class AmountEvidence(unittest.TestCase):
 
     def test_clipped_marks_at_a_boundary_and_page_edge(self):
         with patch.object(ink, "read") as run:
-            for x, tint in ((21, 0), (20, 190), (95, 200)):
+            for x, tint in ((21, 0), (20, 190), (94, 145), (95, 200), (97, 216)):
                 s = paper("2.08")
                 s.paint(x, 25, x+1, 27, tint)
                 out = inspect(s, form(left=22, right=94))
@@ -169,6 +169,15 @@ class AmountEvidence(unittest.TestCase):
             s.line(21, (0, 86, "005.01"))
             self.assertEqual(only(inspect(s, form(left=0)))["reason"], "geometry")
             run.assert_not_called()
+
+    def test_separate_currency_still_needs_clear_separation(self):
+        with patch.object(ink, "read", return_value=("1.00", None)) as run:
+            for gap in (0, 3):
+                s = Sheet()
+                s.line(20, (12, 40, "৳"), (40+gap, 90, "1.00"))
+                item = only(inspect(s))
+                self.assertEqual(item["status"], "agrees" if gap else "inconclusive")
+            run.assert_called_once()
 
     def test_budget_exhaustion_still_explains_each_owner(self):
         with patch.object(ink, "read", return_value=("3.14", None)) as run:
@@ -240,13 +249,32 @@ class PrintedAmounts(unittest.TestCase):
         image = self.raster("24.80")
         signed = Image.new("L", (image.width+17, image.height), 255)
         signed.paste(image, (17, 0))
-        ImageDraw.Draw(signed).rectangle((0, 10, 9, 13), 200)
-        self.assertEqual(self.read(signed), (None, "segmentation"))
+        for shade in (200, 208, 212, 235):
+            ImageDraw.Draw(signed).rectangle((0, 10, 9, 13), shade)
+            self.assertEqual(self.read(signed), (None, "segmentation"))
         pale = image.point(lambda i: 195 + i*60/255)
         self.assertEqual(self.read(pale), (None, "low_contrast"))
         with patch.object(ink, "_samples", side_effect=OSError):
             self.assertEqual(self.read(image), (None, "unavailable"))
         self.assertFalse(ink._SAMPLES.locked())
+
+    def test_real_minus_at_a_distance_and_detached_fringe(self):
+        number = self.raster("643.17")
+        sign = self.raster("−")
+        for shade, gap in ((0, 8), (212, 5), (235, 5), (145, 0)):
+            s = Sheet()
+            image = Image.new("L", (s.width, s.height), 255)
+            image.paste(number, (64, 20))
+            if gap:
+                image.paste(shade, (64-sign.width-gap, 30, 64-gap, 30+sign.height), mask=ImageOps.invert(sign))
+            else:
+                ImageDraw.Draw(image).line((64+number.width, 22, 64+number.width, 26), fill=shade)
+            s.ink[:] = image.tobytes()
+            box = [64, 20, 64+number.width, 20+number.height]
+            s.page["lines"] = [dict(s.item(box, "643.17", .999), words=[s.item(box, "643.17", .999)])]
+            result = inspect(s, form(left=box[0], right=box[2]))
+            self.assertEqual(only(result)["reason"], "geometry")
+            self.assertEqual(result["issues"][0]["code"], "amount_unconfirmed")
 
     def test_same_pixels_with_different_readings_return_the_same_printed_form(self):
         image = self.raster("−৯২.৪১")

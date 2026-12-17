@@ -6,27 +6,42 @@ METHOD = "printed-amount-v1"
 KINDS = ("number", "amount")
 
 
-def _clear_margin(width, height, pixels, box):
+def _clear_margin(width, height, pixels, word, words):
     """A clipped sign, digit or decimal mark just outside the word needs inspection."""
-    l, t, r, b = box
+    l, t, r, b = word["box"]["bounds"]
     if l == 0 or t == 0 or r == width or b == height:
         return False
-    pad = max(2, min(12, (b-t)//3))
+    pad = max(3, min(24, (b-t+1)//2))
     left, right = max(0, l-pad), min(width, r+pad)
+    # A separately boxed unsigned currency is outside the comparison.
+    # There must still be a gap between its box and the numeric word.
+    for other in words:
+        if other is not word:
+            x, _, end, _ = other["box"]["bounds"]
+            if end < l:
+                left = max(left, end)
+            elif x > r:
+                right = min(right, x)
+            else:
+                return False
+    pale = set()
     for y in range(max(0, t-2), min(height, b+2)):
         start = y*width
-        if t <= y < b:
-            row = pixels[start+left:start+l] + pixels[start+r:start+right]
-        else:
-            row = pixels[start+left:start+right]
-        # A one-pixel antialiased fringe is normal. Further out even
-        # a pale fragment can be a sign omitted from the word box.
-        if min(row, default=255) < 128:
-            return False
-        if t-1 <= y <= b:
-            row = pixels[start+left:start+l-1] + pixels[start+r+1:start+right]
-        if min(row, default=255) < 208:
-            return False
+        spans = ((left, l), (r, right)) if t <= y < b else ((left, right),)
+        for a, z in spans:
+            for x in range(a, z):
+                v = pixels[start+x]
+                if v >= 240:
+                    continue
+                if v < 128:
+                    return False
+                # Only allow antialiasing next to actual ink in the word.
+                if any(pixels[j*width+i] < 128 for j in range(max(t, y-1), min(b, y+2))
+                       for i in range(max(l, x-1), min(r, x+2))):
+                    continue
+                if v < 208 or (x-1, y) in pale or (x, y-1) in pale:
+                    return False
+                pale.add((x, y))
     return True
 
 
@@ -45,7 +60,7 @@ def _token(value):
 
 def _compare(item, previous, value, word, width, height, pixels, check):
     l, t, r, b = word["box"]["bounds"]
-    if not _clear_margin(width, height, pixels, (l, t, r, b)):
+    if not _clear_margin(width, height, pixels, word, value["words"]):
         item["reason"] = "geometry"
         return
     crop = b"".join(pixels[y*width+l:y*width+r] for y in range(t, b))

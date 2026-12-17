@@ -99,6 +99,10 @@ def _fit(parts, face, size):
 
 def _parts(ink, check):
     """A punctuation mark is a component in its own right, never discarded noise."""
+    try:
+        from PIL import ImageChops, ImageFilter, ImageOps
+    except (ImportError, OSError):
+        return None
     boxes = None
     # Look well below the main stroke threshold too. A faint sign or
     # comma tail can have no pixels at all at the stronger thresholds.
@@ -112,6 +116,18 @@ def _parts(ink, check):
             boxes = found
         elif (len(boxes) != len(found)
               or any(abs(x-y) > 1 for a, b in zip(boxes, found) for x, y in zip(a, b))):
+            return []
+    # A pale detached mark may never reach 48. Ignore the usual one-pixel
+    # halo of strong strokes. Outside it, three weak pixels in a 3x3
+    # neighbourhood suffice for review, including at the edge of the crop.
+    check()
+    if ink.size[0] < 3 or ink.size[1] < 3:
+        return []
+    near = ink.filter(ImageFilter.MaxFilter(3)).point([0]*104 + [255]*152)
+    pale = ImageChops.subtract(ink, near).point([0]*16 + [1]*240)
+    if pale.getbbox():
+        counts = ImageOps.expand(pale, 1).filter(ImageFilter.Kernel((3, 3), [1]*9, scale=1))
+        if counts.getextrema()[1] >= 3:
             return []
     return [(l, t, r-l, b-t, shapes._signature(ink, (l, t, r, b))[0]) for l, t, r, b in boxes]
 
@@ -133,6 +149,8 @@ def read(width, height, pixels, check):
     ink = Image.frombytes("L", (width, height), pixels)
     ink = ink.point([round((high-i)*255/(high-low)) for i in range(256)])
     parts = _parts(ink, check)
+    if parts is None:
+        return None, "unavailable"
     if not parts:
         return None, "segmentation"
     tallest = max(p[3] for p in parts)
