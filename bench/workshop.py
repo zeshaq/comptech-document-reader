@@ -75,11 +75,11 @@ def draw(*, dark_shadow=False):
                           script="Mixed" if len(scripts) > 1 else scripts.pop(), confidence=0.93,
                           bounds=[min(left), min(top), max(right), max(bottom)], words=words))
 
-    line(66, [(54, "নদীর পাঠশালা", 30, "Bold", TEAL), (-706, "Riverside Club", 25, "Bold", TEAL)])
+    line(66, [(54, "নদীর পাঠশালা", 30, "Bold", TEAL), (-706, "Riverside School", 25, "Bold", TEAL)])
     line(474, [(65, "কাগজের নৌকা বানাই", 64, "Bold", INK)])
     line(533, [(66, "Paper Boat Workshop", 39, "Regular", TEAL)])
     line(681, [(96, "শনিবার ১২ জুন ২০২৭", 33, "Bold", INK), (-664, "10 AM", 32, "Bold", INK)])
-    line(778, [(96, "নীল কক্ষ", 33, "Bold", TEAL), (-664, "Room B", 32, "Bold", TEAL)])
+    line(778, [(96, "নীল কক্ষ", 33, "Bold", TEAL), (-664, "Blue Room", 32, "Bold", TEAL)])
     return page, lines
 
 

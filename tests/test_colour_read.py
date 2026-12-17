@@ -97,8 +97,8 @@ class WorkshopTests(ReadCase):
 
     def test_profile_turns_crops_and_evidence(self):
         self.assertEqual([line["text"] for line in self.lines],
-                         ["নদীর পাঠশালা Riverside Club", "কাগজের নৌকা বানাই", "Paper Boat Workshop",
-                          "শনিবার ১২ জুন ২০২৭ 10 AM", "নীল কক্ষ Room B"])
+                         ["নদীর পাঠশালা Riverside School", "কাগজের নৌকা বানাই", "Paper Boat Workshop",
+                          "শনিবার ১২ জুন ২০২৭ 10 AM", "নীল কক্ষ Blue Room"])
         versions = set()
         for caller in ("lab-a", "lab-b"):
             for angle in (0, 90, 180, 270):
@@ -162,17 +162,21 @@ class WorkshopTests(ReadCase):
     def test_visible_ink_and_detached_marks(self):
         base = workshop.backdrop()
         source = ImageChops.difference(workshop.display(self.page), workshop.display(base))
-        copy = ImageChops.difference(self.prepared, grey(base).point(self.scale))
-        # Exact word masks must also enclose all changed visible pixels.
-        for line in self.lines:
-            for word in line["words"]:
-                bounds = word["bounds"]
-                x, y, r, b = bounds
-                for diff in (source, copy):
-                    self.assertEqual(diff.crop(bounds).getbbox(), (0, 0, r-x, b-y))
-        # Two dots above the i's and the separate stroke in শনিবার.
+        raw = grey(base)
+        input_diff = ImageChops.difference(self.input_grey, raw)
+        copy = ImageChops.difference(self.prepared, raw.point(self.scale))
         ink = copy.point([255 if x >= 100 else 0 for x in range(256)])
-        for bounds, count in [((548, 47, 552, 51), 14), ((608, 47, 612, 51), 14), ((184, 677, 189, 682), 21)]:
+        # Exact word masks must also enclose all changed visible pixels.
+        for diff in (source, input_diff, copy):
+            for line in self.lines:
+                for word in line["words"]:
+                    bounds = word["bounds"]
+                    x, y, r, b = bounds
+                    self.assertEqual(diff.crop(bounds).getbbox(), (0, 0, r-x, b-y))
+                    diff.paste(0, tuple(bounds))
+            self.assertIsNone(diff.getbbox())
+        # Two dots above the i's and the separate stroke in শনিবার.
+        for bounds, count in [((522, 47, 526, 51), 14), ((582, 47, 586, 51), 14), ((184, 677, 189, 682), 21)]:
             x, y, r, b = bounds
             self.assertEqual(ink.crop(bounds).histogram()[255], count)
             self.assertEqual(ink.crop((x-1, y-1, r+1, b+1)).histogram()[255], count)

@@ -146,3 +146,33 @@ random residual every 20 lines took 0.14 s after the change and 2.34 s
 before. Continuously changing rows still took up to 1.82 s in that
 comparison. These timings exclude the reading service. Keep conversion
 out of the two-second HTTP path.
+
+## Loopback handoff
+
+The [workshop generator](../bench/workshop.py) renders five lines and
+20 labelled words on a 760 × 880 transparent PNG. A separate test
+computes the greyscale samples with rational arithmetic, turns the page
+using Pillow, and checks the actual line crops sent over loopback.
+The test caller passes the remaining time to the service after conversion.
+This does not bound total network response time. No live grant, OCR
+score or change to lab input follows from this test.
+
+Independent review at `eb58074` passed all four workshop tests. Four
+concurrent caller pairs covered all turns, 5,350,400 input and as many
+prepared pixels, 1,824,000 crop pixels, 40 receipts and 400 line and
+word boxes across the two coordinate systems. Cancellation, expiry
+and a malformed fifth reply left no partial reading. A fresh request
+returned its own result. All observed connections were on loopback.
+
+The original boat shadow produced an extra crop at rows [300,343).
+The darker ink reached 126 after contrast adjustment. The demonstration
+uses a lighter shadow at 137. The dark variant remains a test case
+without any text assigned to the shadow. This is a limitation of simple
+row detection on illustrated pages. No layout algorithm changed.
+
+After review the English school and room names were aligned with the
+Bangla notice. The test now clears all 20 word rectangles and checks
+for remaining ink against the blank backdrop in colour, derived grey
+and prepared grey. The two dots in “Riverside” and the small detached
+stroke in “শনিবার” are checked separately. Exact band and mark counts
+refer to the local Noto fonts and shaping library.
