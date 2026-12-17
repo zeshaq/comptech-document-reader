@@ -307,3 +307,18 @@ content. The reviewer identified a gap in the text-only access example.
 The [handoff](ui-handoff.md) now requires removing all restricted image
 derivatives on the product server and checking both the response and
 the visible screen. These are acceptance criteria for the product teams.
+
+The same review found that the lab exposed a word's text and pressed
+state without its ordinal. Each word now has a separate accessible
+description with its line and position, including an explicit label
+for reconstructed rows. Crops retain their input number. The interface
+language controls the description and the literal reading stays intact.
+
+Independent follow-up confirmed the revised handoff at `2cca915` and
+the viewer at `299c561`. The 11 viewer tests, roadmap check and four-size
+Chromium run passed. Browser accessibility trees at 1440 × 900 and
+320 × 568 each exposed the correct names and descriptions for 162
+scripted words, 232 reconstructed words and 112 crop results across
+both languages. Checks included 12 repeated occurrences, 42 keyboard
+focus changes and 42 simulated clipboard actions. Only the local file
+was requested. Actual speech and product enforcement remain untested.
