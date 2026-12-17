@@ -4,7 +4,8 @@ This module has no model, network or file dependencies. The temporary
 detection masks are distinct from the continuous-tone reading copy.
 """
 from dataclasses import dataclass
-from itertools import pairwise
+from itertools import groupby, pairwise
+from random import Random
 
 from . import layout, png
 from .geometry import ScanLimit, ScanMap, max_rise, upright
@@ -27,10 +28,17 @@ def _fill_troughs(row):
     # If brighter paper is visible on both sides of a broad stroke,
     # avoid interpreting its relatively flat interior as the background.
     for i, value in enumerate(row):
-        before = max(row[max(0, i-4):i+1])
-        after = max(row[i:i+5])
-        paper = min(before, after)
-        yield paper if paper-value >= layout.MIN_CONTRAST else value
+        left = row[max(0, i-4):i+1]
+        right = row[i:i+5]
+        paper = min(max(left), max(right))
+        # A smooth valley can be an ordinary shadow. Require a distinct
+        # edge on each side before filling a dark interior.
+        if (paper-value >= layout.MIN_CONTRAST
+                and any(a-b >= layout.MIN_CONTRAST for a, b in pairwise(left))
+                and any(b-a >= layout.MIN_CONTRAST for a, b in pairwise(right))):
+            yield paper
+        else:
+            yield value
 
 
 def _paper_nodes(w, h, pixels, check):
@@ -158,6 +166,25 @@ def _masks(w, h, dark, check):
     return bytes(body), bytes(extent), high
 
 
+def _projection(counts):
+    return sum(a*(a+b) for a, b in pairwise(counts))
+
+
+def _full_projection(w, h, body, rise, check):
+    """Verify a proposed nonzero slope against all ink before adding padding."""
+    shifts = ScanMap(w, 1, 0, rise).shifts
+    counts = [0]*(h+abs(rise)+1)
+    left = 0
+    for shift, group in groupby(shifts):
+        if shift % 32 == 0:
+            check()
+        right = left + sum(1 for _ in group)
+        for y in range(h):
+            counts[y+shift] += body.count(1, y*w+left, y*w+right)
+        left = right
+    return _projection(counts)
+
+
 def _inclination(w, h, body, check):
     """Seek a sharp horizontal ink projection on a bounded sample."""
     limit = max_rise(w)
@@ -165,6 +192,11 @@ def _inclination(w, h, body, check):
     if limit == 0 or amount < 32:
         return 0
     stride = (amount+9999)//10000
+    # One deterministic sample per stratum. A fixed stride can repeatedly
+    # choose the same horizontal phase of a printed pattern.
+    generator = Random(44)
+    choices = iter(generator.randrange(i, min(i+stride, amount)) for i in range(0, amount, stride))
+    choice = next(choices)
     points = []
     offset = 0
     for y in range(h):
@@ -174,8 +206,10 @@ def _inclination(w, h, body, check):
         if 1 not in row:
             continue
         locations = [x for x, active in enumerate(row) if active]
-        points.extend((x, y) for x in locations[offset::stride])
-        offset = (offset-len(locations)) % stride
+        while choice < offset + len(locations):
+            points.append((locations[choice-offset], y))
+            choice = next(choices, amount)
+        offset += len(locations)
     scores = {}
 
     def evaluate(rise):
@@ -186,7 +220,7 @@ def _inclination(w, h, body, check):
         counts = [0]*(h + abs(rise) + 1)
         for x, y in points:
             counts[y+shift[x]] += 1
-        scores[rise] = sum(a*(a+b) for a, b in pairwise(counts))
+        scores[rise] = _projection(counts)
 
     evaluate(0)
     step = max(1, limit//12)
@@ -202,7 +236,13 @@ def _inclination(w, h, body, check):
         for n in range(-radius, radius+1, step):
             evaluate(best+n)
         best = max(scores, key=scores.get)
-    return best if scores[best] > 1.01*scores[0] else 0
+    if scores[best] <= 1.01*scores[0]:
+        return 0
+    if stride > 1:
+        base = _full_projection(w, h, body, 0, check)
+        if _full_projection(w, h, body, best, check) <= 1.01*base:
+            return 0
+    return best
 
 
 def _bands(w, h, mask):

@@ -104,6 +104,33 @@ class ScanTests(unittest.TestCase):
         with patch.object(scan, "_inclination", return_value=1), self.assertRaisesRegex(ScanLimit, "raster"):
             scan.prepare(16, 4096, b"\xff\x02"*(8*4096))
 
+    def test_smooth_shadow_does_not_become_a_line(self):
+        row = bytes(210+abs(x-96)//3 for x in range(193))
+        prep = scan.prepare(193, 80, row*80)
+        self.assertEqual(prep.bands, [])
+        self.assertEqual(prep.regions, [])
+
+    def test_repeated_pattern_keeps_level_lines(self):
+        # The regular character spacing can coincide with the sampling step.
+        w = 840
+        row = (bytes(7)+bytes([255])*9)*52 + bytes([255])*8
+        gap = bytes([255])*(6*w)
+        for n in (19, 20, 21):
+            raw = (gap + row*28 + gap)*n
+            prep = scan.prepare(w, 40*n, raw)
+            self.assertEqual(prep.geometry.rise, 0)
+            self.assertEqual(len(prep.bands), n)
+
+    def test_grouped_projection_matches_whole_raster(self):
+        w, h = 301, 150
+        rng = Random(891)
+        body = bytes(rng.randrange(2) for _ in range(w*h))
+        for rise in (-21, -1, 0, 1, 17, 21):
+            shifted = ScanMap(w, h, 0, rise).apply(body, 0)
+            counts = [shifted[i:i+w].count(1) for i in range(0, len(shifted), w)]
+            actual = scan._full_projection(w, h, body, rise, lambda: None)
+            self.assertEqual(actual, scan._projection(counts+[0]))
+
     def test_abort_at_stage_boundaries(self):
         class Cancelled(Exception):
             pass

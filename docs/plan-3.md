@@ -140,9 +140,54 @@ integer shift above, with white padding. Keep at most 32 ordered lines
 and 1,024 regions. Estimate gaps using the spacing study's body
 height and broad-run rules, allowing a larger gap between neighbouring
 tall, narrow runs. No language, source angle, text or labels reach the
-detector. The limits reject any dense foreground over half the page.
+detector. The limits reject supported foreground covering more than half the detection mask.
 This is a conservative refusal for unsupported texture in this experiment.
 
 Uniform paper, faint edges, broad strokes, noise, overflow, cancellation,
 each quarter turn and known inclinations are covered in `tests/test_scan.py`.
 All six tests pass. The implementation has no HTTP entry point at this stage.
+
+### Review and development comparison
+
+Independent review of `3e59025` found two cases where a tiny dense page
+passed as empty and an interior of a broad, faint stroke became white.
+Revision `08bfdf8` checks supported foreground density before the empty
+case and fills short troughs in the background estimate. It passed 102
+tests. Independent review confirmed both fixes and the 17 scan tests at
+that revision. It verified 800 transforms, 2,986,560 pixels, 40,000
+rectangles, four orientations of 1,500 additional rasters, all 51
+tested cancellation points and four signed padding limits. Exceeding
+those limits by a row failed before encoding.
+
+A second independent review of `08bfdf8` reproduced all 180 development
+page results, 63 aggregate rows and the per-layout comparisons, plus
+forced refusals. All four comparison tests passed. The complete report
+hash was `e2a1292f8d1fa46fb1259c0f68f36422554e8acff3518bc7bbf1fefd1bdf6a93`.
+
+Further probes caught two issues. A regular sampling interval could match
+the spacing of a repeated stroke and make a level page look tilted.
+A broad, smooth shadow could look like a vertical stroke. Vary the
+sampling position deterministically inside each interval and recheck
+proposed corrections on the full foreground. Require distinct edges
+on each side of a dark trough before filling it. Keep both examples in
+the regression suite.
+
+Run `python3 -B -m bench.scans.compare --details` for the development data.
+The revised full report has SHA-256
+`1631dfbe7ed9348dec57df6578832ab183fcf159018750625bc0a002ac6910b3`.
+The 60 variants are from nine nonblank layouts and one blank layout.
+
+| Development method | Pairs / 1,314 | Pairs with all ink | Complete lines / 324 | Marks in both / 498 | All-word IoU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Current | 482 | 32 | 205 | 186 | 0.345 |
+| Dark bounds | 806 | 47 | 205 | 230 | 0.576 |
+| Scan | 1,287 | 1,220 | 324 | 480 | 0.938 |
+
+These figures guided development. They cannot establish unseen performance.
+`python3 -B -m bench.scans.stress` exercises eight patterns near the size
+limits. One run took 52–772 ms per prepared or refused page, with at most
+62 ms between checks. Independent probes on the earlier revision observed
+up to 868 ms preparation and a 120 ms gap for encoding. These are samples
+on this machine. They exclude the request, model and network. A partially
+noisy image can still produce a spurious crop. Very broad areas of uniform
+dark tone can look like paper. Limit the experiment to single-column print.
