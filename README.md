@@ -23,6 +23,11 @@ Pillow, RAQM and Noto fonts. On either loopback route, the optional
 boolean `check_digits` requests the same comparison on a completed page.
 It leaves the OCR text, boxes and scores intact.
 
+See the [paired field experiment](bench/fields/) for the effect of
+supplying a known single-value rectangle. It improved whole-number
+readings on invented forms but merged every two-code control.
+The experiment is separate from the scripted lab.
+
 ## Try PDF, JPEG and TIFF
 
 On the Linux lab machine, build the [five-page format comparison](docs/formats.md)

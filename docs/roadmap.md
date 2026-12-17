@@ -54,8 +54,13 @@ still depends on the gateway and verified model evidence.
   error remained among 41 inconclusive checks. On separate controls it
   helped 17 of 36 errors. Keep the original OCR and score. All
   [ten frozen recognition runs](../bench/digits/numerals.md) split
-  1,432 of 4,096 numbers. Compare [explicit field boundaries](plan-10.md)
-  on fresh pages, including unfilled fields and two-code controls.
+  1,432 of 4,096 numbers in the earlier test.
+- **Known fields.** On [4,096 fresh single-value crops](../bench/fields/),
+  treating the whole rectangle as one value took the three mixed-trained
+  runs from 3,019–3,028 exact to 4,083–4,091. It also merged **all 128**
+  two-code controls. Keep ordinary line reading as the default. Test
+  how to detect shifted templates, unexpected entries and stray marks
+  on new material before using an explicit field assumption.
 
 **Hosted application calls are blocked.** Every model used by the reader,
 including custom models, must go through Comptech AI Gateway. The local

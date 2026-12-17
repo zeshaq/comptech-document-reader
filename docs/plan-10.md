@@ -131,3 +131,31 @@ unique keys and integer dimensions. The general JSON parser would
 also accept duplicate keys or equivalent floating-point dimensions.
 The [secondary audit](plan-11.md) additionally requires the observer's
 exact byte encoding for each row. Keep the primary scorer pinned.
+
+At `ea39546` an independent reviewer checked the optional test
+prerequisites and the [product handoff](ui-handoff.md#reviewing-a-printed-number)
+at `23960bd`. All 18 field tests passed on both Pillow versions.
+Simulating each of eight missing fonts, missing RAQM, missing JPEG
+support or no site packages skipped just the two rendering tests.
+The handoff matched all seven scripted examples and conflict handling.
+
+## Step 2 results
+
+The [paired results](../bench/fields/#whole-fields) use Bengali AI
+observer `49a6d3c7`, Reader scoring code `eed69f5` and all 20 run
+files identified in the [index](../bench/fields/#reproduce). Both
+Python environments and an independent clean archive produced the
+same primary output. All ten standard runs split the same 1,064
+positives. The field runs recovered 720–1,064 exactly and lost none
+of the previously exact positives. Every field run also merged all
+128 two-code controls. This supports further tests on known zones,
+with no general change to line reading. Keep the separate
+[visual comparison](plan-11.md) out of the primary results.
+
+The independent reviewer at `eed69f5` verified the image and file
+pins, recomputed foreground extents by row and reproduced all 9,730
+aggregate counters with a separate standard-library implementation.
+Seven tests passed without optional packages, with two skips. A
+second comparison confirmed the only 0.99 crossing in 30,320
+unchanged single boxes. An already wrong reading in Replay 1219
+entered the high group without a text or location change.
