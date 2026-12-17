@@ -338,7 +338,8 @@ function populate() {
     const number = node("span","number",bp(i+1));
     number.setAttribute("aria-hidden","true");
     const phrase = node("div","phrase");
-    for (const word of line) {
+    row.append(number, phrase);
+    for (const [j, word] of line.entries()) {
       const pos = index++;
       const button = token("button","token",word.text);
       button.dataset.index = pos;
@@ -346,21 +347,23 @@ function populate() {
       button.onpointerenter = () => highlight(pos, true);
       button.onpointerleave = () => highlight(pos, false);
       phrase.append(button);
+      // Keep positional context in the interface language, outside the reading.
+      const description = node("span","", trial ? t("Input crop {0}", i+1) :
+        t(demo ? "Line {0}, word {1} of {2}" : "Reconstructed row {0}, word {1} of {2}", i+1,j+1,line.length));
+      description.id = "reading-position-" + pos;
+      description.hidden = true;
+      button.setAttribute("aria-describedby",description.id);
+      row.append(description);
       if (trial) {
-        const description = node("span","",t("Input crop {0}", i+1));
-        description.id = "crop-" + i;
-        description.hidden = true;
-        button.setAttribute("aria-describedby",description.id);
         const comparison = node("span", "cropReference");
         comparison.append(node("span","",t("Reference")),token("span","",word.expected));
         if (word.text !== word.expected) {
           comparison.classList.add("different");
           comparison.firstChild.textContent = t("Different · Reference");
         }
-        phrase.append(description,comparison);
+        phrase.append(comparison);
       }
     }
-    row.append(number, phrase);
     $("rows").append(row);
   }
   renderInfo(page);

@@ -6,6 +6,51 @@ const {join} = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright");
 
+// Check what the browser exposes to assistive technology, including repeated words.
+async function checkReadingPositions(page, choose, keys) {
+  const session = await page.context().newCDPSession(page);
+  let count = 0;
+  for (const key of keys) {
+    await choose(key);
+    const {trials,lines,kind} = await page.evaluate(key => {
+      const s = JSON.parse(document.getElementById("data").textContent).find(s => s.key === key);
+      return {trials:s.trials, lines:s.lines?.map(row => row.map(word => word.text)), kind:s.run.kind};
+    },key);
+    const runs = trials ? [["base",false],["base",true],["v1",false],["v1",true]] :
+      [[null,false],[null,true]];
+    for (const [run,bn] of runs) {
+      if (run && !bn) await page.locator("#"+run+"Run").click();
+      const readings = trials ? trials[run].outputs.map(text => [text]) : lines;
+      const {nodes} = await session.send("Accessibility.getFullAXTree");
+      const buttons = new Map();
+      for (const node of nodes) {
+        if (node.role.value !== "button") continue;
+        const id = node.properties?.find(p => p.name === "describedby")?.value.value;
+        if (id?.startsWith("reading-position-")) buttons.set(id,node);
+      }
+      assert.equal(buttons.size,readings.flat().length);
+      let pos = 0;
+      for (const [i,line] of readings.entries()) {
+        for (const [j,word] of line.entries()) {
+          const node = buttons.get("reading-position-"+pos++);
+          assert.equal(node.name.value,word);
+          const archived = kind !== "script";
+          const row = bn ? (archived ? "পুনর্গঠিত লাইন " : "লাইন ") :
+            (archived ? "Reconstructed row " : "Line ");
+          const expected = trials ? (bn ? "পাঠানো অংশ " : "Input crop ")+(i+1) :
+            row+(i+1)+(bn ? ", "+line.length+"টি শব্দের মধ্যে "+(j+1)+" নম্বর শব্দ" :
+              ", word "+(j+1)+" of "+line.length);
+          assert.equal(node.description.value,expected);
+          count++;
+        }
+      }
+      await page.locator("#language").click();
+    }
+  }
+  await session.detach();
+  console.log(count+" reading names and descriptions checked in the accessibility tree");
+}
+
 async function check(browser, url, width, height) {
   const ctx = await browser.newContext({viewport:{width,height}, offline:true});
   const errors = [], requests = [];
@@ -335,6 +380,7 @@ async function check(browser, url, width, height) {
   await p.evaluate(() => {window.deny = false;});
   const proof = await p.evaluate(readFileSync(join(__dirname,"check-languages.js"),"utf8"));
   assert.deepEqual(proof, {pages:15, selections:253});
+  if (!drawer) await checkReadingPositions(p,choose,[...keys,...trials.map(t => t.key)]);
   await choose("notice");
   await el("overlay").selectOption("local");
   await p.keyboard.press("b");
