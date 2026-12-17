@@ -1,8 +1,10 @@
 """Ephemeral issuers and loopback-only TLS fixtures. Used by the offline tests."""
 import asyncio
+from base64 import b64decode
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 from ipaddress import ip_address
 import json
 from pathlib import Path
@@ -17,6 +19,7 @@ import h11
 import jwt
 
 from . import contract as api
+from . import line_inputs
 from .client import Binding, GATEWAY, IP, Peer, READER, identity
 
 
@@ -152,3 +155,32 @@ def success(content=None):
     return json.dumps(dict(model=api.MODEL, object="chat.completion", id="chatcmpl-" + "d"*32, created=1,
                            choices=[dict(index=0, finish_reason="stop", message=dict(role="assistant", content=content))],
                            usage=dict(prompt_tokens=8, completion_tokens=4, total_tokens=12))).encode()
+
+
+def scripted_line(message, version):
+    """Construct a stand-in reply only from independent synthetic labels, never from saved OCR."""
+    from bench.line_pages import check
+    raw = Path(__file__).with_name("stand_in_words.json").read_bytes()
+    if sha256(raw).hexdigest() != "49191fc77d5657e05b8ed6469e47c819648799207d5a154c7b2612f242960e14":
+        raise ValueError("Changed stand-in labels")
+    url = message["messages"][0]["content"][1]["image_url"]["url"]
+    digest = sha256(b64decode(url.split(",", 1)[1], validate=True)).hexdigest()
+    name, index, boxes = json.loads(raw)[digest]
+    page = line_inputs.approved()[name]
+    top, bottom, expected = page["crops"][index]
+    if digest != expected or not version.endswith(f"-{index}"):
+        raise ValueError("Stand-in crop mismatch")
+    source = next(ref for key, ref, _ in check.pages() if key == name)["lines"][index]
+
+    def item(text, script, bounds):
+        left, y, right, end = bounds
+        if not top <= y < end <= bottom:
+            raise ValueError("Ink outside the approved crop")
+        return dict(text=text, script=script, bounds=[left, y-top, right, end-top], confidence=0.5)
+
+    line = item(source["text"], source["script"], source["bounds"])
+    line["words"] = []
+    for word, box in zip(line["text"].split(), boxes, strict=True):
+        script = "Bengali" if any("\u0980" <= c <= "\u09ff" for c in word) else "Latin"
+        line["words"].append(item(word, script, box))
+    return dict(page=1, copy_version=version, lines=[line])

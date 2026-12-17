@@ -166,3 +166,68 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
                 else:
                     self.failed(await asyncio.wait_for(task, 1), "timeout", 1)
                 await asyncio.wait_for(closed.wait(), 1)
+
+
+class LineTransportTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        from . import line_inputs
+        self.north = Issuer(api.NORTH)
+        self.bindings = (self.north.binding(), Issuer(api.SOUTH).binding())
+        self.raw = line_inputs.fixture(api.NORTH, "en-walk")
+        self.requests = []
+        self.mutation = None
+
+    async def gateway(self, req, reader, writer):
+        from .lab import scripted_line
+        self.requests.append(req)
+        wire = json.loads(req.body)
+        meta = wire["metadata"]
+        i = meta["line_index"]
+        data = scripted_line(wire, meta["copy_version"])
+        call_id = f"{i:032x}"
+        if self.mutation == "repeat":
+            call_id = "a"*32
+        if i == 1:
+            if self.mutation == "swap":
+                data["copy_version"] = json.loads(self.requests[0].body)["metadata"]["copy_version"]
+            if self.mutation == "two":
+                data["lines"] *= 2
+            if self.mutation == "break":
+                data["lines"][0]["words"][0]["text"] += "\n"
+            if self.mutation == "bounds":
+                data["lines"][0]["bounds"][3] = 1000
+        size = 65536 + int(i == 3 and self.mutation == "oversize")
+        body = success(json.dumps(data, ensure_ascii=False)).ljust(size)
+        writer.write(response(body, extra=[("X-Comptech-Call-ID",call_id),
+                                           ("X-Comptech-Model-Revision",api.REVISION)]))
+        await writer.drain()
+
+    async def test_refuse_before_connect_and_exact_total(self):
+        observed = []
+        async with listener(self.gateway, observed=observed) as peer:
+            denied = await Client(peer,self.bindings).read(self.raw, self.north.token())
+            self.assertEqual(denied["code"], "page_limit")
+            self.assertFalse(observed or self.requests or denied["gateway_calls"])
+            client = Client(peer, self.bindings, api.Limits(5))
+            result = await client.read(self.raw, self.north.token())
+            self.assertEqual(result["status"], "success")
+            self.assertEqual(result["usage"], dict(prompt_tokens=32,completion_tokens=16,total_tokens=48))
+            self.assertEqual(result["reader_version"], "lab-3")
+            self.assertEqual([r["line_index"] for r in result["gateway_calls"]], list(range(4)))
+            self.assertEqual(len({r.headers["x-comptech-deadline-ms"] for r in self.requests}), 1)
+            self.assertEqual(len(self.requests), 4)
+
+    async def test_no_partial_output_and_no_retry(self):
+        async with listener(self.gateway) as peer:
+            client = Client(peer, self.bindings, api.Limits(5))
+            for self.mutation in ("repeat", "swap", "two", "break", "bounds", "oversize"):
+                with self.subTest(case=self.mutation):
+                    self.requests.clear()
+                    result = await client.read(self.raw, self.north.token())
+                    self.assertEqual(result["code"], "invalid_reply")
+                    self.assertFalse({"lines","image_base64","copy_version","line_crops","usage"} & result.keys())
+                    expected = 4 if self.mutation == "oversize" else 2
+                    self.assertEqual(len(self.requests), expected)
+                    self.assertEqual(len(result["gateway_calls"]), 1 if self.mutation == "repeat" else expected)
+                    if self.mutation == "oversize":
+                        self.assertNotIn("usage", result["gateway_calls"][-1])

@@ -161,21 +161,32 @@ class Client:
             if binding is None:
                 raise GatewayError("unauthorized")
             page = api.prepare(raw, binding.account, self.limits)
-            trace.update(call_id=page.call_id, correlation_id=page.correlation_id, reader_version=engine.VERSION)
+            by_line = page.parts[0].index is not None
+            trace.update(call_id=page.call_id, correlation_id=page.correlation_id,
+                         reader_version=engine.LINE_VERSION if by_line else engine.VERSION)
             deadline, expires = started + page.timeout_ms/1000, wall + page.timeout_ms
             async with asyncio.timeout_at(deadline):
-                part, = page.parts
-                receipt = {}
-                try:
-                    body = await self._post(binding, part, receipt, set(), engine.MAX_REPLY, deadline, expires)
-                finally:
-                    if "gateway_call_id" in receipt:
-                        trace["gateway_calls"].append(receipt)
-                _check(deadline, expires)
-                lines = api.reading(body, page, part, receipt)
-                _check(deadline, expires)
-                return dict(trace, status="success", page=1, copy_version=page.version, lines=lines,
-                            model=api.MODEL, model_version=receipt["model_version"], usage=receipt["usage"])
+                lines, seen, remaining = [], set(), engine.MAX_REPLY
+                usage = dict(prompt_tokens=0, completion_tokens=0, total_tokens=0)
+                for part in page.parts:
+                    receipt = dict(line_index=part.index) if by_line else {}
+                    try:
+                        body = await self._post(binding, part, receipt, seen, remaining, deadline, expires)
+                    finally:
+                        if "gateway_call_id" in receipt:
+                            trace["gateway_calls"].append(receipt)
+                    remaining -= len(body)
+                    _check(deadline, expires)
+                    lines.extend(api.reading(body, page, part, receipt))
+                    for key, amount in receipt["usage"].items():
+                        usage[key] += amount
+                    _check(deadline, expires)
+                result = dict(trace, status="success", page=1, copy_version=page.version, lines=lines,
+                              model=api.MODEL, model_version=receipt["model_version"], usage=usage)
+                if by_line:
+                    result["line_crops"] = [dict(crop_version=p.version, bounds=[0, p.top, page.width, p.bottom])
+                                            for p in page.parts]
+                return result
         except GatewayError as exc:
             code = exc.code
         except TimeoutError:

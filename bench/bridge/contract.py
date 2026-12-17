@@ -10,6 +10,7 @@ import secrets
 from reader import engine, layout, png
 from reader.engine import require
 from reader.gateway import GatewayError
+from . import line_inputs
 
 FIXTURES = Path(__file__).resolve().parents[2] / "tests/fixtures"
 REVISION = "a" * 40  # Synthetic release in Gateway de75435d, never a weight ID.
@@ -26,6 +27,7 @@ PAGES = {
     "contrast-v1-cw270": "3dc3eb6b9fb02262043993fd48344ed3a2b1e047c7d2b64868c0fa316494c329",
 }
 INSTRUCTION = "762f7c9224c190820fb1d754435cc8e4a2090046c1af6d0ee1e14e9297a3afc4"
+LINE_INSTRUCTION = "43bd26a83df273df0ac0175dfaa4f49c7fad6706763d97c280a41a344bc46ed9"
 DATA_ERRORS = (ValueError, TypeError, KeyError, IndexError, RecursionError, OverflowError)
 
 
@@ -66,6 +68,9 @@ class Limits:
 class Part:
     version: str
     body: bytes = field(repr=False)
+    index: int | None = None
+    top: int = 0
+    bottom: int | None = None
 
     @property
     def reserved(self):
@@ -100,18 +105,21 @@ def _pinned(encoded, limit, digest):
     require(b64encode(raw).decode("ascii") == encoded)
 
 
-def _part(req, version):
+def _part(req, version, digest, index=None, top=0, bottom=None):
     """Pin both PNG and instruction. Even an approved copy cannot replace another version."""
     encoded = req["image_base64"]
-    _pinned(encoded, png.MAX_BYTES if version == engine.COPY else png.MAX_COPY_BYTES, PAGES[version])
-    data = engine.parse(engine.payload(req, version))
+    _pinned(encoded, png.MAX_BYTES if version == engine.COPY else png.MAX_COPY_BYTES, digest)
+    data = engine.parse(engine.payload(req, version, line_index=index))
     metadata = {key: req[key] for key in (*engine.IDENTITY, *engine.TRACE)}
     metadata.update(model_policy="offline", sensitivity="synthetic", reader_version="lab-2", copy_version=version)
+    if index is not None:
+        metadata.update(reader_version="lab-3", line_index=index)
+        require(type(data["metadata"]["line_index"]) is int)
     instruction = data["messages"][0]["content"][0]["text"]
     marker = f"copy_version={version}"
     require(isinstance(instruction, str) and instruction.count(marker) == 1)
     template = instruction.replace(marker, "copy_version=COPY")
-    require(sha256(template.encode()).hexdigest() == INSTRUCTION)
+    require(sha256(template.encode()).hexdigest() == (INSTRUCTION if index is None else LINE_INSTRUCTION))
     parts = [dict(type="text", text=instruction),
              dict(type="image_url", image_url={"url": "data:image/png;base64," + encoded})]
     require(data == dict(model=engine.MODEL, metadata=metadata, response_format={"type": "json_object"},
@@ -119,32 +127,58 @@ def _part(req, version):
     data["model"] = MODEL
     body = json.dumps(data).encode()
     require(len(body) <= WIRE_CAP)
-    return Part(version, body)
+    return Part(version, body, index, top, bottom)
+
+
+def _line_parts(req, version, width, height, pixels, source):
+    _pinned(req["image_base64"], png.MAX_COPY_BYTES, source["prepared"])
+    bands = layout.line_bands(width, height, pixels)
+    require(bands and len(bands) == len(source["crops"]) <= layout.MAX_LINES)
+    prefix = f"{version}-line-v1-{secrets.token_hex(16)}"
+    parts = []
+    previous = 0
+    for index, (top, bottom) in enumerate(bands):
+        expected_top, expected_bottom, digest = source["crops"][index]
+        require(type(top) is int and type(bottom) is int and previous <= top < bottom <= height)
+        require((top, bottom) == (expected_top, expected_bottom))
+        crop = dict(req, image_base64=layout.line_png(width, pixels, top, bottom))
+        parts.append(_part(crop, f"{prefix}-{index}", digest, index, top, bottom))
+        previous = bottom
+    return tuple(parts)
 
 
 def prepare(raw, account, limits=Limits()):
-    """Accept only the pinned demo page and a separately verified caller tuple."""
+    """Accept only pinned demo pages and a separately verified caller tuple."""
     try:
         require(type(raw) is bytes and len(raw) <= WIRE_CAP)
         req = engine.parse(raw.decode("utf-8"))
         if account not in ACCOUNTS or any(req.get(k) != v for k, v in account.identity.items()):
             raise GatewayError("identity_conflict")
         engine.validate_request(req)
-        require(req["operation"] == "printed")
+        require(req["operation"] in ("printed", "printed-lines"))
         require(all(TRACE.fullmatch(req[k]) for k in engine.TRACE))
         require(req["call_id"] != req["correlation_id"])
-        _pinned(req["image_base64"], png.MAX_BYTES, PAGES[engine.COPY])
+        version, turn = engine.COPY, req.get("clockwise", 0)
+        source = None
+        if req["operation"] == "printed-lines":
+            source = line_inputs.approved()[req["document_version"]]
+            require(turn == source["turn"])
+        else:
+            require(req["document_version"] == "v1")
+        _pinned(req["image_base64"], png.MAX_BYTES, source["source"] if source else PAGES[engine.COPY])
         width, height, pixels = png.decode(req["image_base64"])
         require(max(width, height) <= layout.MAX_SIDE)
-        version, turn = engine.COPY, req.get("clockwise", 0)
         if req.get("prepare"):
-            copy = layout.prepare(width, height, pixels, turn)
+            copy, pixels = layout.prepare_with_pixels(width, height, pixels, turn)
             expected = (height, width) if turn in (90, 270) else (width, height)
             require((copy["width"], copy["height"]) == expected)
             require(copy["copy_version"] == "contrast-v1" + (f"-cw{turn}" if turn else ""))
             version, width, height = copy["copy_version"], copy["width"], copy["height"]
             req["image_base64"] = copy["image_base64"]
-        parts = (_part(req, version),)
+        if source:
+            parts = _line_parts(req, version, width, height, pixels, source)
+        else:
+            parts = (_part(req, version, PAGES[version]),)
         limits.check(parts)
         return Page(req["call_id"], req["correlation_id"], min(req["timeout_ms"], MAX_MS),
                     version, width, height, turn, parts)
@@ -203,18 +237,23 @@ def _content(data, receipt):
 
 def reading(raw, page, part, receipt):
     try:
-        require(len(page.parts) == 1 and page.parts[0] is part and part.version == page.version)
+        height = page.height
+        if part.index is None:
+            require(len(page.parts) == 1 and page.parts[0] is part and part.version == page.version)
+        else:
+            require(page.parts[part.index] is part and receipt["line_index"] == part.index)
+            height = part.bottom - part.top
         require(type(raw) is bytes and len(raw) <= engine.MAX_REPLY)
         content = _content(engine.parse(raw.decode("utf-8")), receipt)
         result = engine.parse(content)
         require(result.keys() == {"page", "copy_version", "lines"})
         require(type(result["page"]) is int and result["page"] == 1 and result["copy_version"] == part.version)
         lines = result["lines"]
-        require(type(lines) is list and lines)
+        require(type(lines) is list and lines and (part.index is None or len(lines) == 1))
         copy = dict(width=page.width, height=page.height, clockwise=page.clockwise, copy_version=page.version)
         for line in lines:
-            engine.evidence(line, page.width, page.height, part.version, line=True)
-            engine.place_line(line, 0, copy)
+            engine.evidence(line, page.width, height, part.version, line=True)
+            engine.place_line(line, part.top, copy)
         return lines
     except DATA_ERRORS:
         raise GatewayError("invalid_reply") from None

@@ -202,3 +202,58 @@ normal gateway startup, the ingress server, disk durability and deployment
 controls. The private server rotates the prewritten fixture boxes and
 reports 12 scripted tokens. No model, operator credentials or network
 service outside the process is needed.
+
+## Independent gateway review
+
+At `7795be4`, eight gateway checks passed. An intentionally mismatched
+answer caused the test runner to print text from the failed assertion.
+At `db155d3`, the command keeps failures in memory and reports aggregate
+counts. The reviewer confirmed eight negative cases, including changed
+input code, a failed comparison and a blocked connection. No private
+marker or reading appeared. Eleven contract, seven client and eight
+gateway tests passed again.
+
+Independent checks verified ten successful exchanges, 14 direct denials,
+52 response cases, eight interruptions, eight backend TLS rejections,
+two overlapping calls and two keeper recoveries. The limiter and ledger
+agreed. Two traced runs each observed 34 binds and 79 connections, all
+on IPv4 loopback. Neither run modified the gateway checkout. A valid
+reading with invalid content still charged 12 simulated tokens. A
+malformed completion with no confirmed usage kept the 4,912 reservation.
+Cancellation before dispatch cost zero. After dispatch it retained the
+reservation. A depleted issuer did not block the other.
+
+## Line trial
+
+The [input file](../bench/bridge/line_inputs.json) binds each of six
+approved source pages to its rotation, prepared image and ordered
+full-width crops. The synthetic request uses the fixture name as its
+`document_version`. Only the stand-in uses the [word labels](../bench/bridge/stand_in_words.json)
+and the existing line references. It looks up the input digest and
+returns the known text and boxes, with **scripted** scores of 0.5.
+The labels come from rendering each word separately and reproducing
+every source pixel. They do not come from a model. No saved OCR output
+is sent to or consumed by this drill.
+
+To reproduce both small files in a new directory, use the viewer's
+Pillow and RAQM environment with regular and bold Noto Sans and Noto Serif
+in both scripts. Regeneration is optional.
+
+```sh
+python3 -B -m bench.bridge.freeze /tmp/new-reader-fixtures
+cmp /tmp/new-reader-fixtures/line_inputs.json bench/bridge/line_inputs.json
+cmp /tmp/new-reader-fixtures/stand_in_words.json bench/bridge/stand_in_words.json
+python3 -B -m unittest discover -s tests -p 'test_bridge*.py'
+```
+
+For each caller the six pages reserve 16,874, 20,691, 18,560, 23,089,
+21,869 and 21,315 tokens respectively in manifest order. The sum of
+122,398 counts initial reservations across separate fresh windows.
+Do not infer actual OCR cost from a scripted answer. With three calls
+available, every page was blocked locally before any connection. With
+five available in memory, the 28 requests passed for each caller. The
+drill checked 56 separate receipts, 56 lines and 220 word positions.
+After using two of five slots, call four on the five-line bird count
+received 429. The first three receipts remained available. No partial
+text, image or geometry was returned. The second issuer still had all
+five slots. This is an isolated test, with no changes to normal quotas.

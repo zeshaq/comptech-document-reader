@@ -15,7 +15,7 @@ from gateway.comptech.request_filter import RequestFilter
 
 from . import contract as api
 from .client import Client, GATEWAY, IP, identity
-from .lab import Issuer, listener, response, success
+from .lab import Issuer, listener, response, scripted_line, success
 
 
 class Keeper:
@@ -65,6 +65,8 @@ def _evidence(body):
     """Rotate known bounding boxes directly from the source labels. No model interpretation."""
     prompt = body["messages"][0]["content"][0]["text"]
     version = prompt.split("copy_version=")[1].split(" ")[0]
+    if "-line-v1-" in version:
+        return json.dumps(scripted_line(body, version), ensure_ascii=False)
     data = json.loads((api.FIXTURES / "gateway.json").read_bytes())
     data["copy_version"] = version
     turn = int(version.partition("-cw")[2] or 0)
@@ -194,24 +196,35 @@ class Lab:
             self.finished.set()
 
     def match(self, account, raw, result):
-        expected = api.prepare(raw, account)
-        part, = expected.parts
-        receipt, = result["gateway_calls"]
+        expected = api.prepare(raw, account, self.client.limits)
+        count = len(expected.parts)
+        requests = self.requests[-count:]
+        assert len({req.headers["x-comptech-deadline-ms"] for req in requests}) == 1
+        for part, receipt, req, delivered in zip(expected.parts, result["gateway_calls"], requests,
+                                                  self.model_calls[-count:], strict=True):
+            body = part.body
+            if part.index is not None:
+                crop = result["line_crops"][part.index]
+                assert crop["bounds"] == [0, part.top, expected.width, part.bottom]
+                # Rebuilding the request makes a fresh nonce. Only that version may differ.
+                body = body.replace(part.version.encode(), crop["crop_version"].encode())
+            assert req.body == body
+            self._match_call(account, receipt, part.reserved, json.loads(body), delivered)
+
+    def _match_call(self, account, receipt, reserved, wire, delivered):
         gateway_id = receipt["gateway_call_id"]
         start, final = [r for r in self.rows(account) if r["gateway_call_id"] == gateway_id]
         assert (start["phase"], final["phase"]) == ("write_ahead", "final")
         assert start["call"] == final["call"] and start["id"] != final["id"]
-        assert start["reserved_tokens"] == part.reserved
+        assert start["reserved_tokens"] == reserved
         assert start["expected_model_revision"] == final["model_revision"] == receipt["model_version"]
         assert final["total_tokens"] == final["charged_day_tokens"] == final["charged_minute_tokens"] == 12
-        assert self.requests[-1].body == part.body
-        wire = json.loads(part.body)
         metadata = wire.pop("metadata")
         for row in (start, final):
             assert row["caller"] == f"{account.label}/{account.application}"
             assert row["model_kind"] == "own" and row["model"] == api.MODEL
             assert all(row[k] == v for k, v in metadata.items())
-        assert self.model_calls[-1] == dict(wire, max_tokens=2048)
+        assert delivered == dict(wire, max_tokens=2048)
 
     def check_privacy(self, logs):
         stored = logs + json.dumps([self.keeper(a).entries for a in api.ACCOUNTS], ensure_ascii=False)
