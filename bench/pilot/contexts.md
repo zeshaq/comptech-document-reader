@@ -52,7 +52,8 @@ python3 -B -m bench.pilot.contexts "$STAGE" "$RUN"
 * `raw` gives common denominators and exact counts. `policies` gives
   each rule's results. The word rules' `region_flags` count triggering
   observations. The band rules count affected bands.
-* A box touching a field can withhold it from automatic delivery.
+* A box with positive-area overlap can withhold a field from automatic
+  delivery. Touching edges alone have no effect.
   A fully covered error requires each reference and observed box to
   fit entirely within a flag under the existing strict scorer.
   `partial_numeric_errors` counts affected errors that fall short.
@@ -75,3 +76,49 @@ python3 -B -m bench.pilot.contexts "$STAGE" "$RUN"
   and some share crop observations. Earlier results were known.
   This retrospective study cannot establish release quality or set a
   review threshold.
+
+## Results on the frozen readings
+
+At `9940267`, all four rules retained **2,677 of 2,688** exact words,
+**373 of 384** exact numeric fields and **117 of 128** exact pages
+before review. Every arm saw the same 11 numeric errors. There were
+768 line placements from 336 unique crops. The numbers in the next
+table count page occurrences unless the column names a source.
+
+| Rule | Flags | Full errors | Partial | Untouched | Pages reviewed | Source notices reviewed | Correct words held | Of those, numbers | Exact pages held |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Word, differences | 10 | 3 | 7 | 1 | 10 | 3 | 0 | 0 | 0 |
+| Band, differences | 10 | 10 | 0 | 1 | 10 | 3 | 20 | 0 | 0 |
+| Word, both | 51 | 3 | 8 | 0 | 38 | 22 | 40 | 40 | 27 |
+| Band, both | 49 | 11 | 0 | 0 | 38 | 22 | 160 | 62 | 27 |
+
+The same ten differences covered seven more errors in full when the
+warning used the line band. This held another 20 correctly read words
+on the **same ten pages**. It did not hold any additional correct number.
+Adding inconclusive bands covered one further error in a PDF. It also
+sent 28 more pages to review and withheld 140 additional correct words,
+100 in PDF and 40 in JPEG.
+
+| Encoding, 32 pages each | Errors | Fully covered by word differences | Fully covered by band differences | Fully covered by both band triggers | Correct words held by band differences | Correct words held by both band triggers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PNG | 3 | 1 | 3 | 3 | 6 | 6 |
+| JPEG | 3 | 1 | 3 | 3 | 6 | 46 |
+| TIFF | 3 | 1 | 3 | 3 | 6 | 6 |
+| PDF | 2 | 0 | 1 | 2 | 2 | 102 |
+
+These are tradeoffs for the calling products to consider. No caller
+policy changed. The [separate amount check](../../docs/amounts.md)
+uses the observed field or cell when available. The archived readings
+here were never passed to that checker.
+
+Both local image installations reproduced the same two SHA-256 digests.
+
+| Object | SHA-256 |
+| --- | --- |
+| Anonymous warning plans, before opening the page ledger | `baa186e180af4c2cd94dae11adab710feceb698125dcd542348a63bda5f92738` |
+| Aggregate CLI output including its final newline | `46907e25dcf64f2ea58843b7291029e0a688ad2093f61b94dfe2c511c077fd01` |
+
+An independent recount with integer overlap tests, exact NFC text,
+positive-area holds and full containment reproduced every total and
+per-format change. The [review record](../../docs/plan-15.md) lists
+the tests. No case records or images are part of this report.

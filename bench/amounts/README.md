@@ -7,6 +7,10 @@ threshold, prompt, preprocessing step or release policy. Use separate
 invented examples for development. The panel reads no saved study,
 calls no service and uses no model.
 
+[Read the first frozen results](results.md). They report exact
+suggestions, inconclusive comparisons and the cost of inspecting
+correct readings separately.
+
 ## Reproduce the input
 
 Run from the repository root with Python 3.12 and Pillow with RAQM.

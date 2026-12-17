@@ -9,7 +9,9 @@ describes the larger exercise and the proposed pilot goals.
 See the [six-page scripted example](../../docs/review-trial.md) for
 the full path from the two local Reader routes to a reviewable result.
 The [archived model comparison](formats.md) shows why ten useful
-suggestions covered only three complete numeric errors.
+suggestions covered only three complete numeric errors. The
+[warning area comparison](contexts.md) measures the benefit and
+review cost of showing each affected line.
 
 ## Try a script change
 
