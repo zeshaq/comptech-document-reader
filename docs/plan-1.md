@@ -1,0 +1,34 @@
+# First build · Printed Bangla and English
+
+**Proposed for owner and Fable review.** Prove that a printed page can travel through the reader and a local test gateway and come back as positioned words with confidences. The stand-in gives scripted answers. Real recognition accuracy remains unmeasured until an approved gateway and model are available.
+
+Start with one made-up PNG image per synchronous call. Use the original pixels as the first reading copy. Defer image enhancement, other formats, job orchestration, normalisation, fields, tables and handwriting. The [study](design.md) covers the wider service.
+
+## Done when
+
+Numbers in parentheses refer to the [integration tests](integration.md#what-the-reader-must-show-by-tests). Each point requires a passing automated test.
+
+1. **Printed pages (1).** Submit English, Bangla and mixed lines to `POST /v1/read`. Check the actual image sent and each returned line, word, script, order, page, copy version, box and confidence against independent expectations. Include conjuncts, vowel signs and Bangla digits.
+2. **Uncertain text (2).** With a test caller threshold of 0.60, only 0.59 gets an advisory flag among 0.59, 0.60 and 0.61. Preserve even a deliberately misspelt word. Accept 0 and 1. Return no pass decision.
+3. **Page boundary (3).** Blurred and cropped fixtures keep the input bytes unchanged. Boxes refer to the named copy. The response contains no quality checks or verdict.
+4. **Privacy (6).** On success, refusal, malformed replies, timeout and disconnect, check that unique fixture markers never reach logs, error messages, standard error or files. Check no request data remains in shared state or a subsequent response.
+5. **Attribution (7).** Run overlapping calls from distinct products, installations and features. Check every outgoing identity, policy, version and trace ID, and match gateway IDs and usage to the right reply. Reject identity conflicts before transmission.
+6. **Offline failure (7, 9).** With all other destinations blocked by the test harness, observe one gateway call per valid page. With the stand-in unavailable or redirecting, observe a controlled failure and zero attempts elsewhere.
+7. **Measurement (8).** Check known insertion, deletion and substitution counts on manually segmented Bangla and English examples. Label all scores as scripted by fixture and fake version. Mark table results and live model accuracy unmeasured.
+8. **Invalid data (10).** Reject unsupported, corrupt or oversized input before any gateway call. Reject malformed replies, wrong page references, reversed or out-of-bounds boxes, missing scores, booleans, non-finite numbers and scores outside 0–1. Verify fixed codes and safe messages.
+
+## Tasks
+
+1. Freeze the first request, response and error examples from the study. Define test limits for bytes, pixels, reply size and time. Prepare synthetic images and independent handwritten expectations for points 1–3 and 8.
+2. Build a test-only OpenAI-compatible HTTP server with scripted success and failure cases. Bind an available port on 127.0.0.1 from 4010–4019. Wait for readiness, receipt and shutdown signals with deadlines. Add destination checks and concurrent callers for points 5–6.
+3. Implement bounded input validation and trusted test identity lookup. Send the inline image and instructions to the configured gateway only. Validate the response and map boxes, text and warnings for points 1–3, 5–6 and 8.
+4. Restrict logs to approved measurements and fixed outcomes. Exercise cleanup through cancellation and error paths for point 4.
+5. Add the scoring tests for point 7. Run the full suite with `python3 -m unittest discover -s tests -v`. Report the command and pass, failure, error and skip counts. Keep the fake results separate from any later model report.
+6. Have the owner start Fable for the finished step. Resolve findings and repeat affected tests before claiming completion. Live integration needs a separate check of identity, limits, call records and model output.
+
+## Assumptions and risks
+
+- Python's standard library should suffice for local HTTP, JSON, image transport and tests. Its test server and fixture identities are for the lab only. Disable proxy use and redirects. A loopback address alone cannot authenticate a caller.
+- Use a narrow PNG subset with bounded decompression and explicit rejection of unsupported forms. A header check alone misses damaged or excessively large images. Use made-up page images with known text and review the glyphs before relying on them.
+- Manual grapheme boundaries support small scoring tests. Automatic Bangla segmentation and model calibration need separate validation. No package, image or weight download is assumed.
+- The fake gateway may differ from the real model interface. Missing positions or confidences block that integration. Never manufacture them.
