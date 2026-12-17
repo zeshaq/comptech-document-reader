@@ -311,3 +311,21 @@ one caller used two slots before beginning a five-line page. Its fourth
 crop received 429. Receipts survived without partial text. The other
 caller completed all five. This separate test changed no deployment,
 grant or normal quota.
+
+## Check the stored ink without rebuilding fonts
+
+The [original line pages](../bench/line_pages/README.md) name the tools
+used to generate them. At `47441fd` the system Python reproduced the
+files. The separate benchmark environment with Pillow 13.0.0, RAQM
+0.11.0 and FreeType 2.14.3 stopped on a pixel mismatch for `en-walk`.
+That refusal is correct. Keep the existing pages, independent labels,
+input digests, generators, reader and gateway code unchanged.
+
+Add a standard-library test that always checks the 110 stand-in word
+rectangles, even without fonts or Pillow. Verify the stored hash of the
+labels, source images and crop identities. Require tight bounds, reading
+order, line membership, coverage of all ink and no duplicate ownership
+on each prepared raster. Include a negative check for a pixel missed on
+an edge. Keep the independent font regeneration test separate and run
+it in the documented reference environment. Never ignore a mismatch in
+an attempted reconstruction. Record the results for all three environments.
