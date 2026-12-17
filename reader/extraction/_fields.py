@@ -103,12 +103,12 @@ def _matches(words, labels, bare):
 
 def _unexpected(text):
     """A previously unknown label may have its value in the same OCR token."""
+    if all(part.isdecimal() for part in text.replace("：", ":").split(":")):
+        return False  # clock or ratio
     for i, c in enumerate(text):
         if c not in _DELIMITERS or (i <= 4 and text[:i] in ("মো", "মোছা", "ডা", "ড")):
             continue
         if i+1 < len(text):
-            if i and text[i-1].isdecimal() and text[i+1].isdecimal():
-                continue  # clock or ratio
             if c == "ঃ" and "\u0980" <= text[i+1] <= "\u09ff" and not text[i+1].isdecimal():
                 continue  # a visarga inside a Bengali word
         return True

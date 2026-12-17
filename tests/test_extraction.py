@@ -83,7 +83,7 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(s.page, before)
 
     def test_unrecognised_inline_label_is_not_part_of_the_name(self):
-        for token in ("Alt:123", "Alt：note", "অন্যঃ১", "Alt:"):
+        for token in ("Alt:123", "Alt：note", "অন্যঃ১", "Alt:", "Alt1:123", "A1:23X"):
             sheet = Sheet()
             sheet.line(5, (4, 42, "Name:"), (49, 90, "Mira"), (100, 175, token))
             name = sheet.read()["fields"][0]
