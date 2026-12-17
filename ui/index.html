@@ -51,6 +51,11 @@
         <input type="search" id="filter" placeholder="Find a sample" aria-label="Find a sample" autocomplete="off" spellcheck="false">
         <kbd>/</kbd>
       </label>
+      <div id="scope" class="switch" role="group" aria-label="Filter samples by output">
+        <button data-scope="all" aria-pressed="true">All</button>
+        <button data-scope="words" aria-pressed="false">Word boxes</button>
+        <button data-scope="text" aria-pressed="false">Text only</button>
+      </div>
     </div>
     <nav id="list" aria-label="Choose a sample"></nav>
     <div class="offline"><svg><use href="#lockIcon"/></svg><span>Synthetic documents only</span></div>
@@ -105,12 +110,26 @@
       <button role="tab" id="detailsTab" aria-controls="details" aria-selected="false" tabindex="-1">Run details</button>
     </div>
     <section id="transcript" role="tabpanel" aria-labelledby="transcriptTab">
+      <section id="trial" aria-label="Text-only comparison" hidden>
+        <div class="switch" role="group" aria-label="OCR run">
+          <button id="baseRun" aria-pressed="true">Printed base</button>
+          <button id="v1Run" aria-pressed="false">Handwriting v1</button>
+        </div>
+        <p class="trialInfo">Highlights show input crops. No word boxes or confidence were returned.</p>
+        <div class="bar">
+          <h3>Whole page result</h3>
+          <button class="icon" id="copyWhole" aria-label="Copy whole page result" title="Copy whole page result">
+            <svg><use href="#copyIcon"/></svg>
+          </button>
+        </div>
+        <p id="whole" aria-live="polite"></p>
+      </section>
       <div class="texthead">
         <span id="summary"></span>
         <button class="icon" id="clipboard" title="Copy transcript" aria-label="Copy transcript"><svg><use href="#copyIcon"/></svg></button>
       </div>
       <div id="rows" role="group" aria-label="Words in reading order"></div>
-      <div class="evidence">
+      <div class="evidence" id="evidence">
         <div class="bar">
           <h3>Word details</h3>
           <div class="step">
@@ -134,7 +153,7 @@
     </div>
     <dl>
       <dt>Find a sample</dt><dd><kbd>/</kbd></dd>
-      <dt>Previous or next word</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
+      <dt>Previous or next word or crop</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
       <dt>Change page version</dt><dd><kbd>V</kbd></dd>
       <dt>Show or hide boxes</dt><dd><kbd>B</kbd></dd>
       <dt>Zoom out or in</dt><dd><kbd>−</kbd> <kbd>+</kbd></dd>

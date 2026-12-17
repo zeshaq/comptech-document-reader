@@ -8,8 +8,9 @@ confidently misspelt word in the right place.
 
 [Build the standalone preview](../README.md#explore-the-offline-viewer)
 and open `preview/reader.html` in a browser. The invoice and book fair
-notice use scripted local exchanges. The other seven pages preserve
-archived readings.
+notice use scripted local exchanges. Seven pages preserve
+archived readings from direct trials. Six more pages compare two
+text-only benchmark runs. Filter by **Word boxes** or **Text only**.
 
 ## Where the screens belong
 
@@ -170,3 +171,21 @@ bird count crop spans [0,63,530,122] on the prepared image and
 [156,0,215,530] on the original. Match predictions by ID. Preserve
 unknown spellings, search both variants and discard stale clipboard
 fallbacks when switching between trials.
+
+Independent review of `bacc13b` regenerated the 7,121-byte
+[extract](../ui/predictions.json) with SHA-256
+`58615d6408042bbe654c8f6d4603d03292c38cbeda14e6941a12f4e1e587f0a3`.
+It contains 34 input hashes and 68 literal answers. Two clean offline
+sample builds matched with an empty home directory. A changed digit,
+a re-encoded equivalent PNG and swapped run files all failed. To
+reproduce the extract, run the following with the two verified archives.
+
+```sh
+python3 -B -m ui.benchmarks /path/to/base/predictions.jsonl /path/to/v1/predictions.jsonl /tmp/new-extract.json
+sha256sum /tmp/new-extract.json ui/predictions.json
+```
+
+The extractor refuses to replace an existing file. The ordinary HTML
+build needs only repository data, Pillow with RAQM and the local fonts.
+The two models remain offline benchmark subjects. Do not use their
+results as a substitute for a successful gateway exchange.

@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image
 
 from reader import engine, layout
-from . import invoice, notice
+from . import benchmarks, invoice, notice
 
 HERE = Path(__file__).resolve().parent
 TRIALS = HERE.parent / "trials"
@@ -127,7 +127,8 @@ def archived(folder, names):
 
 
 def examples():
-    return [scripted(), tilted(), *archived("printed", PRINTED), *archived("scans", SCANS)]
+    return [scripted(), tilted(), *archived("printed", PRINTED), *archived("scans", SCANS),
+            *benchmarks.samples()]
 
 
 def embedded(data):

@@ -18,6 +18,7 @@ async function check(browser, url, width, height) {
   await p.addInitScript(() => {
     window.writes = [];
     Object.defineProperty(navigator, "clipboard", {value: {async writeText(text) {
+      if (window.delay) return new Promise((resolve, reject) => { window.rejectCopy = reject; });
       if (window.deny) throw new Error("Denied");
       window.writes.push(text);
     }}});
@@ -31,7 +32,7 @@ async function check(browser, url, width, height) {
     if (drawer) await el("browse").click();
     await p.locator('.item[data-key="'+key+'"]').click();
   };
-  const keys = await p.locator(".item").evaluateAll(entries => entries.map(e => e.dataset.key));
+  const keys = await p.locator('.item:not([data-kind="text"])').evaluateAll(entries => entries.map(e => e.dataset.key));
   assert.equal(keys.length,9);
   assert.equal(await pressed(),"18");
   let positions = 0, differences = 0;
@@ -91,6 +92,122 @@ async function check(browser, url, width, height) {
   }
   assert.equal(positions,788);
   assert.equal(differences,13);
+  const scope = async kind => {
+    if (drawer) await el("browse").click();
+    await p.locator('[data-scope="'+kind+'"]').click();
+    if (drawer) await el("dismiss").click();
+  };
+  await scope("text");
+  const trials = await p.evaluate(() => JSON.parse(document.getElementById("data").textContent)
+    .filter(page => page.trials).map(({key,trials,crops}) => ({key,trials,crops})));
+  assert.equal(trials.length,6);
+  assert.equal(await el("sampleCount").textContent(),"6");
+  let bandCount = 0;
+  for (const {key,trials:runs,crops} of trials) {
+    await choose(key);
+    assert.ok(await el("evidence").isHidden());
+    assert.equal(await el("metrics").textContent(),"");
+    assert.equal(await el("comparison").textContent(),"");
+    assert.deepEqual(await el("overlay").evaluate(o => [...o.options].filter(x=>!x.disabled && !x.hidden)
+      .map(x=>x.textContent)), ["Selected input crop","All input crops","Hide crops"]);
+    await el("overlay").selectOption("reported");
+    for (const mode of ["original","copy"]) {
+      await el(mode).click();
+      const positionsOk = await p.evaluate(async ({mode,crops}) => {
+        const image = document.getElementById("page");
+        await image.decode();
+        const box = image.getBoundingClientRect();
+        const bands = [...document.querySelectorAll(".cropMark")];
+        return bands.length === crops.length && bands.every((marker,i) => {
+          const r = marker.getBoundingClientRect();
+          return marker.title === "Input crop "+(i+1) && [r.left,r.top,r.right,r.bottom].every((v,k) => {
+            const t = crops[i][mode][k];
+            return Math.abs(v - (k%2 ? box.top+box.height*t/image.naturalHeight :
+              box.left+box.width*t/image.naturalWidth)) < 0.2;
+          });
+        });
+      },{mode,crops});
+      assert.ok(positionsOk);
+      bandCount += crops.length;
+    }
+    const last = String(crops.length-1);
+    await p.locator(".cropMark").last().click();
+    assert.equal(await pressed(),last);
+    await p.locator(".token").nth(1).click();
+    assert.equal(await p.locator(".cropMark.selected").getAttribute("data-index"),"1");
+    await el("original").click();
+    await el("larger").click();
+    const zoom = await el("zoomValue").innerText();
+    for (const id of ["base","v1"]) {
+      const run = runs[id];
+      await el(id+"Run").click();
+      assert.equal(await pressed(),"1");
+      assert.equal(await el("original").getAttribute("aria-pressed"),"true");
+      assert.equal(await el("zoomValue").innerText(),zoom);
+      assert.equal(await el("whole").textContent(), run.whole);
+      assert.deepEqual(await p.locator(".token").allTextContents(),run.outputs);
+      assert.deepEqual(await p.locator(".cropReference span:last-child").allTextContents(),crops.map(x=>x.expected));
+      assert.equal(await p.locator(".different").count(),id==="v1" && key==="mixed-birds" ? 4 : 0);
+      await el("copyWhole").click();
+      await el("clipboard").click();
+      assert.deepEqual(await p.evaluate(() => window.writes.slice(-2)),[run.whole,run.outputs.join("\n")]);
+      await el("detailsTab").click();
+      assert.ok((await el("details").textContent()).includes(run.revision));
+      await el("transcriptTab").click();
+    }
+  }
+  assert.equal(bandCount,56);
+  await choose("mixed-birds");
+  await p.evaluate(() => {window.delay = true;});
+  await el("clipboard").click();
+  await el("v1Run").click();
+  await p.evaluate(() => {window.delay = false; window.rejectCopy(new Error("Denied"));});
+  assert.ok(await el("manual").isHidden());
+  await p.evaluate(() => { window.deny = true; });
+  for (const id of ["copyWhole","clipboard"]) {
+    await el(id).click();
+    await el("manual").waitFor();
+    const run = trials.find(x=>x.key==="mixed-birds").trials.v1;
+    assert.equal(await el("plain").inputValue(),id==="copyWhole" ? run.whole : run.outputs.join("\n"));
+    await p.keyboard.press("Escape");
+    await p.waitForFunction(() => !document.getElementById("plain").value);
+  }
+  await p.evaluate(() => { window.deny = false; });
+  // A temporary in-memory example checks literal preservation, including
+  // whitespace and combining marks that the archived samples lack.
+  if (!drawer) {
+    const sampleText = "  বাংলা   ১২৩  \nA\u0301  <b>literal</b> ";
+    await p.evaluate(value => {
+      const original = state.page;
+      const synthetic = structuredClone(original);
+      synthetic.trials.base.whole = synthetic.trials.base.outputs[0] = value;
+      openPage(synthetic);
+    },sampleText);
+    assert.equal(await el("whole").textContent(),sampleText);
+    assert.equal(await p.locator(".token").first().textContent(),sampleText);
+    assert.equal(await p.locator("#whole b, .token b").count(),0);
+    assert.equal(await el("whole").evaluate(t=>getComputedStyle(t).whiteSpace),"pre-wrap");
+    await el("copyWhole").click();
+    assert.equal(await p.evaluate(() => window.writes.at(-1)), sampleText);
+    await choose("mixed-birds");
+  }
+  await p.keyboard.press("/");
+  await el("filter").fill("Sparrow 21");
+  assert.equal(await el("sampleCount").textContent(),"1");
+  if (drawer) await el("dismiss").click();
+  await el("baseRun").click();
+  assert.equal(await el("title").innerText(),"Bird count");
+  await p.keyboard.press("/");
+  await el("filter").fill("no matching test crop");
+  assert.equal(await el("whole").textContent(),"");
+  assert.equal(await el("marks").textContent(),"");
+  await el("filter").fill("");
+  if (drawer) await el("dismiss").click();
+  await scope("words");
+  assert.equal(await el("sampleCount").textContent(),"9");
+  assert.equal(await el("whole").textContent(),"");
+  assert.ok(await el("trial").isHidden());
+  await scope("all");
   await choose("notice");
   await el("detailsTab").click();
   await p.locator(".regionAction").click();
@@ -186,13 +303,25 @@ async function check(browser, url, width, height) {
   await el("clear").press("Enter");
   assert.equal(await focused(), drawer ? "browse" : "filter");
   assert.equal(await el("title").innerText(),"Bookshop invoice");
+  if (!drawer) {
+    await el("filter").focus();
+    await p.setViewportSize({width:1000,height});
+    await p.waitForFunction(() => document.activeElement.id === "browse");
+    await p.setViewportSize({width,height});
+    await p.waitForFunction(() => document.activeElement.id === "filter");
+    await p.setViewportSize({width:1000,height});
+    await el("browse").click();
+    await el("dismiss").focus();
+    await p.setViewportSize({width,height});
+    await p.waitForFunction(() => document.activeElement.id === "filter");
+  }
   assert.deepEqual(requests,[url]);
   assert.deepEqual(errors,[]);
   assert.deepEqual(await ctx.cookies(),[]);
   assert.deepEqual(await p.evaluate(async () =>
     [localStorage.length,sessionStorage.length,(await indexedDB.databases()).length]), [0,0,0]);
   await ctx.close();
-  console.log(width+"×"+height+": "+positions+" word boxes, 84 local regions, "+differences+" differences, controls and offline checks passed");
+  console.log(width+"×"+height+": "+positions+" word boxes, 84 local regions, 56 input crops, "+differences+" differences, controls and offline checks passed");
 }
 
 (async () => {

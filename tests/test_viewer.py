@@ -14,7 +14,7 @@ from reader import layout, png, scan
 
 if find_spec("PIL"):
     from PIL import features
-    from ui import build, invoice, notice
+    from ui import benchmarks, build, invoice, notice
 
 
 class BundleParser(HTMLParser):
@@ -107,7 +107,7 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(tokens[18]["text"], "গল্পের")
         count = 0
         for key, page in self.examples.items():
-            if key in ("bookshop", "notice"):
+            if page["run"]["kind"] not in ("printed", "scans"):
                 continue
             directory = build.TRIALS / page["run"]["kind"]
             record = json.loads((directory / (key + ".result.json")).read_bytes())
@@ -121,7 +121,7 @@ class PreviewTests(unittest.TestCase):
             for word, expected in zip(words, raw["words"], strict=True):
                 self.assertEqual([word["text"], *word["box"]["copy"], float(word["score"])], expected)
             count += len(words)
-        self.assertEqual((len(self.examples), count), (9, 116))
+        self.assertEqual((len(self.examples), count), (15, 116))
 
     def test_rotated_image_and_known_archived_errors(self):
         page = self.examples["rotated"]
@@ -173,3 +173,43 @@ class PreviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build.word("a", 0.8, [0, 2, 31, 5], "a", [0, 2, 31, 5], copy,
                        reported_source=[0, 0, 9, 31], reference_source=[2, 0, 3, 31])
+
+    def test_text_only_runs_use_real_crops_and_no_word_claims(self):
+        trials = [p for p in self.examples.values() if p["run"]["kind"] == "text"]
+        self.assertEqual(len(trials), 6)
+        self.assertEqual(sum(len(p["crops"]) for p in trials), 28)
+        differences = []
+        for page in trials:
+            self.assertNotIn("lines", page)
+            self.assertNotIn("regions", page)
+            for name in ("base", "v1"):
+                run = page["trials"][name]
+                self.assertEqual(run["revision"], benchmarks.MODELS[name]["revision"])
+                self.assertIsInstance(run["whole"], str)
+                for result, crop in zip(run["outputs"], page["crops"], strict=True):
+                    self.assertIsInstance(result, str)
+                    self.assertEqual(set(crop), {"key", "copy", "original", "expected"})
+                    self.assertEqual(crop["copy"][::2], [0, page["copy"]["size"][0]])
+                    expected = layout.original_bounds(crop["copy"], *page["copy"]["size"], page["angle"])
+                    self.assertEqual(crop["original"], expected)
+                    if result != crop["expected"]:
+                        differences.append((name, crop["key"]))
+        self.assertEqual(differences, [("v1", f"mixed-birds-{i}") for i in range(1, 5)])
+        birds = self.examples["mixed-birds"]
+        self.assertEqual(birds["crops"][1]["original"], [156, 0, 215, 530])
+        self.assertEqual(birds["crops"][1]["copy"], [0, 63, 530, 122])
+        self.assertEqual(birds["trials"]["base"]["outputs"][1], "চড়ুই Sparrow ২১")
+        self.assertEqual(birds["trials"]["v1"]["outputs"][1], "চড়ুই Sparrow 21")
+        self.assertEqual(self.examples["mixed-club"]["trials"]["v1"]["whole"], "পাইচক্র Book club")
+        self.assertIn("চিত্রাক্ষন", self.examples["bn-faded"]["trials"]["base"]["whole"])
+
+    def test_text_only_archive_rejects_changed_content(self):
+        raw = benchmarks.EXTRACT.read_bytes()
+        with patch.object(Path, "read_bytes", return_value=raw+b" "):
+            with self.assertRaisesRegex(ValueError, "Changed text-only extract"):
+                list(benchmarks.samples())
+        with patch.object(benchmarks, "inputs", return_value=({}, {})):
+            with self.assertRaisesRegex(ValueError, "Benchmark images changed"):
+                list(benchmarks.samples())
+        with self.assertRaisesRegex(ValueError, "Unexpected predictions file"):
+            benchmarks.extract(benchmarks.EXTRACT, benchmarks.EXTRACT)

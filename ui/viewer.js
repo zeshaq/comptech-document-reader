@@ -6,7 +6,8 @@ const examples = JSON.parse($("data").textContent);
 const narrow = matchMedia("(max-width: 1100px)");
 const controls = ["smaller", "larger", "zoomValue", "fit", "overlay", "original", "copy", "clipboard"];
 const layerNames = {selected:"Selected", reported:"Reported", reference:"Reference", both:"Both", local:"Regions", off:"Hidden"};
-const state = {page:null, words:[], word:0, mode:"copy", zoom:null, lastLayer:"selected"};
+const state = {page:null, items:[], index:0, mode:"copy", zoom:null, lastLayer:"selected",
+  trial:null, scope:"all", clipboard:0};
 const bp = n => String(n).padStart(2, "0");
 let noticeTimer;
 
@@ -49,7 +50,16 @@ function drawer(open, search = false) {
 }
 $("browse").onclick = () => drawer(true);
 $("dismiss").onclick = document.querySelector(".shade").onclick = () => drawer(false);
-narrow.addEventListener("change", () => drawer(false));
+// A breakpoint can hide the currently focused control before the
+// matchMedia event. Track keyboard focus across that layout change.
+let lastFocus;
+document.addEventListener("focusin", e => { lastFocus = e.target; });
+narrow.addEventListener("change", () => {
+  const prior = document.activeElement === document.body ? lastFocus : document.activeElement;
+  drawer(false);
+  if (narrow.matches && $("samples").contains(prior)) $("browse").focus();
+  else if (!narrow.matches && (prior === $("browse") || prior === $("dismiss"))) $("filter").focus();
+});
 
 function updateList() {
   const active = state.page?.key;
@@ -60,26 +70,51 @@ function updateList() {
 
 function clearSearch() {
   $("filter").value = "";
-  filterSamples();
+  setScope("all");
   if (narrow.matches) {
     drawer(false);
     $("browse").focus();
   } else $("filter").focus();
 }
 
+function setScope(scope) {
+  state.scope = scope;
+  for (const button of $("scope").children) {
+    button.setAttribute("aria-pressed", String(button.dataset.scope === scope));
+  }
+  filterSamples();
+}
+for (const button of $("scope").children) {
+  button.onclick = () => setScope(button.dataset.scope);
+}
+
+function searchable(page) {
+  const terms = [page.title, page.language, page.run.kind];
+  if (page.trials) {
+    for (const run of Object.values(page.trials)) {
+      terms.push(run.title, run.model, run.whole, ...run.outputs);
+    }
+    terms.push(...page.crops.map(crop => crop.expected));
+  } else {
+    terms.push(page.run.model, ...page.lines.flatMap(line => line.map(word => word.text)));
+  }
+  return terms.join(" ").normalize().toLowerCase();
+}
+
 function filterSamples() {
   const query = $("filter").value.trim().normalize().toLowerCase();
-  const found = examples.filter(p => [p.title, p.language, p.run.kind, p.run.model,
-    ...p.lines.flat().map(word => word.text)].join(" ").normalize().toLowerCase().includes(query));
+  const found = examples.filter(p => (state.scope === "all" ||
+    state.scope === (p.trials ? "text" : "words")) && searchable(p).includes(query));
   $("sampleCount").textContent = found.length;
   $("list").replaceChildren();
-  for (const [kind, heading] of [["script","Scripted demos"],["printed","Printed trials"],["scans","Scan trials"]]) {
+  for (const [kind, heading] of [["script","Scripted demos"],["printed","Printed trials"],["scans","Scan trials"],["text","Text-only trials"]]) {
     const group = found.filter(p => p.run.kind === kind);
     if (!group.length) continue;
     $("list").append(node("h3", "", heading));
     for (const page of group) {
       const entry = node("button", "item");
       entry.dataset.key = page.key;
+      entry.dataset.kind = kind;
       const thumb = node("img");
       thumb.alt = "";
       thumb.src = "data:image/png;base64," + page.original.image;
@@ -102,6 +137,9 @@ function filterSamples() {
   }
   if (!found.includes(state.page)) openPage(found[0] || null);
   else updateList();
+  $("list").scrollTop = 0;
+  const current = $("list").querySelector('[aria-current="true"]');
+  if (current) current.scrollIntoView({block:"nearest"});
 }
 $("filter").oninput = filterSamples;
 $("clear").onclick = clearSearch;
@@ -132,6 +170,19 @@ function renderInfo(page) {
     $("details").append(block);
   };
   const size = part => page[part].size.join(" × ") + " px";
+  if (page.trials) {
+    const model = page.trials[state.trial];
+    section("Text-only trial", [["Sample",page.title],["Language",page.language],["Run",model.title],
+      ["Model",model.model],["Revision",model.revision]],
+      "A frozen OCR evaluation on a synthetic page. The two runs used the same images. This view replays saved text without running a model.");
+    section("Inputs", [["Original",size("original")],["Reading copy",size("copy")],
+      ["Clockwise turn",page.angle+"°"],["Input crops",page.crops.length]],
+      "The whole page result came from a single reading copy. Each crop result came from a separate image of one line. Highlights show the complete input crop, including its margins. Neither model supplied word positions or confidence.");
+    const count = model.outputs.filter((v,i) => v !== page.crops[i].expected).length;
+    section("Literal comparison", [["Different crop results",count + " of " + page.crops.length]],
+      "Results and references preserve spaces and digit scripts. This direct comparison is separate from the benchmark’s normalised scores.");
+    return;
+  }
   section("Source", [
     ["Sample",page.title],["Language",page.language],["Origin",demo ? "Scripted demo" : "Archived trial"],
     ["Input image",scanned || demo ? "Reading copy" : "Original"],
@@ -141,7 +192,7 @@ function renderInfo(page) {
   if (demo) {
     section("Lab exchange", [["Reader",job.reader],["Stand-in",job.model],["Script",job.version],
       ["Line crops", page.lines.length],["Model usage","Not applicable"]],
-      "The script fixes each word score at " + state.words[0].score + ". This does not measure recognition accuracy.");
+      "The script fixes each word score at " + state.items[0].score + ". This does not measure recognition accuracy.");
   } else {
     section("Recorded run", [["Model",job.model],["Elapsed",job.seconds + " s"],
       ["Input tokens",job.usage.input_tokens],["Output tokens",job.usage.output_tokens]],
@@ -167,17 +218,17 @@ function renderInfo(page) {
       ? "The trial used the original image. A greyscale reading copy was prepared later for this viewer."
       : "The reading copy adjusts contrast after the indicated rotation. Original coordinates undo that rotation.");
   }
-  section("Word details", [["Words",state.words.length],["Coordinate origin","Top left"]],
+  section("Word details", [["Words",state.items.length],["Coordinate origin","Top left"]],
     "Bounds are left, top, right, bottom in pixels, excluding the right and bottom edges. Box overlap is intersection over union with the reference on the visible image, separate from confidence.");
   if (!demo) {
-    const differences = state.words.map((w, i) => i)
-      .filter(i => state.words[i].text.normalize() !== state.words[i].expected.normalize());
+    const differences = state.items.map((w, i) => i)
+      .filter(i => state.items[i].text.normalize() !== state.items[i].expected.normalize());
     const list = node("section", "facts differences");
     list.append(node("h3", "", "Reference comparison"), node("p", "",
       differences.length ? "Select a difference to inspect the reading and its location." :
       "Every word matches the fixture text. Its position may still differ."));
     for (const i of differences) {
-      const word = state.words[i];
+      const word = state.items[i];
       const item = node("button");
       item.append(node("span","number",bp(i+1)), token("span","",word.text), node("span","","→"),
         token("span","",word.expected));
@@ -192,10 +243,12 @@ function renderInfo(page) {
 }
 
 function openPage(page) {
-  Object.assign(state, {page, word:0, words:page ? page.lines.flat() : [], zoom:null, mode:"copy"});
+  const text = !!page?.trials;
+  state.clipboard++;
+  Object.assign(state, {page, index:0, items:[], trial:text ? "base" : null, zoom:null, mode:"copy"});
   note("");
   updateList();
-  for (const id of ["details", "rows", "summary", "comparison", "metrics", "marks", "legend"]) {
+  for (const id of ["details", "rows", "summary", "comparison", "metrics", "marks", "legend", "whole"]) {
     $(id).replaceChildren();
   }
   $("rows").scrollTop = $("details").scrollTop = 0;
@@ -212,16 +265,53 @@ function openPage(page) {
   $("page").alt = "";
   $("overlay").value = state.lastLayer = "selected";
   $("localOption").hidden = $("localOption").disabled = !page?.regions;
+  for (const option of $("overlay").options) {
+    if (["reference","both"].includes(option.value)) option.hidden = option.disabled = text;
+    if (option.value === "selected") option.textContent = text ? "Selected input crop" : "Selected word";
+    if (option.value === "reported") option.textContent = text ? "All input crops" : "All reported boxes";
+    if (option.value === "off") option.textContent = text ? "Hide crops" : "Hide boxes";
+  }
+  $("trial").hidden = !text;
+  $("evidence").hidden = text;
+  $("transcript").classList.toggle("textOnly", text);
+  $("overlay").setAttribute("aria-label", text ? "Input crop display" : "Box display");
+  $("rows").setAttribute("aria-label", text ? "Crop results in reading order" : "Words in reading order");
+  $("viewport").setAttribute("aria-label", text ? "Document image. Select input crops from the transcript." :
+    "Document image. Use the transcript to select words.");
+  $("clipboard").title = text ? "Copy crop transcript" : "Copy transcript";
+  $("clipboard").setAttribute("aria-label",$("clipboard").title);
   $("layerName").textContent = layerNames.selected;
   tab(false);
   if (!page) return;
 
+  populate();
+  setVersion(page.initial || "copy");
+  select(page.focus ?? 0, false);
+}
+
+function populate() {
+  const page = state.page;
   const demo = page.run.kind === "script";
-  $("kind").textContent = demo ? "Scripted example" : "Archived trial";
-  $("summary").append(node("span","",state.words.length + " words"),
-    node("small","", demo ? "· " + page.lines.length + " lines" : "· Reconstructed rows"));
+  const trial = page.trials?.[state.trial];
+  for (const id of ["rows","summary","details","whole"]) $(id).replaceChildren();
+  let lines;
+  if (trial) {
+    $("kind").textContent = "Text-only trial";
+    for (const name of ["base","v1"]) {
+      $(name+"Run").setAttribute("aria-pressed", String(state.trial === name));
+    }
+    $("whole").append(token("span","",trial.whole));
+    $("summary").append(node("span","",page.crops.length+" line crops"));
+    lines = page.crops.map((crop, i) => [{text:trial.outputs[i], expected:crop.expected, crop}]);
+  } else {
+    $("kind").textContent = demo ? "Scripted example" : "Archived trial";
+    lines = page.lines;
+    $("summary").append(node("span","",lines.flat().length + " words"),
+      node("small","", demo ? "· " + lines.length + " lines" : "· Reconstructed rows"));
+  }
+  state.items = lines.flat();
   let index = 0;
-  for (const [i, line] of page.lines.entries()) {
+  for (const [i, line] of lines.entries()) {
     const row = node("div","row");
     const number = node("span","number",bp(i+1));
     number.setAttribute("aria-hidden","true");
@@ -234,13 +324,32 @@ function openPage(page) {
       button.onpointerenter = () => highlight(pos, true);
       button.onpointerleave = () => highlight(pos, false);
       phrase.append(button);
+      if (trial) {
+        button.setAttribute("aria-label","Input crop "+(i+1)+", result "+word.text);
+        const comparison = node("span", "cropReference");
+        comparison.append(node("span","","Reference"),token("span","",word.expected));
+        if (word.text !== word.expected) {
+          comparison.classList.add("different");
+          comparison.firstChild.textContent = "Different · Reference";
+        }
+        phrase.append(comparison);
+      }
     }
     row.append(number, phrase);
     $("rows").append(row);
   }
   renderInfo(page);
-  setVersion(page.initial || "copy");
-  select(page.focus ?? 0, false);
+}
+
+for (const name of ["base","v1"]) {
+  $(name+"Run").onclick = () => {
+    if (!state.page?.trials || state.trial === name) return;
+    state.clipboard++;
+    state.trial = name;
+    note("");
+    populate();
+    select(state.index,false);
+  };
 }
 
 function highlight(index, on) {
@@ -252,7 +361,8 @@ function highlight(index, on) {
 function overlays() {
   for (const el of $("rows").querySelectorAll(".highlight")) el.classList.remove("highlight");
   const shown = $("overlay").value;
-  $("layerName").textContent = layerNames[shown];
+  const trial = !!state.trial;
+  $("layerName").textContent = trial && shown === "reported" ? "Crops" : layerNames[shown];
   $("marks").replaceChildren();
   $("legend").replaceChildren();
   $("legend").hidden = !["both","reference","local"].includes(shown);
@@ -272,19 +382,26 @@ function overlays() {
   const layers = shown === "both" ? ["reported","reference"] : [shown === "local" ? "selected" : shown];
   for (const type of layers) {
     const ref = type === "reference";
-    $("legend").append(node("div",ref ? "legendItem ref" : "legendItem",ref ? "Reference" : "Reported"));
-    for (const [index, word] of state.words.entries()) {
+    $("legend").append(node("div",ref ? "legendItem ref" : "legendItem",
+      trial ? "Input crops" : ref ? "Reference" : "Reported"));
+    for (const [index, word] of state.items.entries()) {
       const mark = node("span", "mark" + (type === "selected" ? "" : " " + type));
       mark.dataset.index = index;
-      place(mark,word[ref ? "reference" : "box"][state.mode]);
-      mark.title = (ref ? "Reference · " + word.expected : "Reported · " + word.text);
+      if (trial) {
+        mark.classList.add("cropMark");
+        place(mark,word.crop[state.mode]);
+        mark.title = "Input crop " + (index+1);
+      } else {
+        place(mark,word[ref ? "reference" : "box"][state.mode]);
+        mark.title = ref ? "Reference · " + word.expected : "Reported · " + word.text;
+      }
       mark.onpointerenter = () => highlight(index, true);
       mark.onpointerleave = () => highlight(index, false);
       mark.onclick = () => {
         tab(false);
         select(index,false);
       };
-      mark.classList.toggle("selected",index === state.word);
+      mark.classList.toggle("selected",index === state.index);
       $("marks").append(mark);
     }
   }
@@ -325,7 +442,8 @@ function setLimit(button, disabled, fallback) {
 }
 
 function evidence() {
-  const word = state.words[state.word];
+  if (state.trial) return;
+  const word = state.items[state.index];
   if (!word) return;
   const pair = $("comparison");
   pair.replaceChildren();
@@ -342,17 +460,17 @@ function evidence() {
     fact(state.mode === "copy" ? "Copy box IoU" : "Original box IoU",
       (state.mode === "copy" ? word.iou : word.source_iou).toFixed(3)),
     bounds("Reported", word.box), bounds("Reference", word.reference));
-  $("position").textContent = (state.word+1) + " / " + state.words.length;
+  $("position").textContent = (state.index+1) + " / " + state.items.length;
   const active = $("rows").querySelector('[aria-pressed="true"]');
   if (active) {
-    setLimit($("prev"), state.word === 0, active);
-    setLimit($("next"), state.word === state.words.length-1, active);
+    setLimit($("prev"), state.index === 0, active);
+    setLimit($("next"), state.index === state.items.length-1, active);
   }
 }
 
 function select(index, pan, focus = false) {
-  if (!state.page || index < 0 || index >= state.words.length) return;
-  state.word = index;
+  if (!state.page || index < 0 || index >= state.items.length) return;
+  state.index = index;
   for (const token of $("rows").querySelectorAll(".token")) {
     const selected = Number(token.dataset.index) === index;
     token.setAttribute("aria-pressed", String(selected));
@@ -369,8 +487,8 @@ function select(index, pan, focus = false) {
   revealToken();
   if (pan) revealMark();
 }
-$("prev").onclick = () => select(state.word-1,true);
-$("next").onclick = () => select(state.word+1,true);
+$("prev").onclick = () => select(state.index-1,true);
+$("next").onclick = () => select(state.index+1,true);
 
 function sizePage() {
   if (!state.page) return;
@@ -420,21 +538,27 @@ $("smaller").onclick = () => adjust(0.8);
 $("larger").onclick = () => adjust(1.25);
 new ResizeObserver(sizePage).observe($("viewport"));
 
-$("clipboard").onclick = async () => {
+async function copyResult(whole) {
   const sample = state.page;
   if (!sample) return;
-  const text = sample.lines.map(row => row.map(w => w.text).join(" ")).join("\n");
+  const trial = sample.trials?.[state.trial];
+  const text = trial ? (whole ? trial.whole : trial.outputs.join("\n")) :
+    sample.lines.map(row => row.map(w => w.text).join(" ")).join("\n");
+  const ticket = ++state.clipboard;
   try {
     await navigator.clipboard.writeText(text);
-    if (sample === state.page) note("Transcript copied");
+    if (ticket === state.clipboard) note(whole ? "Whole page result copied" : "Transcript copied");
   } catch {
-    if (sample !== state.page || $("help").open || $("manual").open) return;
+    if (ticket !== state.clipboard || $("help").open || $("manual").open) return;
+    $("manualTitle").textContent = whole ? "Copy whole page result" : trial ? "Copy crop transcript" : "Copy transcript";
     $("plain").value = text;
     $("manual").showModal();
     $("plain").focus();
     $("plain").select();
   }
-};
+}
+$("clipboard").onclick = () => copyResult(false);
+$("copyWhole").onclick = () => copyResult(true);
 
 $("manual").onclose = () => { $("plain").value = ""; };
 $("shortcuts").onclick = () => $("help").showModal();
@@ -442,7 +566,7 @@ document.addEventListener("keydown", e => {
   if ($("help").open || $("manual").open || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
   if (e.key === "Escape") {
     if ($("samples").classList.contains("open")) drawer(false);
-    else if ($("filter").value) clearSearch();
+    else if ($("filter").value || state.scope !== "all") clearSearch();
     else return;
     e.preventDefault();
     return;
@@ -459,7 +583,7 @@ document.addEventListener("keydown", e => {
   if (key === "arrowleft" || key === "arrowright") {
     if (e.target.matches('[role="tab"]')) tab($("details").hidden,true);
     else if (!$("transcript").hidden) {
-      select(state.word + (key === "arrowright" ? 1 : -1), true, e.target.matches(".token"));
+      select(state.index + (key === "arrowright" ? 1 : -1), true, e.target.matches(".token"));
     } else return;
   } else if (key === "+") adjust(1.25);
   else if (key === "-") adjust(0.8);

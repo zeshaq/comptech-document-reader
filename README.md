@@ -8,7 +8,7 @@ returned word evidence. Live OCR remains separate from the reader.
 ## Explore the offline viewer
 
 Open the [Reader interface](docs/ui.md) on a phone or desktop. Choose from
-nine synthetic samples, select a word on either side and compare its
+15 synthetic samples, select a word on either side and compare its
 reported position with the reference. Try **Faded receipt → Run details**
 to see a high-confidence error. **Rotated receipt → Original** maps the
 selection back to the sideways scan.
@@ -18,6 +18,13 @@ and lines straightened. Under **Run details**, choose **Show local regions**.
 The blue rectangles are independent image estimates. The script has 40
 words and the image detector found 42 regions. Select a word and switch
 images to see how its position changes. All interaction stays in the browser.
+
+To compare archived OCR runs, choose **Text only → Bird count**. Switch
+between **Printed base** and **Handwriting v1** and look at the second
+line. The recorded readings end in `২১` and `21`. Copy either the whole
+page result or the line-by-line transcript. The shaded input band is the
+exact image crop used by the model. These runs supplied no word locations
+or confidence scores. See [how the inputs were checked](docs/ui.md#text-only-evaluation-plan).
 
 Build the standalone file once with Python, Pillow with RAQM, and the
 regular and bold Noto Sans and Noto Sans Bengali fonts under
