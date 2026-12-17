@@ -102,3 +102,9 @@ The author checked 284 font and character combinations, 14,016,456 source
 pixels, 2,676 transformed word and mark masks, repeatability, mutation
 detection and overwrite protection. Keep these inputs sealed until the
 detectors, scorer and settings are reviewed and frozen.
+
+Independent review of `3f0ce9d` passed all three geometry tests and the
+roadmap regression test. A separate raster oracle verified 176 transforms,
+160,000 source pixels, 144 half-step columns and 44,000 rectangles.
+It matched 5,021 padding-only rejections. Five boundary rasters up to
+two million padded pixels passed and rejected one additional row.
