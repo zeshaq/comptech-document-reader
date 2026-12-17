@@ -17,8 +17,8 @@ them as independent population samples.
 
 The [shape check](../../docs/digits.md) compares separate printed glyphs
 without using the recognition score. It can suggest same-length digits
-or leave a word unresolved. A useful suggestion has the **exact**
-spelling of a previously wrong, located whole word. An additional
+or leave a word unresolved. A useful suggestion matches the **exact
+reference spelling** when the located OCR word was wrong. An additional
 decimal gain requires that the original digit values were wrong.
 The comparison changed no observation.
 
@@ -84,7 +84,7 @@ There were no false agreements among 8,212 standard and 11,407 field
 whole-word agreements. The high-score subsets had zero false agreements
 among 7,892 and 10,947 respectively. The check offered an exact
 alternative on 877 of 2,714 high errors on standard, and 1,247 of 3,705
-on field. Of those alternatives, 727 and 1,011 would restore a wrong
+on field. Of those alternatives, 727 and 1,011 would restore the correct
 decimal sequence. Across both paths, including the high-score group,
 there were no suggested changes from a correct to an incorrect word,
 from a wrong word to a different wrong word, or from correct to

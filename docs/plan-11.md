@@ -99,3 +99,17 @@ standard output was
 `19af73e5702f14843491e9820b4bc21b665a3f0479dee6100c0b7c4c82e0ef70`.
 All 2,974 repeated split observations with unanimous agreement still
 failed the complete field check.
+
+An independent comparison of the two frozen environments at
+`5152e3b` verified both decision digests. In 30 repeated fragment
+decisions an agreement became inconclusive. In 20 it went the other
+way. This affected five tiles and six distinct ordered inputs. No
+alternative, whole-field decision or control result changed.
+
+The documentation audit at `22d1667` checked both aggregate hashes,
+220 measurements across 30 rows, six environment and digest entries
+and 11 links. All matched. The report now makes explicit that a
+useful suggestion matches the reference and corrects a previously
+wrong reading. The entire suite at `ea39546` passed 259 tests with
+the primary libraries, 258 with one exact-regeneration skip on
+Pillow 13 and 204 with 55 optional skips without site packages.
