@@ -11,8 +11,8 @@ also needs a test in the calling product before that product can release it.
 | Work | Status | Next evidence |
 | --- | --- | --- |
 | 1. Printed reading | [Scan lab](plan-4.md) added after a [blind comparison](../bench/scans/README.md) | Check more input formats, script identification and independent model evidence |
-| [Reader interface](ui.md) | Offline viewer shows word positions, errors and the scan transform | Show text-only results without invented boxes |
-| Gateway | Offline compatibility tests only | Verify one bounded authenticated image request against a stand-in, with a traceable receipt |
+| [Reader interface](ui.md) | 15 synthetic examples, including the scan transform and two saved text-only runs | Check accessibility on physical devices and test the caller handoff |
+| Gateway | [Local trial planned](plan-5.md) against the opt-in synthetic route | Verify one bounded authenticated image request against a stand-in, with a traceable receipt |
 | 2. Caller integration | Responsibilities assigned | Prove each caller's identity, access and record handling before enabling reads |
 | 3–8. Extraction, handwriting, identity, document packs, workflows and evaluation | Planned | Build on measured positions and versioned caller contracts |
 
@@ -36,10 +36,12 @@ still depends on the gateway and verified model evidence.
   call and maps the boxes to the original. In a separate offline trial
   the printed base made zero scored errors on the [six synthetic pages](../bench/line_pages/)
   when given ordered line crops. It returned text only.
-- **Word positions.** The [spacing experiment](word-spacing.md) improved
-  word separation on clean, upright pages. Very faint paper marks inflated
-  candidate boxes. Check that a revised method retains small Bangla marks
-  on uneven backgrounds before considering a change to the reader.
+- **Word positions.** Following the [spacing experiment](word-spacing.md),
+  the [opt-in scan method](../bench/scans/README.md) recovered all 432
+  synthetic lines and uniquely paired 1,897 of 2,028 reference words.
+  It preserved 587 of 648 labelled marks in the corresponding word
+  regions. These are image measurements. Check real model readings and
+  positions independently.
 
 **Hosted application calls are blocked.** Every model used by the reader,
 including custom models, must go through Comptech AI Gateway. Before a live

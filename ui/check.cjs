@@ -103,8 +103,15 @@ async function check(browser, url, width, height) {
   assert.equal(trials.length,6);
   assert.equal(await el("sampleCount").textContent(),"6");
   let bandCount = 0;
+  const cropVisible = () => p.evaluate(() => {
+    const token = document.querySelector('.token[aria-pressed="true"]').getBoundingClientRect();
+    const rows = document.getElementById("rows").getBoundingClientRect();
+    return token.height > 0 && token.top >= Math.max(0,rows.top)-.5 &&
+      token.bottom <= Math.min(window.innerHeight,rows.bottom)+.5;
+  });
   for (const {key,trials:runs,crops} of trials) {
     await choose(key);
+    assert.ok(await cropVisible(),key+" initial crop");
     assert.ok(await el("evidence").isHidden());
     assert.equal(await el("metrics").textContent(),"");
     assert.equal(await el("comparison").textContent(),"");
@@ -133,6 +140,7 @@ async function check(browser, url, width, height) {
     const last = String(crops.length-1);
     await p.locator(".cropMark").last().click();
     assert.equal(await pressed(),last);
+    assert.ok(await cropVisible(),key+" last crop");
     await p.locator(".token").nth(1).click();
     assert.equal(await p.locator(".cropMark.selected").getAttribute("data-index"),"1");
     await el("original").click();
@@ -154,6 +162,10 @@ async function check(browser, url, width, height) {
       await el("detailsTab").click();
       assert.ok((await el("details").textContent()).includes(run.revision));
       await el("transcriptTab").click();
+      for (const i of [...crops.keys(),1]) {
+        await p.locator(".cropMark").nth(i).evaluate(mark => mark.click());
+        assert.ok(await cropVisible(),key+" "+id+" crop "+i);
+      }
     }
   }
   assert.equal(bandCount,56);

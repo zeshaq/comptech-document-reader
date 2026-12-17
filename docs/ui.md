@@ -189,3 +189,23 @@ The extractor refuses to replace an existing file. The ordinary HTML
 build needs only repository data, Pillow with RAQM and the local fonts.
 The two models remain offline benchmark subjects. Do not use their
 results as a substitute for a successful gateway exchange.
+
+### Text-only viewer review
+
+At `cc6456c`, 120 tests passed. Independent Codex review reproduced all
+nine viewer tests, both archives, 68 individual readings, 34 input
+hashes, 937,750 page pixels and 836,170 crop pixels. The four literal
+digit-script differences all occurred on **Bird count** with handwriting
+v1. Chromium passed at 1440 × 900, 390 × 844 and 320 × 568, with 788
+positioned word checks, 84 independent regions, 56 input crop placements
+and 13 archived word differences per size. Focus returned correctly at
+the drawer breakpoint. Delayed clipboard denials from an earlier sample
+or run left the current reading alone.
+
+The reviewer found that at 320 × 568, 21 of the 56 selected crop
+readings could sit below the visible screen. A new regression check
+failed on **Bird count** before the fix. At short heights, the text-only
+view now leaves more room for the transcript. Browser checks at all
+three sizes now require the selected reading to be visible both within
+the transcript and on screen for every input and run. Other browser
+engines, physical phones and screen readers remain to be tested.
