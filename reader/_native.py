@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import selectors
+import signal
 import struct
 import subprocess
 import sys
@@ -15,7 +16,7 @@ MAX_SOURCE_PIXELS = 24_000_000
 # Page count, number, raw size, orientation, lab size, encoded byte count.
 FRAME = struct.Struct(">8I")
 STATUS = {65: "invalid_document", 66: "page_limit", 67: "page_out_of_range",
-          69: "decoder_unavailable"}
+          69: "decoder_unavailable", 70: "decoder_failure"}
 
 
 class DocumentError(ValueError):
@@ -47,6 +48,16 @@ def selection(count, first, last, ceiling):
 def check_source_size(width, height):
     require(0 < width <= MAX_SOURCE_SIDE and 0 < height <= MAX_SOURCE_SIDE
             and width * height <= MAX_SOURCE_PIXELS)
+
+
+def _status(code):
+    if not code:
+        return
+    if code == -signal.SIGXCPU:
+        raise TimeoutError("Document rendering stopped")
+    if code < 0:
+        raise DocumentError("decoder_failure")
+    raise DocumentError(STATUS.get(code, "invalid_document"))
 
 
 def _transfer(child, data, limit, check):
@@ -82,8 +93,7 @@ def _transfer(child, data, limit, check):
         except subprocess.TimeoutExpired:
             continue
     check()
-    if child.returncode:
-        raise DocumentError(STATUS.get(child.returncode, "invalid_document"))
+    _status(child.returncode)
     require(not pending)
     return output
 

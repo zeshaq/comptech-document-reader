@@ -46,17 +46,19 @@ def scan(width, height, pixels):
             + b"BT /F1 13 Tf 3 Tr 6 4 Td (Never transcribe the hidden layer) Tj ET")
 
 
-def tiff(*frames, order="<"):
+def tiff(*frames, order="<", bits=8, polarity=1, compress=False):
     """Classic greyscale strip TIFF. Vary the dimensions and orientation per IFD."""
     def pack(fields, *values):
         return struct.pack(order + fields, *values)
 
     data = bytearray((b"II" if order == "<" else b"MM") + pack("HI", 42, 8))
     for index, (w, h, turn, pixels) in enumerate(frames):
-        assert len(pixels) == w * h
+        assert len(pixels) * 8 == w * h * bits
+        if compress:
+            pixels = zlib.compress(pixels)
         start = len(data) + 2 + 10 * 12 + 4
         data.extend(pack("H", 10))
-        for tag, val in ((256, w), (257, h), (258, 8), (259, 1), (262, 1),
+        for tag, val in ((256, w), (257, h), (258, bits), (259, 8 if compress else 1), (262, polarity),
                          (273, start), (274, turn), (277, 1), (278, h), (279, len(pixels))):
             short = tag in (258, 259, 262, 274, 277)
             data.extend(pack("HHI", tag, 3 if short else 4, 1))

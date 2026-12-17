@@ -72,6 +72,17 @@ class _Directory:
         bits = self.values(258, 4) if 258 in self.tags else (1,)
         require(samples == len(bits) and len(set(bits)) == 1
                 and (bits[0] == 8 or (samples == 1 and bits[0] in (1, 2, 4, 16))))
+        if 339 in self.tags:
+            require(self.values(339, samples) == (1,) * samples)  # unsigned integer
+        photo = self.value(262)
+        # An unspecified fourth RGB sample must never hide ink as alpha.
+        if (photo, samples) in ((1, 2), (2, 4)):
+            require(self.value(338) in (1, 2))
+        else:
+            require(338 not in self.tags and (photo, samples) in
+                    ((0, 1), (1, 1), (2, 3), (3, 1), (5, 4), (6, 3)))
+        if bits[0] == 16:
+            require(photo in (0, 1) and self.tags[262][0] == 3)
         compression = self.value(259, 1)
         require(compression in (1, 2, 3, 4, 5, 7, 8, 32773, 32946))
         tiled = 324 in self.tags or 325 in self.tags
@@ -95,12 +106,12 @@ class _Directory:
             if compression == 1:
                 require(size == stride * (th if tiled else min(th, h - index * th)))
             self.storage.append((start, start + size))
-        return w, h, self.orientation()
+        return w, h, self.orientation(), bits[0] == 16 and photo == 0
 
 
 def _tiff(data, ceiling):
     order, pointer = _header(data)
-    frames, visited, storage, turns = [], set(), [], []
+    frames, visited, storage, normalize = [], set(), [], []
     while pointer:
         require(pointer not in visited)
         if len(frames) >= min(ceiling, MAX_PAGES):
@@ -111,18 +122,20 @@ def _tiff(data, ceiling):
         storage.extend(directory.storage)
         require(len(storage) <= 65_536)
         if 274 in directory.tags:
-            turns.append(directory.tags[274][2])
+            normalize.append(directory.tags[274][2])
+        if frames[-1][3]:
+            normalize.append(directory.tags[262][2])
         pointer = directory.next
     # A patch to one orientation must never modify other tags or image data.
     end = 8
     for start, stop in sorted(storage):
         require(start >= end)
         end = stop
-    if turns:
+    if normalize:
         # Pillow versions disagree on when orientation changes the image size.
-        # Remove the implicit turn on a private copy and apply it explicitly.
+        # Also decode 16-bit WhiteIsZero as BlackIsZero and invert explicitly.
         data = bytearray(data)
-        for pos in turns:
+        for pos in normalize:
             struct.pack_into(order + "H", data, pos, 1)
     return data, frames
 
@@ -135,7 +148,8 @@ def _jpeg(data):
     require(data.startswith(b"\xff\xd8"))
     pos = 2
     size = turn = None
-    scans = 0
+    components = {}
+    dc_seen = set()
     for _ in range(2048):
         require(data[pos] == 255)
         pos += 1
@@ -144,8 +158,8 @@ def _jpeg(data):
         marker = data[pos]
         pos += 1
         if marker == 0xd9:
-            require(pos == len(data) and scans and size)
-            return [(*size, turn or 1)]
+            require(pos == len(data) and size and dc_seen == components.keys())
+            return [(*size, turn or 1, False)]
         require(marker in (0xc0, 0xc1, 0xc2, 0xc4, 0xda, 0xdb, 0xdd, 0xfe)
                 or 0xe0 <= marker <= 0xef)
         length, = struct.unpack_from(">H", data, pos)
@@ -158,6 +172,12 @@ def _jpeg(data):
                     and length == 8 + 3 * channels)
             check_source_size(w, h)
             size = w, h
+            progressive = marker == 0xc2
+            for i in range(start + 6, pos, 3):
+                x, y = divmod(data[i + 1], 16)
+                require(data[i] not in components and 1 <= x <= 4 and 1 <= y <= 4)
+                components[data[i]] = x, y
+            max_x, max_y = map(max, zip(*components.values()))
         elif marker == 0xe1 and data.startswith(b"Exif\0\0", start, pos):
             require(turn is None)
             exif = data[start + 6:pos]
@@ -165,10 +185,18 @@ def _jpeg(data):
         elif marker == 0xe2:
             require(not data.startswith(b"MPF\0", start, pos))
         elif marker == 0xda:
-            require(size and length >= 8)
-            scans += 1
+            require(size and length >= 8 and length == 6 + 2 * data[start])
+            ids = data[start + 1:pos - 3:2]
+            require(len(set(ids)) == len(ids) and set(ids) <= components.keys())
             match = _NEXT_MARKER.search(data, pos)
             require(match and match.start() > pos)
+            if data[pos - 3] == 0:  # A DC scan must carry at least one bit per block.
+                dc_seen.update(ids)
+                blocks = sum(math.ceil(w * components[i][0] / (8 * max_x))
+                             * math.ceil(h * components[i][1] / (8 * max_y)) for i in ids)
+                require(8 * (match.start() - pos) >= blocks * (1 if progressive else 2))
+            else:
+                require(progressive and len(ids) == 1 and ids[0] in dc_seen)
             pos = match.start()
     raise DocumentError()
 
@@ -213,12 +241,14 @@ def render(kind, first, last, ceiling):
         with Image.open(BytesIO(source), formats=[kind]) as image:
             require(image.format == kind)
             for number in pages:
-                raw_w, raw_h, orientation = frames[number - 1]
+                raw_w, raw_h, orientation, invert = frames[number - 1]
                 image.seek(number - 1)
                 require(image.size == (raw_w, raw_h))
                 image.load()
                 require(image.size == (raw_w, raw_h))
                 grey = _grey(image)
+                if invert:
+                    grey = grey.point(list(reversed(range(256))))
                 if orientation != 1:
                     grey = grey.transpose(_TURNS[orientation])
                 width, height, encoded = _fit(grey)

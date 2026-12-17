@@ -6,6 +6,7 @@ from pathlib import Path
 import random
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -110,6 +111,14 @@ class Boundaries(unittest.TestCase):
                     b"P5\n40 60\n255\n" + bytes(2400)]:
             with patch.object(_native, "run", side_effect=[info, raw]), self.assertRaises(DocumentError):
                 one(pdf((PAPER, LABEL)))
+
+    @unittest.skipUnless(LINUX, "Linux worker")
+    def test_resource_termination_is_distinct_from_invalid_input(self):
+        with self.assertRaises(TimeoutError):
+            _native._status(-signal.SIGXCPU)
+        for code in (-signal.SIGKILL, -signal.SIGSEGV, 70):
+            with self.assertRaisesRegex(DocumentError, "^decoder_failure$"):
+                _native._status(code)
 
     @unittest.skipUnless(LINUX, "Linux worker")
     def test_missing_worker_is_a_distinct_failure(self):
@@ -338,6 +347,34 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(pixels(one(save(pal, "TIFF"), "image/tiff")), bytes([76]) * 50)
         image = Image.frombytes("I;16", (4, 1), struct.pack("<4H", 0, 257, 32768, 65535))
         self.assertEqual(pixels(one(save(image, "TIFF"), "image/tiff")), bytes([0, 1, 128, 255]))
+
+    def test_tiff_sixteen_bit_polarity(self):
+        for order in ("<", ">"):
+            frame = (4, 1, 1, struct.pack(order + "4H", 0, 257, 65535, 32768))
+            for compressed in (False, True):
+                for kind, expected in ((0, [255, 254, 0, 127]), (1, [0, 1, 255, 128])):
+                    doc = tiff(frame, order=order, bits=16, polarity=kind, compress=compressed)
+                    self.assertEqual(pixels(one(doc, "image/tiff")), bytes(expected))
+
+    def test_unknown_fourth_channel_cannot_hide_ink(self):
+        source = save(Image.new("RGBA", (18, 5), (0, 0, 0, 0)), "TIFF")
+        tag = struct.pack("<HHI", 338, 3, 1)
+        self.assertEqual(source.count(tag), 1)
+        for tag_id, value in ((338, 0), (65000, 2)):
+            ambiguous = source.replace(tag + struct.pack("<H", 2), struct.pack("<HHIH", tag_id, 3, 1, value))
+            with self.assertRaises(DocumentError):
+                one(ambiguous, "image/tiff")
+
+    def test_jpeg_impossibly_short_dc_scan(self):
+        image = Image.frombytes("L", (120, 140), random.Random(74).randbytes(120 * 140))
+        for progressive in (False, True):
+            data = save(image, "JPEG", quality=95, progressive=progressive)
+            sos = data.index(b"\xff\xda") + 2
+            start = sos + int.from_bytes(data[sos:sos + 2], "big")
+            for count in (1, 16):
+                bad = data[:start + count] + data[-2:]
+                with self.assertRaisesRegex(DocumentError, "^invalid_document$"):
+                    one(bad, "image/jpeg")
 
     def test_jpeg_exif_all_turns_baseline_progressive_and_cmyk(self):
         original = Image.frombytes("RGB", (31, 17), random.Random(931).randbytes(31 * 17 * 3))

@@ -14,11 +14,12 @@ TOOL = {"info": "/usr/bin/pdfinfo", "page": "/usr/bin/pdftoppm"}
 
 def _limits():
     for kind, value in ((resource.RLIMIT_CORE, 0), (resource.RLIMIT_FSIZE, 0),
-                        (resource.RLIMIT_CPU, 3), (resource.RLIMIT_NOFILE, 64),
+                        (resource.RLIMIT_CPU, 4), (resource.RLIMIT_NOFILE, 64),
                         (resource.RLIMIT_AS, 512 * 1024 * 1024)):
-        _, hard = resource.getrlimit(kind)
+        soft, hard = resource.getrlimit(kind)
         limit = value if hard == resource.RLIM_INFINITY else min(value, hard)
-        resource.setrlimit(kind, (limit, limit))
+        quota = min(limit, 3) if kind == resource.RLIMIT_CPU else limit
+        resource.setrlimit(kind, (quota if soft == resource.RLIM_INFINITY else min(soft, quota), limit))
 
 
 def _check(ret):
@@ -121,6 +122,8 @@ def main(mode, *args):
     try:
         warnings.simplefilter("error")
         return render(*args)
+    except MemoryError:
+        return 70
     except Exception:
         return INVALID
 
