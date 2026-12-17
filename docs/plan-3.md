@@ -60,3 +60,45 @@ Test the loopback exchange, concurrent identities, per-crop accounting and
 privacy. Preserve the gateway-only path for application models. Keep live
 work disabled. Record independent Codex reviews, revisions, tests and
 limitations at each step.
+
+## Measurement rules after review
+
+- The source is the input raster, including any existing skew. For an
+  upright width W, column x shifts by the rounded value of x times the
+  signed rise divided by W−1, minus the smaller of 0 and rise. Half steps
+  round away from zero. A single column has zero shift. The output height
+  increases by the absolute rise. Preserve one copy of every source pixel.
+- Inverse mapping intersects each selected column's translated vertical
+  range with the upright source. Ignore empty columns and reject a region
+  entirely in padding. Undo the caller's turn using the **unpadded**
+  upright width and height. Return the enclosing source rectangle.
+- To test membership, move labelled pixels forward individually. Count a
+  pair only when each partner touches just the other. Record incomplete
+  coverage separately. Score overlap of the inverse box with the source
+  word's tight ink envelope. Include unpaired words at zero in the overall
+  mean. Report any page out of order among unique pairs.
+- A complete line requires one crop with all its ink and no foreign
+  line ink, in order. Count only lines that do not take part in a reading
+  order inversion. Count extra and empty crops separately. A blank crop
+  cannot invalidate an otherwise correct line. A mark must lie entirely in
+  its paired word box or correct complete line. Count both tests and their
+  intersection, keeping even wholly missed marks in the denominator.
+- Pool counts by summing numerators and denominators, leaving zero-denominator
+  rates null. Describe each source once and report results by language and
+  condition. Count blank pages with any detections. On a limit failure keep
+  the whole page in the denominator and never use a truncated list.
+
+## Review log
+
+Independent Codex plan review of `311eab5` checked 32,396 rectangles over
+signed column shifts and quarter turns. All 3,468 source pixels round-tripped.
+There were 2,888 padding-only rectangles and 9,608 loose inverse envelopes.
+This led to the exact membership rule above, explicit padding rejection,
+paired reporting and separate mark tests.
+
+The independent fixture author sealed revision `92184c2`. The manifest
+SHA-256 is `000e18f953fc0dab3059fc1921df5118746dd01ef91ee429f95fdf8ef8d9cc32`.
+The author checked 284 font and character combinations, 14,016,456 source
+pixels, 2,676 transformed word and mark masks, repeatability, mutation
+detection and overwrite protection. Keep these inputs sealed until the
+detectors, scorer and settings are reviewed and frozen.
