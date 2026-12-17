@@ -290,3 +290,24 @@ The reviewer found a test gap for escaped Bangla text stored inside a
 record string. Serialising the record twice hid the escape sequences.
 A nested-record test reproduced this. The privacy check now examines the
 individual values before serialisation. Neither run found an actual leak.
+
+Independent review of `6471416` reproduced all 18 missed escaped Bangla
+cases at `e57006e`. The revised checks caught all 28 labels and 1,008
+additional insertions per gateway revision. These covered 896 nested
+record keys and values, including lists and tuples, and 112 log cases.
+All 49 tests passed across the 16 contract checks, nine TLS client checks
+and 12 gateway checks on each revision. For each revision, all 26 sets of
+actual records and logs were clean. All 52 binds and 231 connections
+observed per revision used IPv4 loopback.
+
+### Separate report from the gateway project
+
+The gateway team also reported a seven-minute-window trial of its packaged
+`b4fc4563b1` with Reader `4aa4064`, file-backed records and scripted replies.
+At three calls per minute all 12 pages stopped before dispatch. Five calls
+per minute in that test allowed 56 crops and 220 word boxes, with 122,398
+tokens reserved per caller across the six pages. In the seventh window
+one caller used two slots before beginning a five-line page. Its fourth
+crop received 429. Receipts survived without partial text. The other
+caller completed all five. This separate test changed no deployment,
+grant or normal quota.
