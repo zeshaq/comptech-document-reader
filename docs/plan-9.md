@@ -42,3 +42,20 @@ edit readings, use labels for selection, or run a service or model.
    No calibrated confidence, threshold, caller verdict, automatic
    substitution or release is implied. Record independent Codex review
    of the plan and the finished check with revisions and results.
+
+## Independent review of the plan
+
+At `1c26adc`, the reviewer checked 16 invented tokens, eight geometry
+cases, an empty prediction and a comparison omission. Exactly **one
+emitted word in total** must meet the overlap requirement. A split
+with one matching fragment is still a split. Report both the location
+ceiling and whether a digit-only suggestion could reproduce the full
+word. Include leading zeroes in the digit string and value comparisons.
+Only a located word with a score of at least 0.99 enters the high group.
+
+Use separate file limits for predictions, labels and images. A mock
+manifest exceeded the earlier 1 MiB cap. The source PNGs use filters
+the lab upload parser cannot decode. Verify the digest and dimensions
+and decode only single-frame greyscale PNGs with Pillow. Keep unsupported
+tokens within the inconclusive count. Distinguish comparison omissions
+from absent OCR words. Run no model or provider calls.
