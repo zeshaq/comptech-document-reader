@@ -26,7 +26,7 @@ in source, logs, handoffs or chat. Do not assume a fresh sign-in grants SSH acce
   `~/comptech-bengali-ai-codex`, branch `codex/llm-evaluation`. See its
   `docs/MODEL-OPERATIONS.md` at `c94fd8c`. Candidate `2dc7685` is local and
   unmerged. Keep training data and weights outside Git.
-- **AI Gateway** at `~/comptech-ai-gateway` was inspected read-only at
+- **AI Gateway** at `~/comptech-ai-gateway` served as a read-only baseline at
   `bd35eb84c6`. No gateway change or live reader integration was made.
 
 ## Reader state
@@ -35,7 +35,9 @@ in source, logs, handoffs or chat. Do not assume a fresh sign-in grants SSH acce
 browser or [build the file](../README.md#explore-the-offline-viewer)
 in a new location. The [UI plan](ui.md) now includes 16 invented pages,
 Bangla and English controls, and original and prepared views. Search
-**কাগজের নৌকা** and press **V** to compare colour and greyscale.
+for **কাগজের নৌকা**, select **Paper boat workshop** or **কাগজের নৌকার
+কর্মশালা**, then choose **Reading copy** or press **V** to compare
+colour and greyscale.
 The preview includes scripted examples and saved experiments only.
 It cannot accept uploads. Generated previews are local, outside Git.
 The [screen handoff](ui-handoff.md) lists the checks still needed
@@ -92,9 +94,10 @@ billing behaviour remain unverified.
   The standard library alone passed 138 with 18 optional tests skipped.
   The optional TLS client passed nine tests and each pinned gateway
   revision passed 12 checks. No hosted services were contacted.
-- The [viewer checks](ui.md#colour-notice-review) passed four Chromium
-  and three WebKitGTK sizes. Screen-reader speech and physical devices
-  still need testing. The product teams own integration and permissions.
+- The [viewer checks](ui.md#colour-notice-review) passed at four sizes
+  in Chromium and [Firefox](ui.md#workshop-walkthrough-in-firefox) and
+  three in WebKitGTK. Screen-reader speech and physical devices still
+  need testing. The product teams own integration and permissions.
 - The [six-page trial](../bench/line_pages/) preserved all 28 lines and
   their source coordinates. On the separate GPU benchmark the printed base
   made zero scored errors on line crops. Handwriting v1 changed four
@@ -152,8 +155,13 @@ billing behaviour remain unverified.
    unavailable at last report. No server configuration was changed.
 2. **While waiting**, the reader review and offline checks are complete.
    Follow [gateway development](gateway-development.md) for the
-   next integration step. The gateway rejects inline images, metadata and
-   hosted grants. The example configuration is local-only. Coordinate
+   [signed local trial](plan-5.md) and separate deployment checks. The
+   earlier gateway rejected inline images and metadata. The local trial
+   used a synthetic route and scripted replies. No live access is enabled.
+   Continue [offline reading work](roadmap.md#1-read-printed-pages) on
+   input formats and script identification. Before a deployed trial,
+   agree on an approved model with native word evidence, caller identities,
+   quotas and durable records. Verify cancellation and accounting. Check
    bounded PNG support, authentication, per-feature attribution, gateway
    call IDs, model revisions and a reachable lab instance. Do not bypass
    the gateway in application code.
