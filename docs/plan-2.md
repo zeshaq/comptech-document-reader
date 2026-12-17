@@ -90,3 +90,21 @@ could contain embedded or trailing line breaks. Lab-3 now checks each line
 and word before crediting usage. The reviewer verified all 22 line-break
 probes on the second crop stopped with HTTP 502, no partial text and only
 the first crop's usage. The documented token count limit applies per crop.
+
+## Follow-up measurement of local word regions
+
+Before trusting word positions, check what the existing detector covers.
+An initial count found 100 candidate regions for 110 space-delimited words,
+with different counts on 12 of the 28 lines. Matching counts can hide errors.
+
+1. Reconstruct each word on its own layer from the frozen drawing instructions.
+   Compare the recomposed pixels with every stored page, including the rotated
+   ones. Leave all six inputs and the line manifest unchanged. Measure tight
+   ink bounds independently of the region detector.
+2. For each candidate, identify reference words with ink inside its rectangle.
+   Count regions that span multiple words and words split across regions.
+   Count missing words and candidates with no ink. Report one-to-one pairs
+   and their overlap separately. Check for both types of error on one line.
+3. Test invented edge cases and replay the six frozen pages. Keep this a
+   descriptive offline measurement. No detector changes, model calls, inferred
+   confidence, word assignment to OCR text or decisions about acceptance.
