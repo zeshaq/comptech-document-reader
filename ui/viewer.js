@@ -11,6 +11,21 @@ const state = {page:null, items:[], index:0, mode:"copy", zoom:null, lastLayer:"
 const bp = n => String(n).padStart(2, "0");
 let noticeTimer;
 
+// Capture only interface labels, before any reading or reference enters the DOM.
+const bengali = Object.freeze(/*BENGALI*/{});
+const labels = Array.from(document.querySelectorAll("[data-ui]"), el => [el, null, el.textContent]);
+for (const name of ["aria-label", "title", "placeholder"]) {
+  for (const el of document.querySelectorAll("["+name+"]")) {
+    if (el.id !== "language") labels.push([el, name, el.getAttribute(name)]);
+  }
+}
+
+function t(source, ...values) {
+  const template = document.documentElement.lang === "bn" ? bengali[source] : source;
+  if (typeof template !== "string") throw new Error("Missing interface label");
+  return template.replace(/\{(\d+)\}/g, (_, i) => values[i]);
+}
+
 function node(tag, name = "", text = "") {
   const element = document.createElement(tag);
   if (name) element.className = name;
@@ -89,10 +104,10 @@ for (const button of $("scope").children) {
 }
 
 function searchable(page) {
-  const terms = [page.title, page.language, page.run.kind];
+  const terms = [page.title, bengali[page.title], page.language, bengali[page.language], page.run.kind];
   if (page.trials) {
     for (const run of Object.values(page.trials)) {
-      terms.push(run.title, run.model, run.whole, ...run.outputs);
+      terms.push(run.title, bengali[run.title], run.model, run.whole, ...run.outputs);
     }
     terms.push(...page.crops.map(crop => crop.expected));
   } else {
@@ -110,7 +125,7 @@ function filterSamples() {
   for (const [kind, heading] of [["script","Scripted demos"],["printed","Printed trials"],["scans","Scan trials"],["text","Text-only trials"]]) {
     const group = found.filter(p => p.run.kind === kind);
     if (!group.length) continue;
-    $("list").append(node("h3", "", heading));
+    $("list").append(node("h3", "", t(heading)));
     for (const page of group) {
       const entry = node("button", "item");
       entry.dataset.key = page.key;
@@ -119,7 +134,7 @@ function filterSamples() {
       thumb.alt = "";
       thumb.src = "data:image/png;base64," + page.original.image;
       const caption = node("span");
-      caption.append(node("b", "", page.title), node("small", "", page.language));
+      caption.append(node("b", "", t(page.title)), node("small", "", t(page.language)));
       entry.append(thumb, caption);
       entry.onclick = () => {
         if (page !== state.page) openPage(page);
@@ -129,8 +144,8 @@ function filterSamples() {
     }
   }
   if (!found.length) {
-    const no = node("p","noresults","No matching samples.");
-    const reset = node("button","","Clear search");
+    const no = node("p","noresults",t("No matching samples"));
+    const reset = node("button","",t("Clear search"));
     reset.onclick = clearSearch;
     no.append(reset);
     $("list").append(no);
@@ -164,46 +179,47 @@ function renderInfo(page) {
   const job = page.run;
   const demo = job.kind === "script";
   const scanned = job.kind === "scans";
-  const section = (title, fields, summary) => {
+  const section = (title, fields, summary, ...parameters) => {
     const block = node("section", "facts");
-    block.append(node("h3", "", title), ...fields.map(([name, value]) => fact(name, value)), node("p", "", summary));
+    block.append(node("h3", "", t(title)), ...fields.map(([name, value]) => fact(t(name), value)),
+      node("p", "", t(summary, ...parameters)));
     $("details").append(block);
   };
   const size = part => page[part].size.join(" × ") + " px";
   if (page.trials) {
     const model = page.trials[state.trial];
-    section("Text-only trial", [["Sample",page.title],["Language",page.language],["Run",model.title],
+    section("Text-only trial", [["Sample",t(page.title)],["Language",t(page.language)],["Run",t(model.title)],
       ["Model",model.model],["Revision",model.revision]],
       "A frozen OCR evaluation on a synthetic page. The two runs used the same images. This view replays saved text without running a model.");
     section("Inputs", [["Original",size("original")],["Reading copy",size("copy")],
       ["Clockwise turn",page.angle+"°"],["Input crops",page.crops.length]],
       "The whole page result came from a single reading copy. Each crop result came from a separate image of one line. Highlights show the complete input crop, including its margins. Neither model supplied word positions or confidence.");
     const count = model.outputs.filter((v,i) => v !== page.crops[i].expected).length;
-    section("Literal comparison", [["Different crop results",count + " of " + page.crops.length]],
+    section("Literal comparison", [["Different crop results",t("{0} of {1}",count,page.crops.length)]],
       "Results and references preserve spaces and digit scripts. This direct comparison is separate from the benchmark’s normalised scores.");
     return;
   }
   section("Source", [
-    ["Sample",page.title],["Language",page.language],["Origin",demo ? "Scripted demo" : "Archived trial"],
-    ["Input image",scanned || demo ? "Reading copy" : "Original"],
+    ["Sample",t(page.title)],["Language",t(page.language)],["Origin",t(demo ? "Scripted demo" : "Archived trial")],
+    ["Input image",t(scanned || demo ? "Reading copy" : "Original")],
   ], demo
     ? "The image is synthetic. A local script supplies the text, positions and scores for each line. No model ran."
     : "An earlier direct model trial on a synthetic page. Transcript rows are reconstructed from the fixture. The original word order and spelling are preserved.");
   if (demo) {
     section("Lab exchange", [["Reader",job.reader],["Stand-in",job.model],["Script",job.version],
-      ["Line crops", page.lines.length],["Model usage","Not applicable"]],
-      "The script fixes each word score at " + state.items[0].score + ". This does not measure recognition accuracy.");
+      ["Line crops", page.lines.length],["Model usage",t("Not applicable")]],
+      "The script fixes each word score at {0}. This does not measure recognition accuracy.", state.items[0].score);
   } else {
-    section("Recorded run", [["Model",job.model],["Elapsed",job.seconds + " s"],
+    section("Recorded run", [["Model",job.model],["Elapsed",t("{0} s",job.seconds)],
       ["Input tokens",job.usage.input_tokens],["Output tokens",job.usage.output_tokens]],
       "The archive provides word scores only. The model’s confidence is uncalibrated. No credentials or live calls are used here.");
   }
   if (page.transform) {
     section("Scan preparation", [["Original",size("original")],["Reading copy",size("copy")],
-      ["Preparation",page.version],["Vertical shift",page.transform.rise + " px across the page"],
+      ["Preparation",page.version],["Vertical shift",t("{0} px across the page",page.transform.rise)],
       ["Local regions",page.regions.length]],
       "The reader adjusts contrast and moves each column to straighten the lines. The original box encloses the shifted area and can include extra paper. Blue regions come from the image detector. They have no assigned text.");
-    const inspect = node("button","button regionAction","Show local regions");
+    const inspect = node("button","button regionAction",t("Show local regions"));
     inspect.onclick = () => {
       $("overlay").value = "local";
       overlays();
@@ -218,15 +234,15 @@ function renderInfo(page) {
       ? "The trial used the original image. A greyscale reading copy was prepared later for this viewer."
       : "The reading copy adjusts contrast after the indicated rotation. Original coordinates undo that rotation.");
   }
-  section("Word details", [["Words",state.items.length],["Coordinate origin","Top left"]],
+  section("Word details", [["Words",state.items.length],["Coordinate origin",t("Top left")]],
     "Bounds are left, top, right, bottom in pixels, excluding the right and bottom edges. Box overlap is intersection over union with the reference on the visible image, separate from confidence.");
   if (!demo) {
     const differences = state.items.map((w, i) => i)
       .filter(i => state.items[i].text.normalize() !== state.items[i].expected.normalize());
     const list = node("section", "facts differences");
-    list.append(node("h3", "", "Reference comparison"), node("p", "",
-      differences.length ? "Select a difference to inspect the reading and its location." :
-      "Every word matches the fixture text. Its position may still differ."));
+    list.append(node("h3", "", t("Reference comparison")), node("p", "",
+      t(differences.length ? "Select a difference to inspect the reading and its location." :
+      "Every word matches the fixture text. Its position may still differ.")));
     for (const i of differences) {
       const word = state.items[i];
       const item = node("button");
@@ -258,35 +274,41 @@ function openPage(page) {
   document.querySelector(".zoom").hidden = !page;
   $("viewport").hidden = $("dimensions").hidden = !page;
   for (const id of controls) $(id).disabled = !page;
-  $("title").textContent = page?.title || "Samples";
   $("kind").textContent = "";
   $("dimensions").textContent = $("position").textContent = "";
   $("page").removeAttribute("src");
   $("page").alt = "";
   $("overlay").value = state.lastLayer = "selected";
   $("localOption").hidden = $("localOption").disabled = !page?.regions;
-  for (const option of $("overlay").options) {
-    if (["reference","both"].includes(option.value)) option.hidden = option.disabled = text;
-    if (option.value === "selected") option.textContent = text ? "Selected input crop" : "Selected word";
-    if (option.value === "reported") option.textContent = text ? "All input crops" : "All reported boxes";
-    if (option.value === "off") option.textContent = text ? "Hide crops" : "Hide boxes";
-  }
   $("trial").hidden = !text;
   $("evidence").hidden = text;
   $("transcript").classList.toggle("textOnly", text);
-  $("overlay").setAttribute("aria-label", text ? "Input crop display" : "Box display");
-  $("rows").setAttribute("aria-label", text ? "Crop results in reading order" : "Words in reading order");
-  $("viewport").setAttribute("aria-label", text ? "Document image. Select input crops from the transcript." :
-    "Document image. Use the transcript to select words.");
-  $("clipboard").title = text ? "Copy crop transcript" : "Copy transcript";
-  $("clipboard").setAttribute("aria-label",$("clipboard").title);
-  $("layerName").textContent = layerNames.selected;
+  pageLabels();
   tab(false);
   if (!page) return;
 
   populate();
   setVersion(page.initial || "copy");
   select(page.focus ?? 0, false);
+}
+
+function pageLabels() {
+  const text = !!state.trial;
+  $("title").textContent = t(state.page?.title || "Samples");
+  $("title").title = $("title").textContent;
+  for (const option of $("overlay").options) {
+    if (["reference","both"].includes(option.value)) option.hidden = option.disabled = text;
+    if (option.value === "selected") option.textContent = t(text ? "Selected input crop" : "Selected word");
+    if (option.value === "reported") option.textContent = t(text ? "All input crops" : "All reported boxes");
+    if (option.value === "off") option.textContent = t(text ? "Hide crops" : "Hide boxes");
+  }
+  $("overlay").setAttribute("aria-label", t(text ? "Input crop display" : "Box display"));
+  $("rows").setAttribute("aria-label", t(text ? "Crop results in reading order" : "Words in reading order"));
+  $("viewport").setAttribute("aria-label", t(text ? "Document image. Select input crops from the transcript." :
+    "Document image. Use the transcript to select words."));
+  $("clipboard").title = t(text ? "Copy crop transcript" : "Copy transcript");
+  $("clipboard").setAttribute("aria-label",$("clipboard").title);
+  $("layerName").textContent = t(layerNames.selected);
 }
 
 function populate() {
@@ -296,18 +318,18 @@ function populate() {
   for (const id of ["rows","summary","details","whole"]) $(id).replaceChildren();
   let lines;
   if (trial) {
-    $("kind").textContent = "Text-only trial";
+    $("kind").textContent = t("Text-only trial");
     for (const name of ["base","v1"]) {
       $(name+"Run").setAttribute("aria-pressed", String(state.trial === name));
     }
     $("whole").append(token("span","",trial.whole));
-    $("summary").append(node("span","",page.crops.length+" line crops"));
+    $("summary").append(node("span","",t("{0} line crops",page.crops.length)));
     lines = page.crops.map((crop, i) => [{text:trial.outputs[i], expected:crop.expected, crop}]);
   } else {
-    $("kind").textContent = demo ? "Scripted example" : "Archived trial";
+    $("kind").textContent = t(demo ? "Scripted example" : "Archived trial");
     lines = page.lines;
-    $("summary").append(node("span","",lines.flat().length + " words"),
-      node("small","", demo ? "· " + lines.length + " lines" : "· Reconstructed rows"));
+    $("summary").append(node("span","",t("{0} words",lines.flat().length)),
+      node("small","", demo ? t("· {0} lines",lines.length) : t("· Reconstructed rows")));
   }
   state.items = lines.flat();
   let index = 0;
@@ -325,14 +347,17 @@ function populate() {
       button.onpointerleave = () => highlight(pos, false);
       phrase.append(button);
       if (trial) {
-        button.setAttribute("aria-label","Input crop "+(i+1)+", result "+word.text);
+        const description = node("span","",t("Input crop {0}", i+1));
+        description.id = "crop-" + i;
+        description.hidden = true;
+        button.setAttribute("aria-describedby",description.id);
         const comparison = node("span", "cropReference");
-        comparison.append(node("span","","Reference"),token("span","",word.expected));
+        comparison.append(node("span","",t("Reference")),token("span","",word.expected));
         if (word.text !== word.expected) {
           comparison.classList.add("different");
-          comparison.firstChild.textContent = "Different · Reference";
+          comparison.firstChild.textContent = t("Different · Reference");
         }
-        phrase.append(comparison);
+        phrase.append(description,comparison);
       }
     }
     row.append(number, phrase);
@@ -362,7 +387,7 @@ function overlays() {
   for (const el of $("rows").querySelectorAll(".highlight")) el.classList.remove("highlight");
   const shown = $("overlay").value;
   const trial = !!state.trial;
-  $("layerName").textContent = trial && shown === "reported" ? "Crops" : layerNames[shown];
+  $("layerName").textContent = t(trial && shown === "reported" ? "Crops" : layerNames[shown]);
   $("marks").replaceChildren();
   $("legend").replaceChildren();
   $("legend").hidden = !["both","reference","local"].includes(shown);
@@ -372,7 +397,7 @@ function overlays() {
   const place = (mark, [x,y,r,b]) => Object.assign(mark.style,
     {left:100*x/width+"%",top:100*y/height+"%",width:100*(r-x)/width+"%",height:100*(b-y)/height+"%"});
   if (shown === "local") {
-    $("legend").append(node("div","legendItem local","Local regions"));
+    $("legend").append(node("div","legendItem local",t("Local regions")));
     for (const bounds of state.page.regions) {
       const region = node("span","localBox");
       place(region,bounds[state.mode]);
@@ -383,17 +408,17 @@ function overlays() {
   for (const type of layers) {
     const ref = type === "reference";
     $("legend").append(node("div",ref ? "legendItem ref" : "legendItem",
-      trial ? "Input crops" : ref ? "Reference" : "Reported"));
+      t(trial ? "Input crops" : ref ? "Reference" : "Reported")));
     for (const [index, word] of state.items.entries()) {
       const mark = node("span", "mark" + (type === "selected" ? "" : " " + type));
       mark.dataset.index = index;
       if (trial) {
         mark.classList.add("cropMark");
         place(mark,word.crop[state.mode]);
-        mark.title = "Input crop " + (index+1);
+        mark.title = t("Input crop {0}",index+1);
       } else {
         place(mark,word[ref ? "reference" : "box"][state.mode]);
-        mark.title = ref ? "Reference · " + word.expected : "Reported · " + word.text;
+        mark.title = t(ref ? "Reference" : "Reported") + " · " + (ref ? word.expected : word.text);
       }
       mark.onpointerenter = () => highlight(index, true);
       mark.onpointerleave = () => highlight(index, false);
@@ -449,15 +474,15 @@ function evidence() {
   pair.replaceChildren();
   for (const [label, value, marker] of [["Reported",word.text,""],["Reference",word.expected," ref"]]) {
     const item = node("div");
-    item.append(node("div","legendItem"+marker,label), token("p","",value));
+    item.append(node("div","legendItem"+marker,t(label)), token("p","",value));
     pair.append(item);
   }
   const demo = state.page.run.kind === "script";
-  const bounds = (name, boxes) => fact(name + " · " + state.mode,
+  const bounds = (name, boxes) => fact(t(name) + " · " + t(state.mode),
     "[" + boxes[state.mode].join(", ") + "]", true);
   $("metrics").replaceChildren(
-    fact(demo ? "Scripted score" : "Model confidence", word.score),
-    fact(state.mode === "copy" ? "Copy box IoU" : "Original box IoU",
+    fact(t(demo ? "Scripted score" : "Model confidence"), word.score),
+    fact(t(state.mode === "copy" ? "Copy box IoU" : "Original box IoU"),
       (state.mode === "copy" ? word.iou : word.source_iou).toFixed(3)),
     bounds("Reported", word.box), bounds("Reference", word.reference));
   $("position").textContent = (state.index+1) + " / " + state.items.length;
@@ -517,11 +542,15 @@ function setVersion(mode) {
   $("original").setAttribute("aria-pressed", String(mode === "original"));
   $("copy").setAttribute("aria-pressed", String(mode === "copy"));
   $("page").src = "data:image/png;base64,"+view.image;
-  $("page").alt = state.page.title + (mode === "copy" ? " reading copy" : " original");
+  imageLabel();
   $("dimensions").textContent = view.size.join(" × ") + " px";
   overlays();
   evidence();
   sizePage();
+}
+
+function imageLabel() {
+  $("page").alt = t(state.mode === "copy" ? "{0} reading copy" : "{0} original", t(state.page.title));
 }
 
 function adjust(factor) {
@@ -547,10 +576,10 @@ async function copyResult(whole) {
   const ticket = ++state.clipboard;
   try {
     await navigator.clipboard.writeText(text);
-    if (ticket === state.clipboard) note(whole ? "Whole page result copied" : "Transcript copied");
+    if (ticket === state.clipboard) note(t(whole ? "Whole page result copied" : "Transcript copied"));
   } catch {
     if (ticket !== state.clipboard || $("help").open || $("manual").open) return;
-    $("manualTitle").textContent = whole ? "Copy whole page result" : trial ? "Copy crop transcript" : "Copy transcript";
+    $("manualTitle").textContent = t(whole ? "Copy whole page result" : trial ? "Copy crop transcript" : "Copy transcript");
     $("plain").value = text;
     $("manual").showModal();
     $("plain").focus();
@@ -562,6 +591,33 @@ $("copyWhole").onclick = () => copyResult(true);
 
 $("manual").onclose = () => { $("plain").value = ""; };
 $("shortcuts").onclick = () => $("help").showModal();
+$("language").onclick = () => {
+  const button = $("language");
+  const next = button.lang;
+  const scroll = $("details").scrollTop;
+  state.clipboard++;
+  note("");
+  document.documentElement.lang = next;
+  button.lang = next === "bn" ? "en" : "bn";
+  button.textContent = next === "bn" ? "English" : "বাংলা";
+  button.title = next === "bn" ? "Switch to English" : "বাংলায় দেখুন";
+  for (const [el, name, english] of labels) {
+    if (name) el.setAttribute(name, t(english));
+    else el.textContent = t(english);
+  }
+  // Search uses both languages, so the current sample and result set stay valid.
+  filterSamples();
+  pageLabels();
+  if (state.page) {
+    populate();
+    imageLabel();
+    overlays();
+    select(state.index,false);
+    $("details").scrollTop = scroll;
+  }
+  button.focus({preventScroll:true});
+};
+
 document.addEventListener("keydown", e => {
   if ($("help").open || $("manual").open || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
   if (e.key === "Escape") {

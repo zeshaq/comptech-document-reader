@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{HASH}}'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Document Reader · Comptech</title>
+  <title data-ui>Document Reader · Comptech</title>
   <style>{{CSS}}</style>
 </head>
 <body>
@@ -31,12 +31,13 @@
       <path d="M8 13V9q0-1 1-1h4m10 0h4q1 0 1 1v4M8 23v4q0 1 1 1h4m10 0h4q1 0 1-1v-4" fill="none" stroke="#aaf1c7" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M13 13h10m-10 5h10m-10 5h6" stroke="white" stroke-width="2.3" stroke-linecap="round"/>
     </svg>
-    <span>Comptech</span><span class="product">Document Reader</span>
+    <span lang="en">Comptech</span><span class="product" data-ui>Document Reader</span>
   </div>
   <div class="tools">
-    <span class="status"><i></i>Offline lab</span>
+    <span class="status"><i></i><span data-ui>Offline lab</span></span>
+    <button class="button" id="language" lang="bn" title="বাংলায় দেখুন">বাংলা</button>
     <button class="button" id="shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">
-      <svg><use href="#keyboardIcon"/></svg><span>Shortcuts</span>
+      <svg><use href="#keyboardIcon"/></svg><span data-ui>Shortcuts</span>
     </button>
   </div>
 </header>
@@ -44,7 +45,7 @@
   <div class="shade" hidden></div>
   <aside id="samples" aria-label="Sample documents">
     <div class="sidehead">
-      <div class="bar"><h1>Samples <span id="sampleCount"></span></h1>
+      <div class="bar"><h1><span data-ui>Samples</span> <span id="sampleCount"></span></h1>
         <button class="icon drawerControl" id="dismiss" aria-label="Close samples"><svg><use href="#closeIcon"/></svg></button>
       </div>
       <label class="search"><svg><use href="#searchIcon"/></svg>
@@ -52,13 +53,13 @@
         <kbd>/</kbd>
       </label>
       <div id="scope" class="switch" role="group" aria-label="Filter samples by output">
-        <button data-scope="all" aria-pressed="true">All</button>
-        <button data-scope="words" aria-pressed="false">Word boxes</button>
-        <button data-scope="text" aria-pressed="false">Text only</button>
+        <button data-scope="all" aria-pressed="true" data-ui>All</button>
+        <button data-scope="words" aria-pressed="false" data-ui>Word boxes</button>
+        <button data-scope="text" aria-pressed="false" data-ui>Text only</button>
       </div>
     </div>
     <nav id="list" aria-label="Choose a sample"></nav>
-    <div class="offline"><svg><use href="#lockIcon"/></svg><span>Synthetic documents only</span></div>
+    <div class="offline"><svg><use href="#lockIcon"/></svg><span data-ui>Synthetic documents only</span></div>
   </aside>
   <section id="workspace" aria-label="Page inspector">
     <div class="stage-head">
@@ -68,19 +69,19 @@
       <div class="pageTitle"><h2 id="title"></h2><span id="kind"></span></div>
       <div class="imageTools">
         <div class="switch" role="group" aria-label="Page version">
-          <button id="original" aria-pressed="false">Original</button>
-          <button id="copy" aria-pressed="true">Reading copy</button>
+          <button id="original" aria-pressed="false" data-ui>Original</button>
+          <button id="copy" aria-pressed="true" data-ui>Reading copy</button>
         </div>
         <label class="layers">
-          <svg><use href="#focusIcon"/></svg><span id="layerName">Selected</span>
+          <svg><use href="#focusIcon"/></svg><span id="layerName" data-ui>Selected</span>
           <svg class="small"><use href="#downIcon"/></svg>
           <select id="overlay" aria-label="Box display">
-            <option value="selected">Selected word</option>
-            <option value="reported">All reported boxes</option>
-            <option value="reference">All reference boxes</option>
-            <option value="both">Compare both</option>
-            <option value="local" id="localOption" disabled hidden>Local regions and selected word</option>
-            <option value="off">Hide boxes</option>
+            <option value="selected" data-ui>Selected word</option>
+            <option value="reported" data-ui>All reported boxes</option>
+            <option value="reference" data-ui>All reference boxes</option>
+            <option value="both" data-ui>Compare both</option>
+            <option value="local" id="localOption" disabled hidden data-ui>Local regions and selected word</option>
+            <option value="off" data-ui>Hide boxes</option>
           </select>
         </label>
       </div>
@@ -99,25 +100,25 @@
       </div>
       <div id="dimensions"></div>
       <div id="legend" hidden></div>
-      <div id="empty" hidden><svg><use href="#searchIcon"/></svg><h2>No matching samples</h2>
-        <button class="button" id="clear">Clear search</button>
+      <div id="empty" hidden><svg><use href="#searchIcon"/></svg><h2 data-ui>No matching samples</h2>
+        <button class="button" id="clear" data-ui>Clear search</button>
       </div>
     </div>
   </section>
   <section id="inspection" aria-label="Reading evidence">
     <div class="tabs" role="tablist" aria-label="Document information">
-      <button role="tab" id="transcriptTab" aria-controls="transcript" aria-selected="true">Transcript</button>
-      <button role="tab" id="detailsTab" aria-controls="details" aria-selected="false" tabindex="-1">Run details</button>
+      <button role="tab" id="transcriptTab" aria-controls="transcript" aria-selected="true" data-ui>Transcript</button>
+      <button role="tab" id="detailsTab" aria-controls="details" aria-selected="false" tabindex="-1" data-ui>Run details</button>
     </div>
     <section id="transcript" role="tabpanel" aria-labelledby="transcriptTab">
       <section id="trial" aria-label="Text-only comparison" hidden>
         <div class="switch" role="group" aria-label="OCR run">
-          <button id="baseRun" aria-pressed="true">Printed base</button>
-          <button id="v1Run" aria-pressed="false">Handwriting v1</button>
+          <button id="baseRun" aria-pressed="true" data-ui>Printed base</button>
+          <button id="v1Run" aria-pressed="false" data-ui>Handwriting v1</button>
         </div>
-        <p class="trialInfo">Highlights show input crops. No word boxes or confidence were returned.</p>
+        <p class="trialInfo" data-ui>Highlights show input crops. No word boxes or confidence were returned.</p>
         <div class="bar">
-          <h3>Whole page result</h3>
+          <h3 data-ui>Whole page result</h3>
           <button class="icon" id="copyWhole" aria-label="Copy whole page result" title="Copy whole page result">
             <svg><use href="#copyIcon"/></svg>
           </button>
@@ -131,7 +132,7 @@
       <div id="rows" role="group" aria-label="Words in reading order"></div>
       <div class="evidence" id="evidence">
         <div class="bar">
-          <h3>Word details</h3>
+          <h3 data-ui>Word details</h3>
           <div class="step">
             <span id="position"></span>
             <button class="icon" id="prev" aria-label="Previous word" title="Previous word"><svg><use href="#backIcon"/></svg></button>
@@ -143,31 +144,31 @@
       </div>
     </section>
     <section id="details" role="tabpanel" aria-labelledby="detailsTab" tabindex="0" hidden></section>
-    <div class="noWord" hidden>Choose a sample to inspect its reading.</div>
+    <div class="noWord" hidden data-ui>Choose a sample to inspect its reading.</div>
   </section>
 </main>
 <dialog id="help" aria-labelledby="helpTitle">
   <form method="dialog">
-    <div class="bar"><h2 id="helpTitle">Keyboard shortcuts</h2>
+    <div class="bar"><h2 id="helpTitle" data-ui>Keyboard shortcuts</h2>
       <button class="icon" aria-label="Close shortcuts"><svg><use href="#closeIcon"/></svg></button>
     </div>
     <dl>
-      <dt>Find a sample</dt><dd><kbd>/</kbd></dd>
-      <dt>Previous or next word or crop</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
-      <dt>Change page version</dt><dd><kbd>V</kbd></dd>
-      <dt>Show or hide boxes</dt><dd><kbd>B</kbd></dd>
-      <dt>Zoom out or in</dt><dd><kbd>−</kbd> <kbd>+</kbd></dd>
-      <dt>Fit page</dt><dd><kbd>0</kbd></dd>
-      <dt>Close or clear search</dt><dd><kbd>Esc</kbd></dd>
+      <dt data-ui>Find a sample</dt><dd><kbd>/</kbd></dd>
+      <dt data-ui>Previous or next word or crop</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
+      <dt data-ui>Change page version</dt><dd><kbd>V</kbd></dd>
+      <dt data-ui>Show or hide boxes</dt><dd><kbd>B</kbd></dd>
+      <dt data-ui>Zoom out or in</dt><dd><kbd>−</kbd> <kbd>+</kbd></dd>
+      <dt data-ui>Fit page</dt><dd><kbd>0</kbd></dd>
+      <dt data-ui>Close or clear search</dt><dd><kbd>Esc</kbd></dd>
     </dl>
   </form>
 </dialog>
 <dialog id="manual" aria-labelledby="manualTitle">
   <form method="dialog">
-    <div class="bar"><h2 id="manualTitle">Copy transcript</h2>
+    <div class="bar"><h2 id="manualTitle" data-ui>Copy transcript</h2>
       <button class="icon" aria-label="Close copy window"><svg><use href="#closeIcon"/></svg></button>
     </div>
-    <p>Automatic copy is unavailable. Use your device’s Copy command on the selected text.</p>
+    <p data-ui>Automatic copy is unavailable. Use your device’s Copy command on the selected text.</p>
     <textarea id="plain" readonly aria-label="Transcript text" spellcheck="false"></textarea>
   </form>
 </dialog>

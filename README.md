@@ -7,8 +7,12 @@ returned word evidence. Live OCR remains separate from the reader.
 
 ## Explore the offline viewer
 
-Open the [Reader interface](docs/ui.md) on a phone or desktop. Choose from
-15 synthetic samples, select a word on either side and compare its
+Open the [Reader interface](docs/ui.md) on a phone or desktop. Choose
+**বাংলা** or **English** in the header. Try **বইমেলা** or **Bird count**
+in either language. Switching languages leaves the document, readings,
+references and selected word unchanged.
+
+Choose from 15 synthetic samples, select a word on either side and compare its
 reported position with the reference. Try **Faded receipt → Run details**
 to see a high-confidence error. **Rotated receipt → Original** maps the
 selection back to the sideways scan.
@@ -38,6 +42,9 @@ python3 -m ui.build preview/reader.html
 Open `preview/reader.html` directly in a browser. Use a new output path
 for each build. With Node, Playwright and Chromium already installed,
 `node ui/check.cjs preview/reader.html` checks the viewer offline.
+On a desktop with PyGObject, GTK 3 and WebKit2 4.1,
+`GDK_BACKEND=x11 python3 -B -m ui.check_webkit preview/reader.html`
+runs the language checks in a separate browser engine.
 
 ## Try the engine locally
 

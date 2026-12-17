@@ -24,9 +24,14 @@ class BundleParser(HTMLParser):
         self.in_script = False
         self.external = []
         self.policy = None
+        self.interface = []
+        self.label = False
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        self.label = "data-ui" in attrs
+        if attrs.get("id") != "language":
+            self.interface.extend(attrs[k] for k in ("aria-label", "placeholder", "title") if k in attrs)
         if tag == "script":
             self.scripts.append("")
             self.in_script = True
@@ -41,6 +46,9 @@ class BundleParser(HTMLParser):
             self.in_script = False
 
     def handle_data(self, data):
+        if self.label:
+            self.interface.append(data)
+            self.label = False
         if self.in_script:
             self.scripts[-1] += data
 
@@ -71,6 +79,25 @@ class PreviewTests(unittest.TestCase):
             self.assertIn(rule, self.parser.policy)
         self.assertFalse("{{" in self.html)
         self.assertFalse("idempotency_key" in self.html)
+
+    def test_static_labels_and_all_sample_titles_are_bilingual(self):
+        catalog = build.translations()
+        required = self.parser.interface.copy()
+        for sample in self.examples.values():
+            required.extend([sample["title"], sample["language"]])
+            required.extend(trial["title"] for trial in sample.get("trials", {}).values())
+        self.assertGreater(len(required), 90)
+        for field in set(required):
+            self.assertIn(field, catalog)
+            self.assertRegex(catalog[field], r"[\u0980-\u09ff]")
+        self.assertIn(build.embedded(catalog), self.parser.scripts[1])
+        self.assertNotIn("/*BENGALI*/", self.parser.scripts[1])
+
+    def test_reject_duplicate_translation_missing_value_and_changed_markers(self):
+        for bad in ('{"a":"b","a":"c"}', '{"Token {0}":"শব্দ {1}"}',
+                    '{"a":" "}', '{"{0} of {1}":"{1}"}', '{"a":true}'):
+            with patch.object(Path, "read_text", return_value=bad), self.assertRaises(ValueError):
+                build.translations()
 
     def test_inert_data_and_no_overwrite(self):
         value = ["</script><script>bad()</script>", "<!--", "বাংলা ১২৩"]

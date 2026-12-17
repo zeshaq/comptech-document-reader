@@ -11,6 +11,9 @@ and open `preview/reader.html` in a browser. The invoice and book fair
 notice use scripted local exchanges. Seven pages preserve
 archived readings from direct trials. Six more pages compare two
 text-only benchmark runs. Filter by **Word boxes** or **Text only**.
+Use **বাংলা** to browse sample names, help, evidence and run details
+in Bangla. Switch back with **English**. The document text stays exactly
+as supplied. Search sample titles in either language.
 
 ## Where the screens belong
 
@@ -248,3 +251,15 @@ with a visible **বাংলা** button. In Bangla, label the same control
    Include keyboard behaviour, coordinate mapping, permitted clipboard
    actions and a minimum test matrix. Keep review, authorisation and
    storage in the respective products. No product changes in this step.
+
+### Independent plan review
+
+At `865fbc7`, all nine viewer tests passed. Three Chromium sizes and five
+additional width probes showed that a toolbar span could disappear at
+mobile widths and a new button could wrap the product name. Existing
+word and crop controls were replaced when changing pages. Keep a stable
+language button and avoid re-opening the page when translating. Use
+separate accessible descriptions for the input label and the reading.
+Darken row numbers and search hints. Test raw text equal to labels,
+combining marks, repeated spaces and a delayed clipboard reply.
+WebKitGTK 4.1 also ran the baseline viewer offscreen.

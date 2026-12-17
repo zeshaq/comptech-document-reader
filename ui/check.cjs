@@ -1,6 +1,8 @@
 // Optional regression checks. Run against a built local file, with Playwright installed.
 "use strict";
 const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const {join} = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright");
 
@@ -18,7 +20,10 @@ async function check(browser, url, width, height) {
   await p.addInitScript(() => {
     window.writes = [];
     Object.defineProperty(navigator, "clipboard", {value: {async writeText(text) {
-      if (window.delay) return new Promise((resolve, reject) => { window.rejectCopy = reject; });
+      if (window.delay) return new Promise((resolve, reject) => {
+        window.rejectCopy = reject;
+        window.finishCopy = resolve;
+      });
       if (window.deny) throw new Error("Denied");
       window.writes.push(text);
     }}});
@@ -327,13 +332,67 @@ async function check(browser, url, width, height) {
     await p.setViewportSize({width,height});
     await p.waitForFunction(() => document.activeElement.id === "filter");
   }
+  await p.evaluate(() => {window.deny = false;});
+  const proof = await p.evaluate(readFileSync(join(__dirname,"check-languages.js"),"utf8"));
+  assert.deepEqual(proof, {pages:15, selections:253});
+  await choose("notice");
+  await el("overlay").selectOption("local");
+  await p.keyboard.press("b");
+  await el("language").press("Enter");
+  assert.equal(await focused(), "language");
+  await p.keyboard.press("b");
+  assert.equal(await el("overlay").inputValue(), "local");
+  assert.equal(await p.locator(".localBox").count(), 42);
+  await el("shortcuts").click();
+  assert.equal(await el("helpTitle").innerText(), "কিবোর্ড শর্টকাট");
+  await p.keyboard.press("Escape");
+  await choose("mixed-birds");
+  await el("v1Run").click();
+  await el("copyWhole").click();
+  assert.equal(await el("notice").textContent(), "পুরো পাতার ফল কপি হয়েছে");
+  await p.evaluate(() => {window.deny = true;});
+  await el("clipboard").click();
+  await el("manual").waitFor();
+  assert.equal(await el("manualTitle").innerText(), "অংশগুলোর প্রতিলিপি কপি করুন");
+  assert.equal(await el("plain").inputValue(), trials.find(x=>x.key==="mixed-birds").trials.v1.outputs.join("\n"));
+  await p.keyboard.press("Escape");
+  await p.waitForFunction(() => !document.getElementById("plain").value);
+  for (const ok of [true,false]) {
+    await p.evaluate(() => {window.delay = true;});
+    await el("clipboard").click();
+    await el("language").click();
+    await p.evaluate(ok => {
+      if (ok) window.finishCopy();
+      else window.rejectCopy(new Error("Denied"));
+    },ok);
+    assert.equal(await el("notice").textContent(),"");
+    assert.ok(await el("manual").isHidden());
+  }
+  await p.evaluate(() => {window.delay = window.deny = false;});
+  // Preserve raw values even when a reading looks exactly like an interface label.
+  const raw = "  বাংলা  ১২৩\nA\u0301  {0}  <em>raw</em> ";
+  await p.evaluate(raw => {
+    const sample = state.page;
+    sample.trials.v1.whole = raw;
+    sample.trials.v1.outputs[0] = "Reference";
+    sample.crops[0].expected = "Original";
+  }, raw);
+  for (let i=0; i<2; i++) {
+    await el("language").click();
+    assert.equal(await el("whole").textContent(),raw);
+    assert.equal(await p.locator(".token").first().textContent(),"Reference");
+    assert.equal(await p.locator(".cropReference span:last-child").first().textContent(),"Original");
+    assert.equal(await p.locator("#whole em").count(),0);
+    await el("copyWhole").click();
+    assert.equal(await p.evaluate(() => window.writes.at(-1)),raw);
+  }
   assert.deepEqual(requests,[url]);
   assert.deepEqual(errors,[]);
   assert.deepEqual(await ctx.cookies(),[]);
   assert.deepEqual(await p.evaluate(async () =>
     [localStorage.length,sessionStorage.length,(await indexedDB.databases()).length]), [0,0,0]);
   await ctx.close();
-  console.log(width+"×"+height+": "+positions+" word boxes, 84 local regions, 56 input crops, "+differences+" differences, controls and offline checks passed");
+  console.log(width+"×"+height+": "+positions+" word boxes, 84 local regions, 56 input crops, "+differences+" differences, 253 bilingual selections, controls and offline checks passed");
 }
 
 (async () => {

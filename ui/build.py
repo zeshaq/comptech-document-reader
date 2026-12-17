@@ -5,6 +5,7 @@ from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
+import re
 
 from PIL import Image
 
@@ -136,10 +137,25 @@ def embedded(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
+def translations():
+    def unique(pairs):
+        values = dict(pairs)
+        if len(values) != len(pairs):
+            raise ValueError("Duplicate translation")
+        return values
+
+    catalog = json.loads((HERE / "bn.json").read_text(encoding="utf-8"), object_pairs_hook=unique)
+    for source, label in catalog.items():
+        if (not isinstance(label, str) or not label.strip()
+                or sorted(re.findall(r"\{\d+\}", source)) != sorted(re.findall(r"\{\d+\}", label))):
+            raise ValueError("Invalid interface translation")
+    return catalog
+
+
 def render():
     template = (HERE / "index.html").read_text(encoding="utf-8")
     styles = (HERE / "reader.css").read_text(encoding="utf-8")
-    script = (HERE / "viewer.js").read_text(encoding="utf-8")
+    script = (HERE / "viewer.js").read_text(encoding="utf-8").replace("/*BENGALI*/{}", embedded(translations()))
     digest = b64encode(sha256(script.encode()).digest()).decode("ascii")
     return (template.replace("{{HASH}}", digest).replace("{{CSS}}", styles)
             .replace("{{SCRIPT}}", script).replace("{{EXAMPLES}}", embedded(examples())))

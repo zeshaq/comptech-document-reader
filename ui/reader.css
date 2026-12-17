@@ -48,7 +48,13 @@ header {flex:none;border-bottom:1px solid var(--border);height:var(--head);paddi
 .brand {gap:12px;font-size:19px;font-weight:800;letter-spacing:-.035em}
 .brand svg {width:34px;height:34px;stroke:none}
 .product {border-left:1px solid #d3dedb;padding-left:17px;margin-left:5px;font-weight:600;font-size:16px;letter-spacing:-.02em;line-height:22px;color:#425351}
-.tools {gap:22px}
+.tools {gap:12px}
+#language {color:var(--accent);min-width:65px}
+#language:lang(bn) {font:600 15px/1.5 "Noto Sans Bengali",var(--sans)}
+html:lang(bn) h1,html:lang(bn) h2,html:lang(bn) h3,html:lang(bn) .item b,
+html:lang(bn) .product {letter-spacing:normal;line-height:1.5}
+html:lang(bn) .facts h3,html:lang(bn) nav h3 {font-size:13px}
+html:lang(bn) .facts p {font-size:14px;line-height:1.65}
 .status {gap:8px;font-size:13px;color:#354945;font-weight:600}
 .status i {width:7px;height:7px;border-radius:50%;background:#1e8a6e;box-shadow:0 0 0 3px #e3f4ed}
 main {min-height:0;flex:1;display:grid;grid-template-columns:clamp(225px,18vw,282px) minmax(0,1fr) clamp(342px,27vw,432px);isolation:isolate}
@@ -61,8 +67,8 @@ aside {border-right:1px solid var(--border);background:#fbfcfb}
 .search svg {width:17px;height:17px}
 .search:focus-within,.layers:focus-within {outline:2px solid var(--accent);outline-offset:1px}
 .search input {border:0;padding:0;background:none;min-width:0;width:100%;color:var(--ink);font-size:13px}
-.search input::placeholder {color:#74807f}
-.search kbd {min-width:18px;font-size:11px;line-height:18px;color:#76817f}
+.search input::placeholder {color:#596968;opacity:1}
+.search kbd {min-width:18px;font-size:11px;line-height:18px;color:#596968}
 .search:has(input:not(:placeholder-shown)) kbd {display:none}
 nav {padding:0 10px 12px;flex:1;overflow:auto;scrollbar-width:thin}
 nav h3,.facts h3 {margin:23px 10px 8px;font-size:11px;letter-spacing:.095em;color:#647270;text-transform:uppercase}
@@ -143,7 +149,7 @@ nav h3,.facts h3 {margin:23px 10px 8px;font-size:11px;letter-spacing:.095em;colo
 .row {display:flex;align-items:baseline;gap:5px;padding:4px 5px 4px 0;border-radius:7px}
 .row+.row {margin-top:1px}
 .row.active {background:#eff8f4}
-.row .number {font:12px/21px var(--mono);color:#7a8988;text-align:center;min-width:36px;font-variant-numeric:tabular-nums;user-select:none}
+.row .number {font:12px/21px var(--mono);color:#586967;text-align:center;min-width:36px;font-variant-numeric:tabular-nums;user-select:none}
 .row.active .number {color:var(--accent);font-weight:700}
 .phrase {display:flex;align-items:baseline;flex-wrap:wrap;gap:1px}
 .token {font:15px/1.6 var(--sans);text-align:left;max-width:100%;overflow-wrap:anywhere;padding:2px 4px 1px;white-space:pre-wrap;border-radius:4px}
@@ -213,6 +219,8 @@ dialog dd {text-align:right}
   .product {padding:0;margin:0;border:0;font-weight:700}
   .tools {gap:12px}
   .tools button {height:30px;padding:0 7px}
+  .tools {gap:8px}
+  #language {min-width:52px}
   .status {font-size:12px}
   main {grid-template-columns:100%;grid-template-rows:48% 52%;min-height:600px}
   body {overflow:auto}
@@ -245,6 +253,10 @@ dialog dd {text-align:right}
   #metrics {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:7px}
   #metrics .fact {font-size:12px;gap:4px}
   .offline {padding-bottom:max(16px,env(safe-area-inset-bottom))}
+}
+@media (max-width:410px) {
+  .status {display:none}
+  .brand {white-space:nowrap}
 }
 @media (max-width:470px) {
   .stage-head {height:78px;display:grid;grid-template-columns:30px 1fr;grid-template-rows:36px 36px;gap:0 6px}
