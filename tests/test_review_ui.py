@@ -148,7 +148,10 @@ class ReviewTests(unittest.TestCase):
     def test_bilingual_labels(self):
         bundle = Bundle(review.render(sample()))
         catalog = review._translations()
-        labels = bundle.labels | set(re.findall(r'\bt\("([^"]+)"', review._read("review.js")))
+        script = review._read("review.js")
+        labels = bundle.labels | set(re.findall(r'\bt\("([^"]+)"', script))
+        issues = script.split("const otherIssues = {", 1)[1].split("};", 1)[0]
+        labels.update(re.findall(r':"([^"]+)"', issues))
         self.assertGreater(len(labels), 75)
         self.assertEqual(labels - catalog.keys(), set())
         for key in labels:

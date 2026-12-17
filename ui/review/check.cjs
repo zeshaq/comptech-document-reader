@@ -77,6 +77,11 @@ async function checkPage({documentIndex, pageIndex}) {
           name + " bounds");
       }
       if (item.label && key !== "tables") verify(button.textContent.includes(item.label[language]), name + " label");
+      if (key === "issues" && !item.field_id && !item.cell_id && item.refs.length === 1) {
+        const n = item.refs[0][0] + 1;
+        verify(button.querySelector(".label").textContent === (language === "bn" ? "লাইন " : "Line ") + n,
+          name + " line context");
+      }
       if (item.text) {
         verify(get("details").querySelector(".observed .raw").textContent === item.text, name + " raw");
         if (!item.words) verify(button.querySelector(".raw").textContent === item.text, name + " reading");

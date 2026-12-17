@@ -30,7 +30,14 @@
     mismatch:"Mismatch", digit_difference:"Digit difference", invalid:"Invalid",
     line_conflict:"Line and words disagree", unconfirmed:"Unconfirmed",
     unread_ink:"Unread ink", invalid_id:"Invalid identifier", shared_word:"Word shared by two areas",
-    crossing:"Crosses a boundary", possible_swap:"Possible swap"
+    crossing:"Crosses a boundary", possible_swap:"Possible swap",
+    missing_label:"Missing label", duplicate_label:"Repeated label", missing_value:"Missing value",
+    fused_label:"Label and value read together", value_outside_area:"Value outside the field",
+    label_geometry:"Unclear label position", unexpected_label:"Unexpected label",
+    unlinked_word:"Unassigned word", word_order:"Unclear word order",
+    word_without_ink:"No print under this word", overlapping_words:"Overlapping words",
+    invalid_number:"Invalid number", invalid_amount:"Invalid amount",
+    invalid_date:"Invalid date", ambiguous_date:"Ambiguous date", value_limit:"Value too long"
   };
   const reason = {
     low_contrast:"Low contrast", ambiguous:"Ambiguous shapes", length_limit:"Length limit",
@@ -402,7 +409,10 @@
         title.className = "value";
         const target = linkedValues(item)[0];
         value.className = "label";
-        value.textContent = target ? label(target.data.label) : d.code;
+        const line = item.links[0]?.i;
+        value.textContent = target ? label(target.data.label) :
+          line !== undefined && item.links.every(word => word.i === line) ?
+            t("Line {0}", line + 1) : t("Page {0}", page.number);
         end.append(icon("right"));
       }
       button.append(title, value, end);
