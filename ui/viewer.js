@@ -201,7 +201,7 @@ function renderInfo(page) {
   }
   section("Source", [
     ["Sample",t(page.title)],["Language",t(page.language)],["Origin",t(demo ? "Scripted demo" : "Archived trial")],
-    ["Input image",t(scanned || demo ? "Reading copy" : "Original")],
+    ["Input image",t(demo ? "Line crops" : scanned ? "Reading copy" : "Original")],
   ], demo
     ? "The image is synthetic. A local script supplies the text, positions and scores for each line. No model ran."
     : "An earlier direct model trial on a synthetic page. Transcript rows are reconstructed from the fixture. The original word order and spelling are preserved.");
@@ -214,7 +214,11 @@ function renderInfo(page) {
       ["Input tokens",job.usage.input_tokens],["Output tokens",job.usage.output_tokens]],
       "The archive provides word scores only. The model’s confidence is uncalibrated. No credentials or live calls are used here.");
   }
-  if (page.transform) {
+  if (page.conversion) {
+    section("Colour conversion", [["Colour preview",size("original")],["Conversion",page.conversion],
+      ["Reader input","original-v1"],["Preparation",page.version],["Reading copy",size("copy")]],
+      "Colour shows the page on white paper. The converter uses the original transparency to make a greyscale input. The reader adjusts contrast and sends line crops to the script. Word positions stay the same.");
+  } else if (page.transform) {
     section("Scan preparation", [["Original",size("original")],["Reading copy",size("copy")],
       ["Preparation",page.version],["Vertical shift",t("{0} px across the page",page.transform.rise)],
       ["Local regions",page.regions.length]],
@@ -294,6 +298,7 @@ function openPage(page) {
 
 function pageLabels() {
   const text = !!state.trial;
+  $("original").textContent = t(state.page?.conversion ? "Colour" : "Original");
   $("title").textContent = t(state.page?.title || "Samples");
   $("title").title = $("title").textContent;
   for (const option of $("overlay").options) {
@@ -553,7 +558,8 @@ function setVersion(mode) {
 }
 
 function imageLabel() {
-  $("page").alt = t(state.mode === "copy" ? "{0} reading copy" : "{0} original", t(state.page.title));
+  const source = state.page.conversion ? "{0} colour preview" : "{0} original";
+  $("page").alt = t(state.mode === "copy" ? "{0} reading copy" : source, t(state.page.title));
 }
 
 function adjust(factor) {

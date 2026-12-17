@@ -12,7 +12,7 @@ Open the [Reader interface](docs/ui.md) on a phone or desktop. Choose
 in either language. Switching languages leaves the document, readings,
 references and selected word unchanged.
 
-Choose from 15 synthetic samples, select a word on either side and compare its
+Choose from 16 synthetic samples, select a word on either side and compare its
 reported position with the reference. Try **Faded receipt → Run details**
 to see a high-confidence error. **Rotated receipt → Original** maps the
 selection back to the sideways scan.
@@ -22,6 +22,12 @@ and lines straightened. Under **Run details**, choose **Show local regions**.
 The blue rectangles are independent image estimates. The script has 40
 words and the image detector found 42 regions. Select a word and switch
 images to see how its position changes. All interaction stays in the browser.
+
+Search **কাগজের নৌকা** or **Paper boat workshop**. The notice opens on
+the word **নৌকা**. Switch between **Colour** and **Reading copy** or
+press **V**. The same word stays highlighted. **Run details** explains
+how the colour page becomes a greyscale input. A local script supplies
+the five lines and 20 word positions.
 
 To compare archived OCR runs, choose **Text only → Bird count**. Switch
 between **Printed base** and **Handwriting v1** and look at the second
@@ -85,6 +91,7 @@ call. digidoc owns thresholds, review flags and acceptance decisions.
 - [Printed line plan](docs/plan-2.md) and [results on six new pages](bench/line_pages/README.md)
 - [Word positions on 12 unseen printed pages and sensitivity to uneven paper](docs/word-spacing.md)
 - [Roadmap for all 71 reader and shared features](docs/roadmap.md)
+- [Colour PNG conversion and workshop checks](docs/plan-6.md)
 - [Gateway gaps and development configuration](docs/gateway-development.md)
 - [Signed offline gateway trial, with isolated credentials and scripted results](docs/plan-5.md)
 - [Caller responsibilities](docs/integration.md)
@@ -93,6 +100,23 @@ call. digidoc owns thresholds, review flags and acceptance decisions.
 
 The live gateway needs support for images, verified caller context and traceable
 replies before the reader can use it. The OpenShift benchmark is pending.
+
+## Offline colour conversion
+
+The optional [PNG converter](reader/colour_png.py) takes invented static
+PNG bytes in memory. It accepts the [documented subset](docs/plan-6.md#1-convert-one-page-in-memory)
+including colour, indexed and transparent pages. It returns a greyscale
+PNG suitable for the lab. Keep the colour file and conversion version
+with the caller. The endpoint itself still rejects colour PNGs.
+
+```sh
+python3 -B -m unittest discover -s tests -p 'test_colour*.py' -v
+```
+
+The converter uses the standard library. The workshop tests and optional
+reference decoder comparison use the viewer dependencies above. A darker
+boat shadow produced an extra crop in a test. Inspect artwork separately
+before assuming that every crop contains text.
 
 ## Optional reading copy
 

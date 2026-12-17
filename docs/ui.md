@@ -7,8 +7,9 @@ should be able to spot a correctly read word in the wrong place and a
 confidently misspelt word in the right place.
 
 [Build the standalone preview](../README.md#explore-the-offline-viewer)
-and open `preview/reader.html` in a browser. The invoice and book fair
-notice use scripted local exchanges. Seven pages preserve
+and open `preview/reader.html` in a browser. The invoice, book fair
+notice and [colour workshop notice](plan-6.md) use scripted local exchanges.
+Seven pages preserve
 archived readings from direct trials. Six more pages compare two
 text-only benchmark runs. Filter by **Word boxes** or **Text only**.
 Use **বাংলা** to browse sample names, help, evidence and run details

@@ -52,9 +52,9 @@ def check(path, width, height):
         if GLib.MainContext.default().find_source_by_id(timeout):
             GLib.source_remove(timeout)
         window.destroy()
-    if results != [[width, height, {"pages": 15, "selections": 253}]] or requests != [True]:
+    if results != [[width, height, {"pages": 16, "selections": 273}]] or requests != [True]:
         raise SystemExit(f"WebKit language check failed at {width} × {height}")
-    print(f"WebKit {width} × {height} · 15 samples and 253 selections passed")
+    print(f"WebKit {width} × {height} · 16 samples and 273 selections passed")
 
 
 if __name__ == "__main__":

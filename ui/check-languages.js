@@ -76,7 +76,17 @@
       snapshot();
     }
   }
-  must(get("scope").children.length === 3 && pages === 15 && selections === 253, "sample count");
+  must(get("scope").children.length === 3 && pages === 16 && selections === 273, "sample count");
+  type("কাগজের নৌকার কর্মশালা");
+  must(get("sampleCount").textContent === "1" && get("original").textContent === "Colour", "colour notice");
+  must(get("page").alt === "Paper boat workshop colour preview" && word().textContent === "নৌকা", "colour image");
+  lang.click();
+  must(get("original").textContent === "রঙিন" && get("page").alt.includes("রঙিন ছবি"), "colour toggle");
+  must(get("details").textContent.includes("রঙের রূপান্তর") && get("details").textContent.includes("সাদা কাগজ"), "colour note");
+  press("copy");
+  must(word().textContent === "নৌকা" && get("page").alt.includes("পড়ার কপি"), "converted image");
+  lang.click();
+  press("clear");
   get("scope").children[2].click();
   type("পাখি গণনা");
   must(get("title").textContent === "Bird count" && get("sampleCount").textContent === "1", "Bangla search");

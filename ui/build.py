@@ -6,11 +6,13 @@ from io import BytesIO
 import json
 from pathlib import Path
 import re
+import time
 
 from PIL import Image
 
-from reader import engine, layout
-from . import benchmarks, invoice, notice
+from bench import workshop
+from reader import colour_png, engine, layout, png
+from . import benchmarks, invoice, notice, script
 
 HERE = Path(__file__).resolve().parent
 TRIALS = HERE.parent / "trials"
@@ -62,8 +64,7 @@ def sample(key, title, language, original, copy, lines, run):
                 copy=dict(image=copy["image_base64"], size=size))
 
 
-def scripted():
-    original, copy, reference, result = invoice.replay()
+def scripted_page(key, title, original, copy, reference, result):
     lines = []
     for line, ref in zip(result["lines"], reference, strict=True):
         lines.append([word(item["text"], item["confidence"], item["box"]["bounds"],
@@ -71,8 +72,26 @@ def scripted():
                       for item, label in zip(line["words"], ref["words"], strict=True)])
     run = dict(kind="script", model=result["model"], version=result["model_version"],
                reader=engine.LINE_VERSION)
-    page = sample("bookshop", "Bookshop invoice", "Bangla + English", original, copy, lines, run)
+    return sample(key, title, "Bangla + English", original, copy, lines, run)
+
+
+def scripted():
+    page = scripted_page("bookshop", "Bookshop invoice", *invoice.replay())
     page["focus"] = 18
+    return page
+
+
+def colour_notice():
+    source, labels = workshop.draw()
+    derived = colour_png.convert(workshop.encode(source), deadline=time.monotonic()+5)
+    copy, pixels = layout.prepare_with_pixels(*png.decode(derived.image_base64))
+    bands = layout.line_bands(copy["width"], copy["height"], pixels)
+    if bands != workshop.BANDS:
+        raise ValueError("Workshop lines differ from the five labelled bands")
+    result = script.read("workshop", copy, pixels, bands, labels)
+    preview = b64encode(workshop.encode(workshop.display(source))).decode("ascii")
+    page = scripted_page("workshop", "Paper boat workshop", preview, copy, labels, result)
+    page.update(focus=5, initial="original", conversion=derived.conversion)
     return page
 
 
@@ -128,7 +147,7 @@ def archived(folder, names):
 
 
 def examples():
-    return [scripted(), tilted(), *archived("printed", PRINTED), *archived("scans", SCANS),
+    return [scripted(), tilted(), colour_notice(), *archived("printed", PRINTED), *archived("scans", SCANS),
             *benchmarks.samples()]
 
 

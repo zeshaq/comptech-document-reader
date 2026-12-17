@@ -3,17 +3,20 @@ import base64
 from hashlib import sha256
 from html.parser import HTMLParser
 from importlib.util import find_spec
+from io import BytesIO
 import json
 from pathlib import Path
 import socket
 from tempfile import TemporaryDirectory
+import time
 import unittest
 from unittest.mock import patch
 
-from reader import layout, png, scan
+from reader import colour_png, layout, png, scan
 
 if find_spec("PIL"):
-    from PIL import features
+    from PIL import Image, features
+    from bench import workshop
     from ui import benchmarks, build, invoice, notice
 
 
@@ -148,7 +151,37 @@ class PreviewTests(unittest.TestCase):
             for word, expected in zip(words, raw["words"], strict=True):
                 self.assertEqual([word["text"], *word["box"]["copy"], float(word["score"])], expected)
             count += len(words)
-        self.assertEqual((len(self.examples), count), (15, 116))
+        self.assertEqual(count, 116)
+        self.assertEqual(list(self.examples), [
+            "bookshop", "notice", "workshop", "bangla", "english", "mixed", "rotated",
+            "faded", "dense", "form", "mixed-birds", "mixed-club", "bn-festival",
+            "bn-faded", "en-kite", "en-walk"])
+
+    def test_workshop_previews_and_labels(self):
+        page = self.examples["workshop"]
+        self.assertEqual(page["conversion"], "png-white-v1")
+        self.assertEqual(page["version"], "contrast-v1")
+        self.assertEqual(page["run"], dict(kind="script", model="scripted-ocr", version="fake-1", reader="lab-3"))
+        self.assertEqual(page["initial"], "original")
+        original, labels = workshop.draw()
+        source = workshop.encode(original)
+        self.assertNotIn(base64.b64encode(source).decode("ascii"), self.html)
+        with Image.open(BytesIO(base64.b64decode(page["original"]["image"]))) as image:
+            self.assertEqual((image.mode, image.size), ("RGB", original.size))
+            self.assertTrue(image.tobytes() == workshop.display(original).tobytes())
+            self.assertEqual(image.getpixel((0, 400)), (255, 255, 255))
+        derived = colour_png.convert(source, deadline=time.monotonic()+5)
+        copy = layout.prepare(*png.decode(derived.image_base64))
+        self.assertEqual(page["copy"]["image"], copy["image_base64"])
+        words = [w for line in page["lines"] for w in line]
+        self.assertEqual((len(page["lines"]), len(words), words[page["focus"]]["text"]), (5, 20, "নৌকা"))
+        for w, label in zip(words, [v for line in labels for v in line["words"]], strict=True):
+            self.assertEqual((w["text"], w["expected"], w["score"]), (label["text"], label["text"], "0.93"))
+            self.assertEqual(w["box"], dict(original=label["bounds"], copy=label["bounds"]))
+            self.assertEqual(w["box"], w["reference"])
+        with patch.object(workshop, "draw", return_value=workshop.draw(dark_shadow=True)):
+            with self.assertRaisesRegex(ValueError, "five labelled bands"):
+                build.colour_notice()
 
     def test_rotated_image_and_known_archived_errors(self):
         page = self.examples["rotated"]
@@ -166,10 +199,15 @@ class PreviewTests(unittest.TestCase):
         w, h = page["original"]["size"]
         self.assertEqual((w, h), (800, 914))
         self.assertEqual(page["run"]["reader"], "lab-4")
-        self.assertEqual(page["copy"]["size"], [800, 950])
+        # A second independently measured Noto rendering changes the best
+        # slope by one pixel. Bind it to that exact raster, never to a library
+        # version or a tolerance on the returned geometry.
+        other_rendering = sha256(source).hexdigest() == "c79a737c2bc77f252b73aa05b33b31c15498041577dabb1672d194340a008454"
+        rise = 37 if other_rendering else 36
+        self.assertEqual(page["copy"]["size"], [w, h+rise])
         self.assertEqual(png.decode(page["original"]["image"]), (w, h, source))
         other = scan.prepare(w, h, source)
-        self.assertEqual(page["transform"]["rise"], 36)
+        self.assertEqual(page["transform"]["rise"], rise)
         self.assertTrue(other.image_base64 == page["copy"]["image"])
         self.assertEqual([region["copy"] for region in page["regions"]], other.regions)
         self.assertEqual(len(page["regions"]), 42)
@@ -179,13 +217,14 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual((len(page["lines"]), len(words)), (9, 40))
         self.assertEqual(words[page["focus"]]["text"], "গল্প")
         self.assertEqual(words[19]["reference"]["original"], [362, 474, 412, 501])
-        self.assertEqual(words[19]["box"]["original"], [362, 472, 412, 503])
-        self.assertAlmostEqual(words[19]["source_iou"], 27/31)
+        self.assertEqual(words[19]["box"]["original"],
+                         [362, 473, 412, 502] if other_rendering else [362, 472, 412, 503])
+        self.assertAlmostEqual(words[19]["source_iou"], 27/(29 if other_rendering else 31))
         for word, (_, text, _), ink in zip(words, tokens, points, strict=True):
             self.assertEqual(word["text"], text)
             self.assertEqual(word["score"], "0.92")
             self.assertEqual(word["iou"], 1)
-            for key, pixels in (("original", ink), ("copy", [(x, y+round(36*x/799)) for x, y in ink])):
+            for key, pixels in (("original", ink), ("copy", [(x, y+round(rise*x/799)) for x, y in ink])):
                 xs, ys = zip(*pixels)
                 self.assertEqual(word["reference"][key], [min(xs), min(ys), max(xs)+1, max(ys)+1])
             self.assertEqual(word["box"]["original"], other.geometry.original(word["box"]["copy"]))

@@ -48,6 +48,7 @@ async function checkReadingPositions(page, choose, keys) {
     }
   }
   await session.detach();
+  assert.equal(count,546);
   console.log(count+" reading names and descriptions checked in the accessibility tree");
 }
 
@@ -83,16 +84,35 @@ async function check(browser, url, width, height) {
     await p.locator('.item[data-key="'+key+'"]').click();
   };
   const keys = await p.locator('.item:not([data-kind="text"])').evaluateAll(entries => entries.map(e => e.dataset.key));
-  assert.equal(keys.length,9);
+  assert.deepEqual(keys,["bookshop","notice","workshop","bangla","english","mixed","rotated","faded","dense","form"]);
   assert.equal(await pressed(),"18");
+  // The Python geometry test binds each correction to its source pixels.
+  const noticeRise = await p.evaluate(() => JSON.parse(document.getElementById("data").textContent)
+    .find(x => x.key === "notice").transform.rise);
+  assert.ok([36,37].includes(noticeRise));
+  const sourceOverlap = noticeRise === 36 ? /Original box IoU\s+0\.871/ : /Original box IoU\s+0\.931/;
   let positions = 0, differences = 0;
   for (const key of keys) {
     await choose(key);
     assert.deepEqual(await el("localOption").evaluate(o => [o.disabled, o.hidden]), [key !== "notice", key !== "notice"]);
     if (key === "notice") {
       assert.equal(await el("original").getAttribute("aria-pressed"),"true");
-      assert.match(await el("metrics").innerText(), /Original box IoU\s+0\.871/);
+      assert.match(await el("metrics").innerText(), sourceOverlap);
     }
+    if (key === "workshop") {
+      assert.equal(await el("original").innerText(),"Colour");
+      assert.equal(await el("original").getAttribute("aria-pressed"),"true");
+      assert.equal(await pressed(),"5");
+      await p.keyboard.press("v");
+      assert.equal(await el("copy").getAttribute("aria-pressed"),"true");
+      assert.equal(await pressed(),"5");
+      await p.keyboard.press("v");
+      assert.equal(await el("original").getAttribute("aria-pressed"),"true");
+      const facts = await el("details").textContent();
+      for (const label of ["Colour conversion","png-white-v1","original-v1","contrast-v1","white paper"]) {
+        assert.ok(facts.includes(label));
+      }
+    } else assert.equal(await el("original").innerText(),"Original");
     await el("overlay").selectOption("both");
     for (const version of ["original","copy"]) {
       await el(version).click();
@@ -140,7 +160,7 @@ async function check(browser, url, width, height) {
       assert.equal(Number(await pressed()), Number(number)-1);
     } else await el("transcriptTab").click();
   }
-  assert.equal(positions,788);
+  assert.equal(positions,868);
   assert.equal(differences,13);
   const scope = async kind => {
     if (drawer) await el("browse").click();
@@ -266,7 +286,7 @@ async function check(browser, url, width, height) {
   await el("filter").fill("");
   if (drawer) await el("dismiss").click();
   await scope("words");
-  assert.equal(await el("sampleCount").textContent(),"9");
+  assert.equal(await el("sampleCount").textContent(),"10");
   assert.equal(await el("whole").textContent(),"");
   assert.ok(await el("trial").isHidden());
   await scope("all");
@@ -290,7 +310,7 @@ async function check(browser, url, width, height) {
       });
     },mode);
     assert.ok(valid);
-    assert.match(await el("metrics").innerText(), mode === "copy" ? /Copy box IoU\s+1\.000/ : /Original box IoU\s+0\.871/);
+    assert.match(await el("metrics").innerText(), mode === "copy" ? /Copy box IoU\s+1\.000/ : sourceOverlap);
   }
   await p.keyboard.press("b");
   assert.equal(await p.locator(".localBox").count(),0);
@@ -379,7 +399,7 @@ async function check(browser, url, width, height) {
   }
   await p.evaluate(() => {window.deny = false;});
   const proof = await p.evaluate(readFileSync(join(__dirname,"check-languages.js"),"utf8"));
-  assert.deepEqual(proof, {pages:15, selections:253});
+  assert.deepEqual(proof, {pages:16, selections:273});
   if (!drawer) await checkReadingPositions(p,choose,[...keys,...trials.map(t => t.key)]);
   await choose("notice");
   await el("overlay").selectOption("local");
@@ -438,7 +458,7 @@ async function check(browser, url, width, height) {
   assert.deepEqual(await p.evaluate(async () =>
     [localStorage.length,sessionStorage.length,(await indexedDB.databases()).length]), [0,0,0]);
   await ctx.close();
-  console.log(width+"×"+height+": "+positions+" word boxes, 84 local regions, 56 input crops, "+differences+" differences, 253 bilingual selections, controls and offline checks passed");
+  console.log(width+"×"+height+": "+positions+" word boxes, 84 local regions, 56 input crops, "+differences+" differences, 273 bilingual selections, controls and offline checks passed");
 }
 
 (async () => {
