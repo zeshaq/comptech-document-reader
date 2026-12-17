@@ -1,6 +1,7 @@
 """Run in a fresh process with a verified local export of the Gateway Python modules."""
+from contextlib import redirect_stderr, redirect_stdout
 from hashlib import sha256
-from io import BytesIO
+from io import BytesIO, StringIO
 import os
 from pathlib import Path
 import subprocess
@@ -17,6 +18,7 @@ def export(repo, directory):
     # Only committed Python files. Do not import the worktree or extract archive paths.
     data = subprocess.check_output(["git", "--no-replace-objects", "-C", str(repo), "archive",
                                     "--format=tar", REVISION, "gateway/comptech"],
+                                   stderr=subprocess.DEVNULL,
                                    env=dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL=""))
     package = directory / "gateway" / "comptech"
     package.mkdir(parents=True)
@@ -50,15 +52,22 @@ def main():
         denied.append(event)
         raise PermissionError("Trial must stay on IPv4 loopback")
 
-    with TemporaryDirectory() as directory:
-        export(sys.argv[1], Path(directory))
-        sys.path.insert(0, directory)
-        sys.addaudithook(guard)
-        from . import check_gateway
-        suite = unittest.defaultTestLoader.loadTestsFromModule(check_gateway)
-        result = unittest.TextTestRunner(verbosity=2).run(suite)
-        if denied or not result.wasSuccessful() or result.skipped:
-            raise SystemExit(1)
+    # Diffs and tracebacks can contain entire requests. Only emit aggregate outcomes.
+    result = unittest.TestResult()
+    try:
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            export(sys.argv[1], Path(directory))
+            sys.path.insert(0, directory)
+            sys.addaudithook(guard)
+            from . import check_gateway
+            suite = unittest.defaultTestLoader.loadTestsFromModule(check_gateway)
+            suite.run(result)
+    except Exception:
+        raise SystemExit(f"Gateway {REVISION[:10]} · isolated trial could not run") from None
+    if denied or not result.testsRun or not result.wasSuccessful() or result.skipped:
+        raise SystemExit(f"Gateway {REVISION[:10]} · {result.testsRun} checks · "
+                         f"{len(result.failures)} failures · {len(result.errors)} errors · "
+                         f"{len(result.skipped)} skipped · {len(denied)} blocked connections")
     print(f"Gateway {REVISION[:10]} · {result.testsRun} checks passed · no off-loopback attempts")
 
 
