@@ -79,6 +79,7 @@ call. digidoc owns thresholds, review flags and acceptance decisions.
 - [Word positions on 12 unseen printed pages and sensitivity to uneven paper](docs/word-spacing.md)
 - [Roadmap for all 71 reader and shared features](docs/roadmap.md)
 - [Gateway gaps and development configuration](docs/gateway-development.md)
+- [Signed offline gateway trial, with isolated credentials and scripted results](docs/plan-5.md)
 - [Caller responsibilities](docs/integration.md)
 - [Design study](docs/design.md) and [first build plan](docs/plan-1.md)
 

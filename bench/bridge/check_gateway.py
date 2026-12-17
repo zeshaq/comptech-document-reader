@@ -9,6 +9,31 @@ from .gateway_lab import trial
 
 
 class GatewayTests(unittest.IsolatedAsyncioTestCase):
+    refund_before_dispatch = True
+
+    async def test_unreachable_private_server_before_dispatch(self):
+        from .gateway_lab import Lab
+        from .lab import listener
+        from .client import Client
+        lab = Lab()
+        async with listener(lab.gateway) as gateway:
+            async with listener(lab.model) as model:
+                await lab.configure(model, 3, 80_000, None, {k:[v] for k,v in api.PAGES.items()})
+            # Readiness passed, but the private server has since shut down.
+            lab.client = Client(gateway, lab.bindings)
+            result = await lab.read(api.NORTH)
+            self.assertEqual(result["code"], "gateway_refused")
+            self.assertEqual(lab.statuses, [502])
+            self.assertFalse(lab.model_calls)
+            receipt, = result["gateway_calls"]
+            self.assertEqual(set(receipt), {"gateway_call_id"})
+            start, final = lab.rows(api.NORTH)
+            self.assertEqual(final["gateway_call_id"], receipt["gateway_call_id"])
+            self.assertEqual(start["reserved_tokens"], 4912)
+            self.assertEqual(final["charged_day_tokens"], 0)
+            self.assertEqual(final["charged_minute_tokens"], 0 if self.refund_before_dispatch else 4912)
+            lab.check_privacy("")
+
     async def test_every_turn_and_both_callers(self):
         for turn in (None, 0, 90, 180, 270):
             async with trial() as lab:
@@ -143,6 +168,32 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
 
 
 class LineTests(unittest.IsolatedAsyncioTestCase):
+    async def test_cancel_while_fourth_line_is_in_flight(self):
+        from . import line_inputs
+        async with trial(rpm=5, fixtures=line_inputs.grants(), allowance=api.Limits(5)) as lab:
+            lab.pause_model, lab.pause_after = True, 3
+            pending = asyncio.create_task(lab.read(api.NORTH, line_inputs.fixture(api.NORTH, "mixed-birds")))
+            await asyncio.wait_for(lab.paused.wait(), 1.5)
+            lab.finished.clear()
+            pending.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await pending
+            await asyncio.wait_for(lab.finished.wait(), 1)
+            await asyncio.wait_for(lab.aborted.wait(), 1)
+            await lab.drain()
+            rows = lab.rows(api.NORTH)
+            self.assertEqual(len(lab.model_calls), 4)
+            self.assertEqual(len(rows), 8)
+            self.assertEqual(rows[-1]["status"], 499)
+            start, = [row for row in rows if row["phase"] == "write_ahead"
+                      and row["gateway_call_id"] == rows[-1]["gateway_call_id"]]
+            self.assertEqual((start["line_index"], start["reserved_tokens"]), (3, 4659))
+            self.assertEqual([r["charged_day_tokens"] for r in rows if r["phase"] == "final"],
+                             [12, 12, 12, start["reserved_tokens"]])
+            for leaked in ("Bird count পাখি গণনা", json.dumps("নৌকা উৎসব"), "Night garden walk"):
+                with self.assertRaises(AssertionError):
+                    lab.check_privacy(leaked)
+
     async def test_preflight_and_every_received_line(self):
         from bench.line_pages import check
         from . import line_inputs

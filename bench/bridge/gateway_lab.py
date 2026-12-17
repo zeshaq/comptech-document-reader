@@ -8,6 +8,7 @@ import secrets
 from tempfile import TemporaryDirectory
 
 import jwt
+from bench.line_pages import check
 from gateway.comptech import limits, records, signin
 from gateway.comptech.model_rules import ModelRules
 from gateway.comptech.reader_backend import build_backend
@@ -89,6 +90,7 @@ class Lab:
         self.model_key = secrets.token_hex(32)
         self.statuses, self.model_calls, self.requests = [], [], []
         self.answer, self.malformed, self.pause_model = None, False, False
+        self.pause_after, self.paused = 0, asyncio.Event()
         self.dispatched, self.resume, self.aborted, self.finished = (asyncio.Event() for _ in range(4))
 
     async def configure(self, peer, rpm, tpm, disable_north, fixtures):
@@ -143,7 +145,8 @@ class Lab:
             assert message["model"] == api.MODEL and message["max_tokens"] == 2048
             self.model_calls.append(message)
             self.dispatched.set()
-            if self.pause_model:
+            if self.pause_model and len(self.model_calls) > self.pause_after:
+                self.paused.set()
                 async def watch():
                     await reader.read(1)
                     self.aborted.set()
@@ -231,6 +234,9 @@ class Lab:
         for marker in ("Transcribe printed", "Blue sky", "private-reading-marker", "iVBORw0", "base64",
                        "Bearer ", self.model_key, *(b.token for b in self.bindings)):
             assert marker not in stored
+        for _, ref, _ in check.pages():
+            for line in ref["lines"]:
+                assert line["text"] not in stored and json.dumps(line["text"])[1:-1] not in stored
         assert self.app.limiter.open_count() == 0
 
 

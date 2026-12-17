@@ -5,7 +5,25 @@ stand-in. The [example rules](../config/gateway-signin.dev.example.yaml) cover
 local access only. The separate [Anthropic experiment](../trials/printed/)
 provides comparison data. It did not test the gateway.
 
-## What the gateway accepts today
+## Signed local proof · 17 December 2026
+
+The [Reader trial](plan-5.md) uses a separate client and temporary signed
+identities for north digidoc and south DataMesh. Its [drill](plan-5.md#run-both-https-hops)
+pins the gateway's opt-in synthetic route at `b4fc4563b1` or the earlier
+`de75435d9a`. Both passed on five whole-page versions and all 28 printed
+line crops for each caller. The Reader validates the gateway call ID,
+revision, usage and native evidence envelope. The private server returns
+prewritten positions and scores. A caller cannot use text-only OCR as
+positioned evidence.
+
+Both trial issuers have separate limits and in-memory keepers. The client
+checks the total page cost before sending any crop. Three requests per
+minute cannot fit any of the six pages. Only the isolated test grants
+five in a fresh window. The live gateway, original Reader lab and
+example policies are unchanged. Deployment, a suitable model, approved
+identity and quota settings, and durable records need separate checks.
+
+## Earlier gateway baseline
 
 Source reviewed at `comptech-ai-gateway` revision `bd35eb84c6`, under
 `gateway/comptech/` unless stated otherwise. This describes the Comptech
@@ -119,9 +137,10 @@ text-only offline experiments used 5,330 tokens for the base and 5,334
 for v1 over all crops. Their different prompt and output format cannot
 predict usage for structured replies.
 
-Prove the single-page exchange with an authenticated model stand-in first.
-Check a whole page's request and token budgets before sending the first
-crop. Coordinate a dedicated test grant or a different batching contract.
+With the synthetic-only model name, exact request sizes in the new trial
+give 122,398 initial tokens per caller across 28 crops in separate windows.
+See [the complete line check](plan-5.md#line-trial). Coordinate a dedicated
+test grant or a different batching contract before enabling a live route.
 The sample configuration has no live grant. The gateway's current weight
 policy limits deployment to approved Apache 2.0 or MIT weights. Both
 CC BY-SA OCR checkpoints stay in offline evaluation. A real endpoint
