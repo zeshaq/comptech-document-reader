@@ -1,0 +1,8 @@
+{
+  "status": "failure",
+  "call_id": "first",
+  "correlation_id": "group-1",
+  "reader_version": "lab-1",
+  "error": {"code":"invalid_image","message":"A supported single PNG page is required."},
+  "elapsed_ms": 0
+}

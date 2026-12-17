@@ -1,0 +1,9 @@
+{
+  "seconds": 7.89,
+  "model": "claude-sonnet-4-6",
+  "usage": {
+    "input_tokens": 710,
+    "output_tokens": 241
+  },
+  "answer": "```json\n{\n  \"words\": [\n    [\"Sample\", 65, 45, 185, 85, 0.99],\n    [\"order\", 415, 45, 510, 85, 0.99],\n    [\"Reference\", 65, 145, 220, 185, 0.99],\n    [\"QZ708\", 415, 145, 510, 185, 0.99],\n    [\"Blue\", 65, 245, 150, 285, 0.99],\n    [\"pencils\", 415, 245, 535, 285, 0.99],\n    [\"Total\", 65, 345, 160, 385, 0.99],\n    [\"482\", 415, 345, 480, 385, 0.99]\n  ],\n  \"fields\": {\n    \"Reference\": \"QZ708\",\n    \"Blue\": \"pencils\",\n    \"Total\": \"482\"\n  },\n  \"table\": []\n}\n```"
+}

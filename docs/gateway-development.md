@@ -1,0 +1,75 @@
+# Development gateway proposal
+
+**Live reader integration is blocked.** Keep the [first build](plan-1.md) on its offline
+stand-in. The [example rules](../config/gateway-signin.dev.example.yaml) cover
+local access only. The separate [Anthropic experiment](../trials/printed/)
+provides comparison data. It did not test the gateway.
+
+## What the gateway accepts today
+
+Source reviewed at `comptech-ai-gateway` revision `bd35eb84c6`, under
+`gateway/comptech/` unless stated otherwise. This describes the Comptech
+image. The gateway repository's root README describes a different CD image,
+so check the running image and policy before assuming parity on OpenShift.
+
+| Boundary | Current behaviour and gap |
+| --- | --- |
+| Request | `request_filter.py` accepts authenticated JSON at `POST /v1/chat/completions`. `body_rules.py` permits text parts and JSON response formats. Inline `image_url` parts and top-level `metadata` each fail with 400. The sample `model-server/compose.yaml` also sets `--language-model-only`. |
+| Model | `model_rules.py` permits declaring a `hosted` model but rejects hosted defaults and application grants at startup pending masking and a recorded decision. `guard.py`, `checks.py` and `egress.py` restrict models to private, approved `hosted_vllm/` endpoints. That prefix names a provider adapter. It grants no hosted access. |
+| Trace | The filter drops custom request and response headers. `records.py` links records by platform, `start_up_id` and `call`. It lacks a reader call ID, correlation ID and model revision. A completion ID cannot establish the gateway record link. |
+
+The [lab reader](../reader/engine.py) sends no bearer token. It expects
+`scripted-ocr`, a `model_version` of `fake-1` and a completion ID matching
+`x-request-id` when present. Live use needs an authenticated client and an
+agreed response contract. Changing the endpoint alone would fail.
+
+## Lab configuration
+
+Mount the example read-only and set `COMPTECH_GW_SIGNIN_FILE` to its path.
+Supply public key files and a separate records volume. Replace the sample issuers with trusted
+lab issuers that issue the required service-account claims. Use one issuer per
+installation and product, one registered application per feature. Bind the
+verified caller to that application before forwarding. Authenticate with its
+short-lived OIDC bearer token. Reject conflicting identity claims.
+
+The example matches the bundled `local-model` and
+`COMPTECH_GW_MODEL_API_BASE=http://10.248.1.20:8000/v1` in the sample stack.
+Keep the master and record keys in the gateway. Share a separate model key
+only with the private model server. Keep records separate and text retention off.
+Run one gateway process because limits are in memory. The sample quotas are
+per application. For one answer the gateway initially reserves half the JSON
+bytes rounded up plus the answer token limit. Include base64 overhead when
+testing `COMPTECH_GW_MAX_BODY_BYTES` and token quotas.
+
+## Proposed sequence and acceptance checks
+
+1. **Prove the boundary offline.** Have the gateway support one bounded inline
+   PNG and reject remote URLs, files, redirects and extra parts. Add validated
+   reader version, trace IDs, policy and sensitivity to the gateway record,
+   keeping these out of provider prompts. Return a stable gateway call ID
+   and actual model revision. Verify correlation on concurrent calls, failures
+   and retries. Test wrong token (401), unapproved application or model (403),
+   quota exhaustion (429) and unavailable write-ahead keeper (503). Verify zero
+   model calls for refusals and no cross-caller charges or content in logs.
+2. **Gateway-mediated synthetic Anthropic trial.** Follow the gateway's
+   `docs/comptech/plan-step-5.md` masking and decision requirements. After
+   the gateway supports this, grant only a dedicated `reader-synthetic`
+   application the `reader-anthropic-dev` model with `kind: hosted` via an
+   approved private relay. Pin its revision and keep the default grant empty.
+   Retain the offline policy for both sample applications. Only the relay holds
+   the provider credential and can reach the approved provider. Record usage
+   and set an expiry. Allow only reviewed [fixture](../trials/printed/) and
+   prompt digests at the gateway. Prove that changed bytes, arbitrary text,
+   ordinary callers and an expired grant cannot reach the relay. Record model
+   kind, version, usage, cost and outcome. Revoke the grant after the run.
+3. **OpenShift trial.** Repeat the same cases through the gateway with a pinned
+   vision model running privately as `own`. Match the model name and service
+   host and port in both engine settings and rules. Verify with network policy
+   and observed traffic that only the gateway reaches the model and neither
+   workload can reach hosted services. Stop the model and confirm a controlled
+   failure with no fallback.
+
+For each live run report Bangla grapheme and English word errors separately,
+check boxes against the original pixels, and report missing or invalid evidence.
+Reject absent positions or scores. Treat self-reported confidence as uncalibrated.
+Keep scripted results separate from both trials.

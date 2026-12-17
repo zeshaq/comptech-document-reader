@@ -1,0 +1,50 @@
+# Example for COMPTECH_GW_SIGNIN_FILE in an isolated lab.
+# Matches the gateway image's local-model and the sample stack's private host.
+# Illustrative issuers, service claims, paths and quotas. No hosted grants.
+models:
+  local-model: {kind: own, host: "10.248.1.20:8000"}
+issuers:
+  - label: digidoc-north
+    issuer: https://digidoc.example.invalid/realms/north
+    audience: comptech-gateway
+    jwks_file: /signin/digidoc-north-jwks.json
+    application_claim: azp
+    required_claims: {typ: Bearer, service_account: true}
+    max_token_lifetime_seconds: 300
+    applications: [reader-aix-020]
+    default_limits:
+      requests_per_minute: 3
+      tokens_per_minute: 80000
+      tokens_per_day: 240000
+    default_max_tokens: 2048
+    models: [local-model]
+    default_model_kinds: []
+    application_settings:
+      reader-aix-020: {model_kinds: [own], models: [local-model], keep_text: false}
+    record:
+      file: /records/digidoc-north.jsonl
+      key_env: COMPTECH_GW_RECORD_KEY_DIGIDOC_NORTH
+      key_id: north-v1
+      on_keeper_failure: refuse
+  - label: datamesh-south
+    issuer: https://datamesh.example.invalid/realms/south
+    audience: comptech-gateway
+    jwks_file: /signin/datamesh-south-jwks.json
+    application_claim: azp
+    required_claims: {typ: Bearer, service_account: true}
+    max_token_lifetime_seconds: 300
+    applications: [reader-aix-021]
+    default_limits:
+      requests_per_minute: 3
+      tokens_per_minute: 80000
+      tokens_per_day: 240000
+    default_max_tokens: 2048
+    models: [local-model]
+    default_model_kinds: []
+    application_settings:
+      reader-aix-021: {model_kinds: [own], models: [local-model], keep_text: false}
+    record:
+      file: /records/datamesh-south.jsonl
+      key_env: COMPTECH_GW_RECORD_KEY_DATAMESH_SOUTH
+      key_id: south-v1
+      on_keeper_failure: refuse
