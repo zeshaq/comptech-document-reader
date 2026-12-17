@@ -157,6 +157,10 @@ affect assignment.
   signs and punctuation positions on comparable spellings. Internal
   date hyphens count as separators. Also check a new detached prefix
   sign, a closing parenthesis and disagreement between line and word text.
+  Keep new marks between the parts of a value in its coverage check.
+  For example, inserting a decimal point between `1` and `000` needs
+  coverage of the point as well. If it exists only in the transcript,
+  the caller must have marked the whole line to cover that error.
   A split or merge alone gives no reliable character-level attribution.
   These descriptions identify discrepancies without inferring monetary
   meaning or a particular cause.
@@ -175,6 +179,8 @@ characters per line and 512 per word. Dense geometry stops at 16,384
 bounding-box intersections per comparison. Shared run budgets bound
 candidate scans, polygon clips, assignment work, diagnostic events and
 positions. A component needs an integer scale of at most 4,096 bits.
+Inspect at most 65,536 intervening word positions in fragmented fields
+on one page.
 Exceeding a budget aborts scoring. No page silently drops out.
 
 For an optional document bootstrap, pass `--resamples 1000` or

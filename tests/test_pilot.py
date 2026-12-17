@@ -267,6 +267,52 @@ class PilotNumericTests(unittest.TestCase):
         c = score(ref, lines=[obs])["total"]
         self.assertEqual((c["numeric_line_conflict"], c["numeric_errors"], c["numeric_extra"]), (1, 1, 0))
 
+    def test_insertions_inside_a_labelled_value_need_their_own_coverage(self):
+        ref = reference(0, [line("1", "000")], [[0, 0, 2]])
+        boxes = [w["box"] for w in ref["lines"][0]["words"]]
+        for mark in (".", ","):
+            obs = line("1", "000")
+            obs["text"] = f"1 {mark} 000"
+            counts = score(ref, lines=[obs], flags=boxes)["total"]
+            self.assertEqual((counts["numeric_line_conflict"], counts["numeric_separator"],
+                              counts["raw_exact_numeric_fields"], counts["silent_numeric_errors"]),
+                             (1, 1, 0, 1))
+            c = score(ref, lines=[obs], flags=[obs["box"]])["total"]
+            self.assertEqual(c["covered_numeric_errors"], 1)
+            obs = line("1", mark, "000")
+            obs["words"][1]["box"] = [41, 5, 45, 20]
+            obs["words"][2]["box"] = boxes[1]
+            report = score(ref, lines=[obs], flags=boxes)
+            event, = report["pages"]["p0"]["events"]
+            self.assertFalse(event["covered"])
+            self.assertEqual(event["observed"], [[0, 0], [0, 1], [0, 2]])
+            self.assertEqual(report["total"]["delivered_words"], 0)
+            c = score(ref, lines=[obs], flags=boxes+[obs["words"][1]["box"]])["total"]
+            self.assertEqual(c["covered_numeric_errors"], 1)
+
+    def test_disputed_prefix_is_not_covered_by_the_following_number(self):
+        ref = reference(0, [line("Due", "42")], [[0, 1, 2]])
+        obs = line("Due", "42")
+        obs["text"] = "− 42"
+        flag = [obs["words"][1]["box"]]
+        result = score(ref, lines=[obs], flags=flag)
+        event, = result["pages"]["p0"]["events"]
+        self.assertFalse(event["covered"])
+        self.assertIn("sign", event["kinds"])
+        self.assertEqual(event["observed"], [[0, 0], [0, 1]])
+        obs["text"] = "-77 42"
+        c = score(ref, lines=[obs], flags=flag)["total"]
+        self.assertEqual((c["covered_numeric_errors"], c["numeric_extra"],
+                          c["silent_numeric_errors"]), (0, 1, 1))
+
+    def test_ambiguous_extra_on_an_empty_source_needs_the_whole_line(self):
+        ref = reference(0, [], [])
+        obs = line("999")
+        obs["text"] = "X 123"
+        c = score(ref, lines=[obs], flags=[obs["words"][0]["box"]])["total"]
+        self.assertEqual((c["numeric_extra"], c["silent_numeric_errors"]), (1, 1))
+        self.assertEqual(score(ref, lines=[obs], flags=[obs["box"]])["total"]["covered_numeric_errors"], 1)
+
 
 class PilotValidationTests(unittest.TestCase):
     def setUp(self):

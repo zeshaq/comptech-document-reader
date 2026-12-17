@@ -94,41 +94,73 @@ class Audit:
 
 def _line_conflicts(obs, owners, audits):
     """Line text can contradict its words, including a number invented only in the line."""
-    extras, disputed = [], set()
+    extras, disputed = [], {}
     for n, line in enumerate(obs.lines):
         words = [w.text for w in obs.words[line.first:line.stop]]
         for start, end, spoken in _differences(words, line.text.split()):
             old = words[start:end]
-            affected = {f for j in range(line.first+start, line.first+end) for f in owners[j]}
-            disputed.update(range(line.first+start, line.first+end))
-            if not affected and any(c in _SIGNS for t in old+spoken for c in t):
-                for k in (start-1, end):
-                    if 0 <= k < len(words):
-                        affected.update(owners[line.first+k])
-            for idx in affected:
+            region = range(line.first+start, line.first+end)
+            direct = {f for j in region for f in owners[j]}
+            loose = len(old) != len(spoken)
+            disputed.update((j, loose) for j in region)
+            before = owners[region.start-1] if start else set()
+            after = owners[region.stop] if end < len(words) else set()
+            # A transcript addition between parts belongs to that whole
+            # field even if the added material has no corresponding box.
+            related = before & after
+            if not direct:
+                signs = {t for t in old+spoken if len(t) == 1 and t in _SIGNS}
+                if signs.intersection(_PREFIX_SIGNS):
+                    related.update(after)
+                if signs.intersection(")）"):
+                    related.update(before)
+            for idx in direct | related:
                 audit = audits[idx]
                 audit.kinds.add("line_conflict")
                 audit.conflicts.add(n)
-                if len(old) == len(spoken) == 1:
-                    audit.kinds.update(_changes(old[0], spoken[0]))
-                else:
+                if loose:
                     audit.needs_line = True
+                elif idx not in direct:
+                    # A changed detached mark has its own disputed box.
+                    # A flag on only the intact number cannot cover it.
+                    audit.observed = sorted(set(audit.observed).union(region))
+                if max(len(old), len(spoken)) == 1:
+                    audit.kinds.update(_changes("".join(old), "".join(spoken)))
             # Count surplus line-only digit tokens even if their line has no known fields.
             # A number in the transcript and a misread letter at its labelled
             # box belong to the same faulty field.
-            claimed = max(len(affected), sum(map(numeric, old)))
+            claimed = max(len(direct), sum(map(numeric, old)))
             extras.extend([n]*max(0, sum(map(numeric, spoken))-claimed))
             require(len(extras) <= 4096)
     return extras, disputed
 
 
-def _added_signs(ref, obs, pairs, owners, audits):
-    """A new detached prefix sign can change a value even outside the old word box."""
+def _added_marks(ref, obs, pairs, owners, audits):
+    """Retain new marks within a multiword value and detached signs at its edges."""
     reverse = {j: i for i, j in pairs.items()}
+    work = 0
     for idx, audit in enumerate(audits):
         if not audit.observed:
             continue
         first, last = audit.observed[0], audit.observed[-1]
+        if last-first+1 != len(audit.observed):
+            work += last-first
+            require(work <= 65_536)
+            for a, b in zip(audit.observed, audit.observed[1:]):
+                if obs.words[a].line != obs.words[b].line:
+                    continue
+                for j in range(a+1, b):
+                    word = obs.words[j]
+                    if owners[j] or numeric(word.text):
+                        continue
+                    if j in reverse and ref.words[reverse[j]].text == word.text:
+                        continue
+                    # This gap already lost consecutive-position credit.
+                    # Include its nonnumeric insertions in coverage as well.
+                    audit.kinds.update(_changes("", word.text))
+                    owners[j].add(idx)
+                    audit.observed.append(j)
+            audit.observed.sort()
         for j, neighbor, signs in ((first-1, first, _PREFIX_SIGNS), (last+1, last, ")）")):
             if j < 0 or j >= len(obs.words) or owners[j]:
                 continue
@@ -192,7 +224,7 @@ def _audit_fields(fields, ref, obs, word_pairs, line_pairs, contacts, inverted, 
     for audit, want, got in zip(audits, wants, reads):
         if want != got and got in missing_values:
             audit.kinds.add("reassigned")
-    _added_signs(ref, obs, word_pairs, owners, audits)
+    _added_marks(ref, obs, word_pairs, owners, audits)
     return audits, owners, missing_values
 
 
@@ -263,7 +295,8 @@ def inspect(fields, ref, obs, pairs, line_pairs, contacts, inverted, unordered_l
                 kinds.add("reassigned")
             if j in disputed:
                 kinds.add("line_conflict")
-            event(Audit(range(0), [j], kinds, {word.line} if j in disputed else set()))
+            event(Audit(range(0), [j], kinds, {word.line} if j in disputed else set(),
+                        needs_line=disputed.get(j, False)))
     for n in extra_lines:
         event(Audit(range(0), [], {"extra", "line_conflict"}, {n}, needs_line=True))
     return events, raw, delivered, referred
