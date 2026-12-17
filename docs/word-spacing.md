@@ -65,3 +65,60 @@ The separate author froze 12 evaluation pages in `dae1239`. The
 [scorer](../bench/word_spacing/compare.py) pins the manifest digest.
 It supplies the same prepared pixels to both methods. Eight new tests
 and all 72 reader tests passed before opening the evaluation set.
+
+## Results on unseen layouts
+
+Run the commands from the repository root with the [specified system
+fonts and renderer](../bench/word_spacing/heldout.md). The isolated
+benchmark environment has a different Pillow version. A changed rendering
+must fail the hash check.
+
+```sh
+python3 -B -m bench.word_spacing.compare development
+python3 -B -m bench.word_spacing.compare heldout --details
+```
+
+The detector and scorer were frozen at `a4ebfb3` before the comparison.
+The twelve pages have 60 lines and 272 space-delimited words, including
+attached punctuation. Each of the three language groups has four pages.
+The words and layouts are new. Both sets use the same two font families.
+
+For one-to-one pairs, only a single region touches the word's ink, and
+that region touches no other word. Overlap is intersection over union
+(IoU) against the tight reference box. The last column gives every
+unpaired word zero overlap. The merge columns count distinct regions and
+the number of distinct words touched by those regions respectively.
+A word can be both merged and split.
+
+| Pages and detector | Words | Regions | Pairs | Merged regions | Words in merges | Split words | Pair IoU | All-word IoU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bangla, current | 91 | 87 | 28 | 19 | 56 | 13 | 0.935 | 0.288 |
+| Bangla, candidate | 91 | 96 | 86 | 0 | 0 | 5 | 1.000 | 0.945 |
+| English, current | 98 | 90 | 81 | 7 | 16 | 1 | 0.978 | 0.808 |
+| English, candidate | 98 | 100 | 96 | 0 | 0 | 2 | 1.000 | 0.980 |
+| Mixed, current | 83 | 68 | 58 | 10 | 25 | 0 | 0.954 | 0.666 |
+| Mixed, candidate | 83 | 84 | 82 | 0 | 0 | 1 | 1.000 | 0.988 |
+| All, current | 272 | 245 | 167 | 36 | 97 | 14 | 0.962 | 0.591 |
+| All, candidate | 272 | 280 | 264 | 0 | 0 | 8 | 1.000 | 0.971 |
+
+Both methods had zero missing words, empty regions, overflows and pages
+with out-of-order unique pairs. Every candidate pair on these clean pages
+had exact ink bounds. Unique pair counts rose on ten pages and tied on two.
+The candidate gained 98 pairs and lost one, `চিঁড়া,` on `bn-04`. The other
+seven split words were `হবে।`, `লাগবে।`, `নাও।`, `দাও।`, `14,`, `17` and
+`Tape`. None of those seven had a unique pair before. English and mixed
+split counts increased despite better overall coverage. Do not tune on
+these cases or generalise to physical scans.
+
+## Paper sensitivity check
+
+The candidate includes every pixel darker than white when tightening a box.
+An exploratory check on development samples found that light background
+marks could greatly inflate the boxes while leaving pair counts unchanged.
+Keep `a4ebfb3` and the held-out comparison frozen. Test a control on
+development inputs only. Compare uniform paper and a one-level change
+from 255 to 254 at every 101st raster position that is paper, starting
+at index zero. Keep reference ink unchanged. Within each candidate box
+measure the bounds of pixels below 128, the same threshold already used
+to find gaps. Compare both overlap measures and verify this control
+neither changes the reading copy nor invents new regions or labels.
