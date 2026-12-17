@@ -81,7 +81,8 @@ python3 -B -m bench.word_spacing.compare heldout --details
 The detector and scorer were frozen at `a4ebfb3` before the comparison.
 The twelve pages have 60 lines and 272 space-delimited words, including
 attached punctuation. Each of the three language groups has four pages.
-The words and layouts are new. Both sets use the same two font families.
+The lines and layouts are new. Both sets use the same two font families
+and share a few common words.
 
 For one-to-one pairs, only a single region touches the word's ink, and
 that region touches no other word. Overlap is intersection over union
@@ -110,6 +111,15 @@ seven split words were `হবে।`, `লাগবে।`, `নাও।`, `�
 split counts increased despite better overall coverage. Do not tune on
 these cases or generalise to physical scans.
 
+Independent Codex review of `a4ebfb3` reproduced all 24 page results and
+eight summary entries. It verified 1,468,107 pixels, the reference hashes
+and the unchanged reading copies. All 72 tests passed with no failures,
+errors or skips. The reviewer also checked 4,096 binary images and 1,000
+sparse greyscale images for bounds, ordering, disjointness and coverage.
+Review of `45eabb5` confirmed the table and noted that eight common words
+occur in both sets. No complete lines overlap. The detector reads pixels
+only.
+
 ## Paper sensitivity check
 
 The candidate includes every pixel darker than white when tightening a box.
@@ -122,3 +132,27 @@ at index zero. Keep reference ink unchanged. Within each candidate box
 measure the bounds of pixels below 128, the same threshold already used
 to find gaps. Compare both overlap measures and verify this control
 neither changes the reading copy nor invents new regions or labels.
+
+Independent plan review of `45eabb5` confirmed the problem on a 101-pixel
+wide example. The periodic marks fall in the same column at that width.
+This is a deterministic stress test. It does not simulate a scanner.
+Following review, check that the dark masks and tightened boxes remain
+identical on both backgrounds. Preserve overflow and fail explicitly on a
+region without dark ink.
+
+Run `python3 -B -m bench.word_spacing.paper` for the 324 development
+renderings. Each row covers the same 1,314 words, including repeats.
+
+| Method | Pairs on either background | Clean pair IoU | Speckled pair IoU | Clean all-word IoU | Speckled all-word IoU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Current reader | 882 | 0.949 | 0.949 | 0.637 | 0.637 |
+| Frozen candidate | 1,264 | 1.000 | 0.386 | 0.962 | 0.371 |
+| Candidate with dark bounds | 1,264 | 0.946 | 0.946 | 0.910 | 0.910 |
+
+The frozen candidate's overlap falls sharply despite unchanged pair
+counts. Tightening to dark ink removes the sensitivity to these particular
+specks at the cost of some light edges on clean paper. The dark control
+has no held-out score. Both experiments remain outside the reader.
+The next comparison needs independent synthetic scans with uneven paper,
+dark noise, skew and faint marks. Measure the retained ink of detached
+marks separately. Do not substitute these regions for model evidence.

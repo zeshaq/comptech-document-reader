@@ -1,6 +1,6 @@
 import unittest
 
-from bench.word_spacing import candidate, compare
+from bench.word_spacing import candidate, compare, paper
 from reader import layout
 
 
@@ -84,3 +84,33 @@ class SpacingScoreTests(unittest.TestCase):
         for bad in (samples[:2], samples+[samples[0]]):
             with self.assertRaises(ValueError):
                 compare.compare(bad)
+
+
+class PaperControlTests(unittest.TestCase):
+    def test_paper_changes_only_white_and_preserves_original(self):
+        pixels = bytearray([255])*203
+        pixels[101] = 235
+        after = paper.speckle(pixels)
+        self.assertEqual(pixels[0], 255)
+        self.assertEqual(list(after[::101]), [254, 235, 254])
+        self.assertEqual(after.count(255), 200)
+
+    def test_tighten_only_inside_each_region(self):
+        pixels = bytearray([0, 250, 127, 128, 250, 1])
+        boxes = [[0, 0, 2, 1], [2, 0, 6, 1]]
+        self.assertEqual(paper.dark_bounds(6, pixels, boxes), [[0, 0, 1, 1], [2, 0, 6, 1]])
+        self.assertEqual(boxes[0][2], 2)
+        self.assertEqual(pixels, bytes([0, 250, 127, 128, 250, 1]))
+        self.assertIsNone(paper.dark_bounds(6, pixels, None))
+        with self.assertRaises(ValueError):
+            paper.dark_bounds(6, pixels, [[3, 0, 5, 1]])
+
+    def test_a_unique_pair_can_have_poor_bounds(self):
+        pixels = bytearray([255])*101*15
+        pixels[7*101+80] = 0
+        result = paper.run([("dot", "en", 101, 15, bytes(pixels), [{(80, 7)}])])
+        self.assertEqual(result["clean_candidate"]["pair_iou"], 1)
+        self.assertEqual(result["speckled_candidate"]["pairs"], 1)
+        self.assertLess(result["speckled_candidate"]["pair_iou"], 0.01)
+        self.assertEqual(result["speckled_dark"], result["clean_dark"])
+        self.assertEqual(result["speckled_dark"]["pair_iou"], 1)
