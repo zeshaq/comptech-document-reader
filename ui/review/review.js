@@ -802,7 +802,7 @@
     out.append(make("p", "note", t("The evaluator checks synthetic pages against reference text and positions.")));
     facts(out, [["Exact pages", m.exact_pages + " / " + m.pages], ["Exact words", m.exact_words + " / " + m.words],
       ["Numeric errors", m.numeric_errors], ["Silent numeric errors", m.silent_numeric_errors]]);
-    out.append(make("p", "note", t("A silent error had no matching warning or failure. Scripted results cannot establish live accuracy.")));
+    out.append(make("p", "note", t("A silent error has no warning or only partial coverage. Scripted results cannot establish live accuracy.")));
   });
   get("keys").onclick = () => explain(t("Keyboard shortcuts"), out => {
     const rows = make("dl", "shortcutList");

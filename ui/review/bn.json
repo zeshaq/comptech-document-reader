@@ -1,7 +1,7 @@
 {
   "1 page": "1 পৃষ্ঠা",
   "{0} pages": "{0} পৃষ্ঠা",
-  "A silent error had no matching warning or failure. Scripted results cannot establish live accuracy.": "যে ভুলের জন্য কোনো সতর্কতা বা ব্যর্থতার বার্তা ছিল না, সেটি ধরা পড়েনি। এই সাজানো পরীক্ষায় আসল ব্যবহারের নির্ভুলতা জানা যায় না।",
+  "A silent error has no warning or only partial coverage. Scripted results cannot establish live accuracy.": "সতর্কতা না থাকলে বা ভুলের পুরো এলাকা চিহ্নিত না হলে ভুলটি অধরা হিসেবে গণনা করা হয়। এই সাজানো পরীক্ষায় আসল ব্যবহারের নির্ভুলতা জানা যায় না।",
   "A solid outline follows the selection. Blue dashes show linked word boxes. A field or cell can extend beyond its words.": "নির্বাচিত অংশে টানা রেখা থাকে। নীল ভাঙা রেখায় সংশ্লিষ্ট শব্দের সীমানা দেখা যায়। ঘর বা তথ্যের এলাকা শব্দের চেয়ে বড় হতে পারে।",
   "ASCII": "ASCII",
   "Actual size": "আসল মাপ",

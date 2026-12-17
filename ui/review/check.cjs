@@ -170,11 +170,14 @@ async function inspect(browser, file, width, height) {
   await click(by("about"));
   assert.match(await by("infoBody").textContent(), /scripted/);
   await click(by("dismiss"));
-  const [optedIn, discrepancy] = await by("pack").evaluate(el => {
+  const [optedIn, discrepancy, numericErrors] = await by("pack").evaluate(el => {
     const pack = JSON.parse(el.textContent);
     return [!!pack.amount_method, pack.documents.some(d => d.pages.some(p =>
-      p.issues.some(issue => issue.code === "amount_difference")))];
+      p.issues.some(issue => issue.code === "amount_difference"))), pack.metrics.numeric_errors];
   });
+  const clean = numericErrors === 0;
+  assert.ok(clean || numericErrors === 8);
+  assert.equal(discrepancy, optedIn && !clean);
   if (optedIn && discrepancy) {
     assert.equal(await by("title").textContent(), "Payment receipt");
     assert.equal(await page.locator(".numberRead .raw").textContent(), "২৮০.০০");
@@ -299,7 +302,9 @@ async function inspect(browser, file, width, height) {
   assert.deepEqual(await page.evaluate(() => [sessionStorage.length, localStorage.length, document.cookie]), [0,0,""]);
   assert.deepEqual(requests, [file]);
   assert.deepEqual(errors, []);
-  if (optedIn) assert.equal(amounts, 88);
+  assert.equal(positions, clean ? 1548 : optedIn ? 1580 : 1576);
+  assert.equal(checks, clean ? 0 : 12);
+  assert.equal(amounts, optedIn ? 88 : 0);
   console.log(width + " × " + height + " · " + positions + " placements, " + checks + " marked suggestions, " +
     (optedIn ? amounts + " numeric crops, " : "") + "keyboard and privacy passed.");
   await ctx.close();

@@ -105,5 +105,9 @@
     }
   }
   check(!localStorage.length && !sessionStorage.length && !document.cookie, "browser storage");
+  const clean = pack.metrics.numeric_errors === 0;
+  check(clean || pack.metrics.numeric_errors === 8, "script variant");
+  check(selections === (clean ? 1548 : pack.amount_method ? 1580 : 1576) &&
+    suggestions === (clean ? 0 : 12) && amounts === (pack.amount_method ? 88 : 0), "trial counts");
   return [innerWidth, innerHeight, views, selections, suggestions, amounts];
 })()
