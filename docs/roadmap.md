@@ -10,8 +10,8 @@ also needs a test in the calling product before that product can release it.
 
 | Work | Status | Next evidence |
 | --- | --- | --- |
-| 1. Printed reading | Whole-page and line-by-line labs work offline | Check skew, uneven backgrounds and faint Bangla marks on new layouts |
-| [Reader interface](ui.md) | Offline preview with eight synthetic samples | Show measured scan transforms and text-only results without invented boxes |
+| 1. Printed reading | [Scan lab](plan-4.md) added after a [blind comparison](../bench/scans/README.md) | Check more input formats, script identification and independent model evidence |
+| [Reader interface](ui.md) | Offline viewer shows word positions, errors and the scan transform | Show text-only results without invented boxes |
 | Gateway | Offline compatibility tests only | Verify one bounded authenticated image request against a stand-in, with a traceable receipt |
 | 2. Caller integration | Responsibilities assigned | Prove each caller's identity, access and record handling before enabling reads |
 | 3–8. Extraction, handwriting, identity, document packs, workflows and evaluation | Planned | Build on measured positions and versioned caller contracts |

@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image
 
 from reader import engine, layout
-from . import invoice
+from . import invoice, notice
 
 HERE = Path(__file__).resolve().parent
 TRIALS = HERE.parent / "trials"
@@ -26,18 +26,30 @@ SCANS = {
 }
 
 
-def word(text, score, bounds, expected, ink, copy):
-    def locations(box):
-        w, h = copy["width"], copy["height"]
-        x0, y0, x1, y1 = box
-        if not (0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h):
-            raise ValueError("Invalid word coordinates")
-        original = layout.original_bounds(box, w, h, copy["clockwise"])
+def source_size(copy):
+    transform = copy.get("transform")
+    size = ([transform["upright_width"], transform["upright_height"]] if transform
+            else [copy["width"], copy["height"]])
+    return size[::-1] if copy["clockwise"] in (90, 270) else size
+
+
+def word(text, score, bounds, expected, ink, copy, *, reported_source=None, reference_source=None):
+    def locations(box, original):
+        if original is None:
+            if "transform" in copy:
+                raise ValueError("Shifted scans need explicit source positions")
+            original = layout.original_bounds(box, copy["width"], copy["height"], copy["clockwise"])
+        for rect, (w, h) in ((box, (copy["width"], copy["height"])), (original, source_size(copy))):
+            x0, y0, x1, y1 = rect
+            if not (0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h):
+                raise ValueError("Invalid word coordinates")
         return dict(original=original, copy=box)
 
     engine.score(score)
-    return dict(text=text, score=str(score), box=locations(bounds),
-                expected=expected, reference=locations(ink), iou=layout.overlap(bounds, ink))
+    reported = locations(bounds, reported_source)
+    reference = locations(ink, reference_source)
+    return dict(text=text, score=str(score), box=reported, expected=expected, reference=reference,
+                iou=layout.overlap(bounds, ink), source_iou=layout.overlap(reported["original"], reference["original"]))
 
 
 def sample(key, title, language, original, copy, lines, run):
@@ -45,7 +57,7 @@ def sample(key, title, language, original, copy, lines, run):
     angle = copy["clockwise"]
     return dict(key=key, title=title, language=language, lines=lines, run=run,
                 angle=angle, version=copy["copy_version"],
-                original=dict(image=original, size=size[::-1] if angle in (90, 270) else size),
+                original=dict(image=original, size=source_size(copy)),
                 copy=dict(image=copy["image_base64"], size=size))
 
 
@@ -58,7 +70,24 @@ def scripted():
                       for item, label in zip(line["words"], ref["words"], strict=True)])
     run = dict(kind="script", model=result["model"], version=result["model_version"],
                reader=engine.LINE_VERSION)
-    return sample("bookshop", "Bookshop invoice", "Bangla + English", original, copy, lines, run)
+    page = sample("bookshop", "Bookshop invoice", "Bangla + English", original, copy, lines, run)
+    page["focus"] = 18
+    return page
+
+
+def tilted():
+    original, copy, reference, result, local = notice.replay()
+    lines = []
+    for line, refs in zip(result["lines"], reference, strict=True):
+        lines.append([word(item["text"], item["confidence"], item["box"]["bounds"],
+                           label["text"], label["copy"], copy,
+                           reported_source=item["original_box"]["bounds"], reference_source=label["original"])
+                      for item, label in zip(line["words"], refs, strict=True)])
+    run = dict(kind="script", model=result["model"], version=result["model_version"],
+               reader=engine.SCAN_VERSION)
+    page = sample("notice", "Tilted book fair notice", "Bangla + English", original, copy, lines, run)
+    page.update(focus=19, initial="original", transform=copy["transform"], regions=local)
+    return page
 
 
 def archived(folder, names):
@@ -98,7 +127,7 @@ def archived(folder, names):
 
 
 def examples():
-    return [scripted(), *archived("printed", PRINTED), *archived("scans", SCANS)]
+    return [scripted(), tilted(), *archived("printed", PRINTED), *archived("scans", SCANS)]
 
 
 def embedded(data):

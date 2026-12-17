@@ -32,11 +32,16 @@ async function check(browser, url, width, height) {
     await p.locator('.item[data-key="'+key+'"]').click();
   };
   const keys = await p.locator(".item").evaluateAll(entries => entries.map(e => e.dataset.key));
-  assert.equal(keys.length,8);
+  assert.equal(keys.length,9);
   assert.equal(await pressed(),"18");
   let positions = 0, differences = 0;
   for (const key of keys) {
     await choose(key);
+    assert.deepEqual(await el("localOption").evaluate(o => [o.disabled, o.hidden]), [key !== "notice", key !== "notice"]);
+    if (key === "notice") {
+      assert.equal(await el("original").getAttribute("aria-pressed"),"true");
+      assert.match(await el("metrics").innerText(), /Original box IoU\s+0\.871/);
+    }
     await el("overlay").selectOption("both");
     for (const version of ["original","copy"]) {
       await el(version).click();
@@ -84,9 +89,37 @@ async function check(browser, url, width, height) {
       assert.equal(Number(await pressed()), Number(number)-1);
     } else await el("transcriptTab").click();
   }
-  assert.equal(positions,628);
+  assert.equal(positions,788);
   assert.equal(differences,13);
+  await choose("notice");
+  await el("detailsTab").click();
+  await p.locator(".regionAction").click();
+  assert.equal(await el("overlay").inputValue(),"local");
+  assert.equal(await focused(),"transcriptTab");
+  for (const mode of ["copy","original"]) {
+    await el(mode).click();
+    assert.equal(await p.locator(".localBox").count(),42);
+    const valid = await p.evaluate(mode => {
+      const sample = JSON.parse(document.querySelector("#data").textContent).find(x => x.key === "notice");
+      const image = document.querySelector("#page").getBoundingClientRect();
+      const [w,h] = sample[mode].size;
+      return Array.from(document.querySelectorAll(".localBox")).every((box,i) => {
+        const r = box.getBoundingClientRect(), expected = sample.regions[i][mode];
+        return !box.hasAttribute("data-index") &&
+          [r.left,r.top,r.right,r.bottom].every((v,k) => Math.abs(v-
+            (k%2 ? image.top+image.height*expected[k]/h : image.left+image.width*expected[k]/w)) < .2);
+      });
+    },mode);
+    assert.ok(valid);
+    assert.match(await el("metrics").innerText(), mode === "copy" ? /Copy box IoU\s+1\.000/ : /Original box IoU\s+0\.871/);
+  }
+  await p.keyboard.press("b");
+  assert.equal(await p.locator(".localBox").count(),0);
+  await p.keyboard.press("b");
+  assert.equal(await p.locator(".localBox").count(),42);
   await choose("faded");
+  assert.equal(await p.locator(".localBox").count(),0);
+  assert.equal(await el("overlay").inputValue(),"selected");
   await el("overlay").selectOption("reference");
   await p.locator('.mark.reference[data-index="2"]').click();
   assert.equal(await pressed(),"2");
@@ -159,7 +192,7 @@ async function check(browser, url, width, height) {
   assert.deepEqual(await p.evaluate(async () =>
     [localStorage.length,sessionStorage.length,(await indexedDB.databases()).length]), [0,0,0]);
   await ctx.close();
-  console.log(width+"×"+height+": "+positions+" box positions, "+differences+" differences, controls and offline checks passed");
+  console.log(width+"×"+height+": "+positions+" word boxes, 84 local regions, "+differences+" differences, controls and offline checks passed");
 }
 
 (async () => {

@@ -10,11 +10,11 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from reader import layout, png
+from reader import layout, png, scan
 
 if find_spec("PIL"):
     from PIL import features
-    from ui import build, invoice
+    from ui import build, invoice, notice
 
 
 class BundleParser(HTMLParser):
@@ -107,7 +107,7 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(tokens[18]["text"], "গল্পের")
         count = 0
         for key, page in self.examples.items():
-            if key == "bookshop":
+            if key in ("bookshop", "notice"):
                 continue
             directory = build.TRIALS / page["run"]["kind"]
             record = json.loads((directory / (key + ".result.json")).read_bytes())
@@ -121,7 +121,7 @@ class PreviewTests(unittest.TestCase):
             for word, expected in zip(words, raw["words"], strict=True):
                 self.assertEqual([word["text"], *word["box"]["copy"], float(word["score"])], expected)
             count += len(words)
-        self.assertEqual((len(self.examples), count), (8, 116))
+        self.assertEqual((len(self.examples), count), (9, 116))
 
     def test_rotated_image_and_known_archived_errors(self):
         page = self.examples["rotated"]
@@ -132,3 +132,44 @@ class PreviewTests(unittest.TestCase):
         self.assertAlmostEqual(word["iou"], 0.75527, places=4)
         self.assertTrue(all(w["text"] == w["expected"] and w["iou"] < 0.5
                             for line in self.examples["mixed"]["lines"] for w in line))
+
+    def test_notice_preserves_actual_ink_and_envelopes(self):
+        page = self.examples["notice"]
+        source, tokens, points = notice.sheet()
+        w, h = page["original"]["size"]
+        self.assertEqual((w, h), (800, 914))
+        self.assertEqual(page["run"]["reader"], "lab-4")
+        self.assertEqual(page["copy"]["size"], [800, 950])
+        self.assertEqual(png.decode(page["original"]["image"]), (w, h, source))
+        other = scan.prepare(w, h, source)
+        self.assertEqual(page["transform"]["rise"], 36)
+        self.assertTrue(other.image_base64 == page["copy"]["image"])
+        self.assertEqual([region["copy"] for region in page["regions"]], other.regions)
+        self.assertEqual(len(page["regions"]), 42)
+        for region in page["regions"]:
+            self.assertEqual(region["original"], other.geometry.original(region["copy"]))
+        words = [word for line in page["lines"] for word in line]
+        self.assertEqual((len(page["lines"]), len(words)), (9, 40))
+        self.assertEqual(words[page["focus"]]["text"], "গল্প")
+        self.assertEqual(words[19]["reference"]["original"], [362, 474, 412, 501])
+        self.assertEqual(words[19]["box"]["original"], [362, 472, 412, 503])
+        self.assertAlmostEqual(words[19]["source_iou"], 27/31)
+        for word, (_, text, _), ink in zip(words, tokens, points, strict=True):
+            self.assertEqual(word["text"], text)
+            self.assertEqual(word["score"], "0.92")
+            self.assertEqual(word["iou"], 1)
+            for key, pixels in (("original", ink), ("copy", [(x, y+round(36*x/799)) for x, y in ink])):
+                xs, ys = zip(*pixels)
+                self.assertEqual(word["reference"][key], [min(xs), min(ys), max(xs)+1, max(ys)+1])
+            self.assertEqual(word["box"]["original"], other.geometry.original(word["box"]["copy"]))
+        self.assertFalse("scan-line-v1-" in self.html)
+
+    def test_shifted_geometry_requires_independent_source_bounds(self):
+        copy = dict(transform=dict(upright_width=31, upright_height=8, rise=2),
+                    width=31, height=10, clockwise=90)
+        self.assertEqual(build.source_size(copy), [8, 31])
+        with self.assertRaises(ValueError):
+            build.word("a", 0.8, [0, 2, 31, 5], "a", [0, 2, 31, 5], copy)
+        with self.assertRaises(ValueError):
+            build.word("a", 0.8, [0, 2, 31, 5], "a", [0, 2, 31, 5], copy,
+                       reported_source=[0, 0, 9, 31], reference_source=[2, 0, 3, 31])

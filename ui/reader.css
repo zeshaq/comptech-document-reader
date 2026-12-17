@@ -103,6 +103,8 @@ nav h3,.facts h3 {margin:23px 10px 8px;font-size:11px;letter-spacing:.095em;colo
 .mark::after {content:"";position:absolute;inset:0;border:1px solid transparent;border-radius:2px}
 .mark.reported::after {border-color:#047862aa;background:#38cf7513}
 .mark.reference::after {border:1px dashed #b15f0a;background:#fbab3114}
+.localBox {position:absolute;outline:1px solid #2466bacc;background:#569ff51a;pointer-events:none;border-radius:2px}
+.regionAction {margin-top:12px;color:#1b5c9c}
 .mark.selected {z-index:2}
 .mark.selected::after,.mark.highlight::after {outline:2px solid #08745d;outline-offset:2px;background:#15d58c38;border-color:transparent}
 .mark.selected.reference::after,.mark.highlight.reference::after {outline:2px dashed var(--ref);outline-offset:1px;background:#fcad352b}
@@ -121,6 +123,7 @@ nav h3,.facts h3 {margin:23px 10px 8px;font-size:11px;letter-spacing:.095em;colo
 .legendItem {gap:6px}
 .legendItem::before {content:"";width:11px;height:9px;border:1.5px solid var(--accent);border-radius:2px}
 .legendItem.ref::before {border:1.5px dashed var(--ref)}
+.legendItem.local::before {border-color:#2466ba;background:#569ff51a}
 #empty {display:grid;justify-items:center;align-content:center;gap:18px;height:100%;color:var(--muted)}
 #empty svg {width:32px;height:32px}
 #inspection {border-left:1px solid var(--border);background:#fff}
@@ -257,12 +260,17 @@ dialog dd {text-align:right}
   .search input {font-size:16px}
   .item {padding:9px}
 }
-@media (max-height:790px) and (min-width:761px) {
+@media (max-height:960px) and (min-width:1101px) {
+  .item {padding:8px 10px}
+  nav h3 {margin:18px 10px 6px}
+}
+@media (max-height:825px) and (min-width:761px) {
   :root {--head:56px;--tools:54px}
   #surface {padding:19px 26px 68px}
   .zoom {bottom:14px}
-  .item {padding:7px 9px}
-  .item img {height:38px;width:32px}
+  .item {padding:4px 9px}
+  .item img {height:36px;width:30px}
+  nav h3 {margin:12px 10px 4px}
   .texthead {padding-top:8px;padding-bottom:6px}
   .row {padding:4px 5px 4px 0}
   .evidence {padding:9px var(--pad) 14px}

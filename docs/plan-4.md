@@ -87,3 +87,18 @@ measure the source reference. Inverting the reference's copy rectangle can
 produce a larger box than the labelled source ink. Read the unpadded source
 size from the transform. Keep scores, source names and initial word
 selection specific to each sample. Label copy-space overlap explicitly.
+
+## Engine review
+
+At `58acdc9` both complete runs passed 116 tests. The 11 lab-4 HTTP tests
+passed twice more with site packages disabled. Independent Codex review
+verified 36 pages over nine signed rises and four turns. All 144 lines
+and 4,320 word rectangles matched the oracle, including 368 partly in
+padding. Checks covered 136 late failures, six concurrent caller pairs,
+eight deadline or disconnect cases, and 26 boundary cases. A prepared
+crop larger than the upload limit passed without a second decode.
+
+The review replayed 2,880 status and response pairs and 1,728 outbound
+payloads for lab-2 and lab-3 against `fad759c`. They matched byte for byte
+with a fixed nonce in the test harness. The working lab uses a fresh
+nonce for each page.

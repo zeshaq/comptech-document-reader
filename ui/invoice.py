@@ -1,12 +1,10 @@
 """A bilingual invoice for exercising the scripted lab-3 protocol, without I/O."""
-import json
 from pathlib import Path
-import time
 
 from PIL import Image, ImageDraw, ImageFont, features
 
-from reader import engine, layout, png
-from reader.gateway import Gateway
+from reader import layout, png
+from . import script
 
 FONTS = Path("/usr/share/fonts/truetype/noto")
 W, H = 880, 1060
@@ -72,48 +70,9 @@ def draw_invoice():
     return sheet.tobytes(), lines
 
 
-class InvoiceScript(Gateway):
-    """Match each exact crop to its scripted response, with no socket."""
-
-    def __init__(self, pixels, bands, lines):
-        super().__init__(None, time.monotonic()+2, lambda: False, engine.MAX_REPLY)
-        self.crops = []
-        for (top, bottom), line in zip(bands, lines, strict=True):
-            if not top <= line["bounds"][1] < line["bounds"][3] <= bottom:
-                raise ValueError("Invoice line falls outside the crop")
-            relative = json.loads(json.dumps(line))
-            for item in (relative, *relative["words"]):
-                item["bounds"][1] -= top
-                item["bounds"][3] -= top
-            self.crops.append((layout.line_png(W, pixels, top, bottom), relative))
-
-    def post(self, body, receipt):
-        request = json.loads(body)
-        index = receipt["line_index"]
-        version = request["metadata"]["copy_version"]
-        expected, line = self.crops[index]
-        image = request["messages"][0]["content"][1]["image_url"]["url"]
-        if image != "data:image/png;base64," + expected or request["metadata"]["line_index"] != index:
-            raise ValueError("Unexpected scripted crop")
-        page = dict(page=1, copy_version=version, lines=[line])
-        message = dict(role="assistant", content=json.dumps(page))
-        response = dict(id=f"invoice-{index}", model=engine.MODEL, model_version=engine.MODEL_VERSION,
-                        usage=dict(prompt_tokens=0, completion_tokens=0, total_tokens=0),
-                        choices=[dict(finish_reason="stop", message=message)])
-        result = json.dumps(response).encode()
-        self.remaining_bytes -= len(result)
-        if self.remaining_bytes < 0:
-            raise ValueError("Scripted reply budget exceeded")
-        return result
-
-
 def replay():
     raw, lines = draw_invoice()
     copy, prepared = layout.prepare_with_pixels(W, H, raw)
     bands = layout.line_bands(W, H, prepared)
-    request = dict(zip(engine.IDENTITY, engine.CALLERS["lab-a"]), call_id="invoice",
-                   correlation_id="invoice-demo", **engine.FIXED)
-    script = InvoiceScript(prepared, bands, lines)
-    trace = {}
-    result = engine.read_lines(request, copy, prepared, bands, script, trace)
+    result = script.read("invoice", copy, prepared, bands, lines)
     return png.encode(W, H, raw), copy, lines, result

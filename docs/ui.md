@@ -7,8 +7,9 @@ should be able to spot a correctly read word in the wrong place and a
 confidently misspelt word in the right place.
 
 [Build the standalone preview](../README.md#explore-the-offline-viewer)
-and open `preview/reader.html` in a browser. The invoice uses a scripted
-local exchange. The other seven pages preserve archived readings.
+and open `preview/reader.html` in a browser. The invoice and book fair
+notice use scripted local exchanges. The other seven pages preserve
+archived readings.
 
 ## Where the screens belong
 

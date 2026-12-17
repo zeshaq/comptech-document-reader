@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const examples = JSON.parse($("data").textContent);
 const narrow = matchMedia("(max-width: 1100px)");
 const controls = ["smaller", "larger", "zoomValue", "fit", "overlay", "original", "copy", "clipboard"];
-const layerNames = {selected:"Selected", reported:"Reported", reference:"Reference", both:"Both", off:"Hidden"};
+const layerNames = {selected:"Selected", reported:"Reported", reference:"Reference", both:"Both", local:"Regions", off:"Hidden"};
 const state = {page:null, words:[], word:0, mode:"copy", zoom:null, lastLayer:"selected"};
 const bp = n => String(n).padStart(2, "0");
 let noticeTimer;
@@ -73,7 +73,7 @@ function filterSamples() {
     ...p.lines.flat().map(word => word.text)].join(" ").normalize().toLowerCase().includes(query));
   $("sampleCount").textContent = found.length;
   $("list").replaceChildren();
-  for (const [kind, heading] of [["script","Scripted demo"],["printed","Printed trials"],["scans","Scan trials"]]) {
+  for (const [kind, heading] of [["script","Scripted demos"],["printed","Printed trials"],["scans","Scan trials"]]) {
     const group = found.filter(p => p.run.kind === kind);
     if (!group.length) continue;
     $("list").append(node("h3", "", heading));
@@ -136,24 +136,39 @@ function renderInfo(page) {
     ["Sample",page.title],["Language",page.language],["Origin",demo ? "Scripted demo" : "Archived trial"],
     ["Input image",scanned || demo ? "Reading copy" : "Original"],
   ], demo
-    ? "An invented invoice with scripted readings and fixed scores. A local stand-in replays each line. No model ran."
+    ? "The image is synthetic. A local script supplies the text, positions and scores for each line. No model ran."
     : "An earlier direct model trial on a synthetic page. Transcript rows are reconstructed from the fixture. The original word order and spelling are preserved.");
   if (demo) {
     section("Lab exchange", [["Reader",job.reader],["Stand-in",job.model],["Script",job.version],
       ["Line crops", page.lines.length],["Model usage","Not applicable"]],
-      "A script supplies each score of 0.96. These values do not measure recognition accuracy.");
+      "The script fixes each word score at " + state.words[0].score + ". This does not measure recognition accuracy.");
   } else {
     section("Recorded run", [["Model",job.model],["Elapsed",job.seconds + " s"],
       ["Input tokens",job.usage.input_tokens],["Output tokens",job.usage.output_tokens]],
       "The archive provides word scores only. The model’s confidence is uncalibrated. No credentials or live calls are used here.");
   }
-  section("Image geometry", [["Original",size("original")],["Reading copy",size("copy")],
-    ["Preparation",page.version],["Clockwise turn",page.angle + "°"]],
-    job.kind === "printed"
-    ? "The trial used the original image. A greyscale reading copy was prepared later for this viewer."
-    : "The reading copy adjusts contrast after the indicated rotation. Original coordinates undo that rotation.");
+  if (page.transform) {
+    section("Scan preparation", [["Original",size("original")],["Reading copy",size("copy")],
+      ["Preparation",page.version],["Vertical shift",page.transform.rise + " px across the page"],
+      ["Local regions",page.regions.length]],
+      "The reader adjusts contrast and moves each column to straighten the lines. The original box encloses the shifted area and can include extra paper. Blue regions come from the image detector. They have no assigned text.");
+    const inspect = node("button","button regionAction","Show local regions");
+    inspect.onclick = () => {
+      $("overlay").value = "local";
+      overlays();
+      tab(false,true);
+      revealMark();
+    };
+    $("details").lastElementChild.append(inspect);
+  } else {
+    section("Image geometry", [["Original",size("original")],["Reading copy",size("copy")],
+      ["Preparation",page.version],["Clockwise turn",page.angle + "°"]],
+      job.kind === "printed"
+      ? "The trial used the original image. A greyscale reading copy was prepared later for this viewer."
+      : "The reading copy adjusts contrast after the indicated rotation. Original coordinates undo that rotation.");
+  }
   section("Word details", [["Words",state.words.length],["Coordinate origin","Top left"]],
-    "Bounds are left, top, right, bottom in pixels, excluding the right and bottom edges. Box overlap is intersection over union with the known reference, separate from confidence.");
+    "Bounds are left, top, right, bottom in pixels, excluding the right and bottom edges. Box overlap is intersection over union with the reference on the visible image, separate from confidence.");
   if (!demo) {
     const differences = state.words.map((w, i) => i)
       .filter(i => state.words[i].text.normalize() !== state.words[i].expected.normalize());
@@ -196,6 +211,7 @@ function openPage(page) {
   $("page").removeAttribute("src");
   $("page").alt = "";
   $("overlay").value = state.lastLayer = "selected";
+  $("localOption").hidden = $("localOption").disabled = !page?.regions;
   $("layerName").textContent = layerNames.selected;
   tab(false);
   if (!page) return;
@@ -223,9 +239,8 @@ function openPage(page) {
     $("rows").append(row);
   }
   renderInfo(page);
-  setVersion("copy");
-  // Start with a representative word near the centre of the scripted page.
-  select(demo ? 18 : 0, false);
+  setVersion(page.initial || "copy");
+  select(page.focus ?? 0, false);
 }
 
 function highlight(index, on) {
@@ -240,20 +255,28 @@ function overlays() {
   $("layerName").textContent = layerNames[shown];
   $("marks").replaceChildren();
   $("legend").replaceChildren();
-  $("legend").hidden = shown !== "both" && shown !== "reference";
+  $("legend").hidden = !["both","reference","local"].includes(shown);
   if (!state.page || shown === "off") return;
   state.lastLayer = shown;
   const [width, height] = state.page[state.mode].size;
-  const layers = shown === "both" ? ["reported","reference"] : [shown];
+  const place = (mark, [x,y,r,b]) => Object.assign(mark.style,
+    {left:100*x/width+"%",top:100*y/height+"%",width:100*(r-x)/width+"%",height:100*(b-y)/height+"%"});
+  if (shown === "local") {
+    $("legend").append(node("div","legendItem local","Local regions"));
+    for (const bounds of state.page.regions) {
+      const region = node("span","localBox");
+      place(region,bounds[state.mode]);
+      $("marks").append(region);
+    }
+  }
+  const layers = shown === "both" ? ["reported","reference"] : [shown === "local" ? "selected" : shown];
   for (const type of layers) {
     const ref = type === "reference";
     $("legend").append(node("div",ref ? "legendItem ref" : "legendItem",ref ? "Reference" : "Reported"));
     for (const [index, word] of state.words.entries()) {
-      const [x,y,r,b] = word[ref ? "reference" : "box"][state.mode];
       const mark = node("span", "mark" + (type === "selected" ? "" : " " + type));
       mark.dataset.index = index;
-      Object.assign(mark.style, {left:100*x/width+"%",top:100*y/height+"%",
-        width:100*(r-x)/width+"%",height:100*(b-y)/height+"%"});
+      place(mark,word[ref ? "reference" : "box"][state.mode]);
       mark.title = (ref ? "Reference · " + word.expected : "Reported · " + word.text);
       mark.onpointerenter = () => highlight(index, true);
       mark.onpointerleave = () => highlight(index, false);
@@ -316,7 +339,8 @@ function evidence() {
     "[" + boxes[state.mode].join(", ") + "]", true);
   $("metrics").replaceChildren(
     fact(demo ? "Scripted score" : "Model confidence", word.score),
-    fact("Box overlap (IoU)",word.iou.toFixed(3)),
+    fact(state.mode === "copy" ? "Copy box IoU" : "Original box IoU",
+      (state.mode === "copy" ? word.iou : word.source_iou).toFixed(3)),
     bounds("Reported", word.box), bounds("Reference", word.reference));
   $("position").textContent = (state.word+1) + " / " + state.words.length;
   const active = $("rows").querySelector('[aria-pressed="true"]');

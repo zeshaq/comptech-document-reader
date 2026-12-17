@@ -8,10 +8,16 @@ returned word evidence. Live OCR remains separate from the reader.
 ## Explore the offline viewer
 
 Open the [Reader interface](docs/ui.md) on a phone or desktop. Choose from
-eight synthetic samples, select a word on either side and compare its
+nine synthetic samples, select a word on either side and compare its
 reported position with the reference. Try **Faded receipt → Run details**
 to see a high-confidence error. **Rotated receipt → Original** maps the
-selection back to the sideways scan. All interaction stays in the browser.
+selection back to the sideways scan.
+
+Try **Tilted book fair notice → Reading copy** to see uneven paper cleaned
+and lines straightened. Under **Run details**, choose **Show local regions**.
+The blue rectangles are independent image estimates. The script has 40
+words and the image detector found 42 regions. Select a word and switch
+images to see how its position changes. All interaction stays in the browser.
 
 Build the standalone file once with Python, Pillow with RAQM, and the
 regular and bold Noto Sans and Noto Sans Bengali fonts under
@@ -173,6 +179,30 @@ increased one-to-one word and region pairs from 167 to 264 out of 272
 on twelve clean synthetic pages. Faint background marks inflated its
 boxes during a separate development test. Both lab versions still use
 the original local region detector.
+
+## Reading a tilted scan
+
+Use `"operation": "scan-lines"` with `"prepare": true` for the opt-in lab-4
+operation. It accepts the same bounded greyscale PNG, caller-supplied
+quarter turn and scripted single-line replies as lab-3. It estimates
+local paper brightness and straightens mildly skewed lines by shifting
+columns without clipping source pixels. Try it only on synthetic,
+single-column print. The [blind geometry comparison](bench/scans/README.md)
+found all 432 lines. Word pairing still regressed on some clean pages.
+These results do not measure OCR accuracy.
+
+The copy includes a `transform` with `kind` set to `column-shift-v1`,
+`upright_width`, `upright_height` and signed `rise`. Its height grows by
+the absolute rise. [Mapping rules](docs/plan-3.md#measurement-rules-after-review)
+describe how to reproduce the shift. Each `original_box` encloses the
+source pixels in the copy box. It may also cover extra paper. Pure padding
+is invalid evidence. Use the copy for the returned alignment scores.
+
+An empty plan, too many lines, more than 1,024 regions, unsupported
+foreground or oversized padded image returns HTTP 422 before the first
+gateway call. No version fallback occurs. See the [lab-4 plan](docs/plan-4.md)
+and run `python3 -B -m unittest discover -s tests -p test_scan_read.py -v`
+to check the exchange over loopback.
 
 ## Lab limits and evaluation
 
