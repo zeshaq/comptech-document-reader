@@ -146,8 +146,9 @@ including repeated pages.
 
 The largest pair reserved 46,178 tokens before usage corrections. Calling
 two engines on every crop at that same cost would require up to 20 requests
-and 92,356 tokens. Measure each route separately and count any second
-pass before dispatch. These figures measure reservations only.
+and 92,356 tokens. Measure each route separately and check the whole
+page budget, including any second pass, before dispatch. These figures
+measure reservations only.
 
 Review the example 240,000 tokens per UTC day and reconcile usage after
 a restart. Test Reader's shared two-second page deadline and 256 KiB
@@ -161,8 +162,8 @@ and verify the other caller can continue.
 
 After the offline checks pass and the owner approves the trial, run
 invented pages through **Reader → Gateway → approved private model**
-on one reserved GPU. Verify the served
-revision, response format, actual usage, separate caller records,
+on one reserved GPU. Verify the served revision, response format,
+actual usage, separate caller records,
 cancellation and rollback. Release the GPU after the trial. Keep any
 route that fails the evidence or budget checks disabled.
 
@@ -340,3 +341,9 @@ and Gateway `836d5dc2eb` (`docs/comptech/plan-document-reader.md`,
 and all 36 page pairs per caller. The plan now distinguishes the
 Bangla-only text result from the proposed bilingual word tests and
 accounts for the cost of a second pass.
+
+Independent review of `343310b` reproduced the budget table from the
+prepared requests for both callers. Charging twice for identical
+requests would put all 72 pairs over the request limit and 40 over the
+token limit. The allocation test and all 22 local links passed. A clean
+export passed all 156 Reader tests.
