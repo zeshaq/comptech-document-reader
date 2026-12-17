@@ -156,3 +156,11 @@ has no held-out score. Both experiments remain outside the reader.
 The next comparison needs independent synthetic scans with uneven paper,
 dark noise, skew and faint marks. Measure the retained ink of detached
 marks separately. Do not substitute these regions for model evidence.
+
+## Review of the paper check
+
+At `e1332c4` the implementation and independent Codex review runs of
+`python3 -B -m unittest discover -s tests -v` each passed 75 tests with
+zero failures, errors or skips. Independent review reproduced all six
+results above and passed another 500 randomized mask and box checks.
+No blocker remains for the offline measurement.

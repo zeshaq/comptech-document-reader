@@ -6,22 +6,28 @@ part. The [integration contract](integration.md#feature-allocation) gives the
 handoff for all 30 reader features and 41 shared features. A shared feature
 also needs a test in the calling product before that product can release it.
 
-## Two early tests
+## Early results
 
-These can run in parallel. Neither completes a product feature.
+These studies measure different parts of printed reading. Live operation
+still depends on the gateway and verified model evidence.
 
-- **Current feasibility trial.** The separate [direct Anthropic experiment](../trials/printed/)
+- **Feasibility trial.** The separate [direct Anthropic experiment](../trials/printed/)
   used three made-up pages. All ten words on the mixed page matched, yet
   none of their boxes reached 50% overlap with the reference, measured as
   intersection divided by union. The Bangla page had two incorrect words.
   Test location and text independently before relying on either. Keep the
   experiment outside the application and reserve new layouts for evaluation.
-- **First engine build.** Follow the [printed-page plan](plan-1.md). Send
-  one synthetic PNG per call through a local simulated gateway. Require all
-  eight groups of automated checks to pass, including isolation, failure with
-  no other network destination, and cleanup after cancellation. Report test
-  counts and resolve review findings. Scripted answers test the exchange.
-  Real accuracy remains unmeasured by this build.
+- **First engine build.** The [printed-page plan](plan-1.md) passed all
+  nine groups of checks with a local simulated gateway. Scripted answers
+  tested the exchange, including isolation, offline failure and cancellation.
+- **Printed lines.** The [second lab build](plan-2.md) reads one crop per
+  call and maps the boxes to the original. In a separate offline trial
+  the printed base made zero scored errors on the [six synthetic pages](../bench/line_pages/)
+  when given ordered line crops. It returned text only.
+- **Word positions.** The [spacing experiment](word-spacing.md) improved
+  word separation on clean, upright pages. Very faint paper marks inflated
+  candidate boxes. Check that a revised method retains small Bangla marks
+  on uneven backgrounds before considering a change to the reader.
 
 **Hosted application calls are blocked.** Every model used by the reader,
 including custom models, must go through Comptech AI Gateway. Before a live

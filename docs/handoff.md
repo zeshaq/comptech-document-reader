@@ -18,8 +18,8 @@ in source, logs, handoffs or chat. Do not assume a fresh sign-in grants SSH acce
 
 ## Local repositories
 
-- **Document Reader** on `main` was 12 commits ahead of the local tracking
-  branch before this note. Last implementation commit `7fa15c4`. No push.
+- **Document Reader** on `main` has local commits only since the last push.
+  The lab-3 fix is at `281e573` and the offline spacing study at `e1332c4`.
   `docs/downloads.md` already existed untracked and was left untouched.
 - **Bengali AI** at `~/comptech-bengali-ai` is the owner's clean original
   checkout on `main` at `b48b057`. Work on models in the separate Git worktree
@@ -54,11 +54,22 @@ billing behaviour remain unverified.
   passed 16 targeted tests and 2,000 overlap checks and found a decimal
   rounding issue. `7fa15c4` fixed it and added a regression test. Independent Codex
   review cleared the fix and [closed the offline plan](plan-1.md#closure--17-december-2026).
+- [Lab-3](plan-2.md) adds `printed-lines` with `prepare: true`. It makes
+  up to 32 sequential calls with a shared time and response budget. A
+  malformed reply stops the page and returns no partial content. Lab-2
+  remains the default whole-page protocol for `printed`.
 
 ## Evidence and data
 
-- `python3 -B -m unittest discover -s tests -v` passed 38 reader tests with
-  zero failures, errors or skips at `7fa15c4`.
+- `python3 -B -m unittest discover -s tests -v` passed 75 tests with zero
+  failures, errors or skips at `e1332c4`.
+- The [six-page trial](../bench/line_pages/) preserved all 28 lines and
+  their source coordinates. On the separate GPU benchmark the printed base
+  made zero scored errors on line crops. Handwriting v1 changed four
+  Bangla numbers to ASCII on mixed lines. Both returned plain text.
+- The [word spacing study](word-spacing.md) improved one-to-one pairs
+  from 167 to 264 of 272 on twelve different pages. Near-white specks
+  inflated the boxes in development. Neither candidate runs in the service.
 - `python3 -B -m trials.printed.replay` preserved 26 words on three pages.
   `python3 -B -m trials.scans.score` reproduced four archived responses.
   [Printed](../trials/printed/README.md) and [scan](../trials/scans/README.md)

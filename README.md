@@ -41,6 +41,7 @@ call. digidoc owns thresholds, review flags and acceptance decisions.
 ## Next milestones
 
 - [Printed line plan](docs/plan-2.md) and [results on six new pages](bench/line_pages/README.md)
+- [Word positions on 12 unseen printed pages and sensitivity to uneven paper](docs/word-spacing.md)
 - [Roadmap for all 71 reader and shared features](docs/roadmap.md)
 - [Gateway gaps and development configuration](docs/gateway-development.md)
 - [Caller responsibilities](docs/integration.md)
@@ -144,6 +145,12 @@ to verify real crop pixels on the six new synthetic pages, without a model.
 The separate [model comparison](bench/line_pages/README.md#results--17-december-2026)
 measures transcription only. A text-only result cannot pass as positioned
 word evidence.
+
+A separate [word spacing experiment](docs/word-spacing.md#results-on-unseen-layouts)
+increased one-to-one word and region pairs from 167 to 264 out of 272
+on twelve clean synthetic pages. Faint background marks inflated its
+boxes during a separate development test. Both lab versions still use
+the original local region detector.
 
 ## Lab limits and evaluation
 
