@@ -10,9 +10,9 @@ also needs a test in the calling product before that product can release it.
 
 | Work | Status | Next evidence |
 | --- | --- | --- |
-| 1. Printed reading | [Scan lab](plan-4.md) and separate [colour PNG conversion](plan-6.md) checked offline | Check JPEG, TIFF and PDF inputs, script identification and independent model evidence |
+| 1. Printed reading | [Scan lab](plan-4.md) and [colour PNG conversion](plan-6.md) checked offline | [Compare Qwen and Tesseract](#qualify-the-models), [verify each word](#verify-each-word) and extend format coverage |
 | [Reader interface](ui.md) | 16 synthetic examples in English and Bangla, including colour conversion, scan correction and two saved text-only runs | Check accessibility on physical devices and test the [screen handoff](ui-handoff.md) in each product |
-| Gateway | [Signed local trial](plan-5.md) linked both callers to receipts and tested whole pages and 28 crops | Agree limits, verify deployment controls and qualify an approved vision model with native word evidence |
+| Gateway | [Signed local trial](plan-5.md) linked both callers to receipts and tested whole pages and 28 crops | Test a [dedicated Reader budget](#test-the-gateway-budget) and verify a separate private vision service |
 | 2. Caller integration | [Screen examples and acceptance cases](ui-handoff.md) prepared for both teams | Prove each caller's identity, access and record handling before enabling reads |
 | 3–8. Extraction, handwriting, identity, document packs, workflows and evaluation | Planned | Build on measured positions and versioned caller contracts |
 
@@ -65,10 +65,11 @@ durable records. Never fall back to a direct provider call.
 
 ## 1. Read printed pages
 
-Start with the simulated exchange. Live recognition depends on the gateway
-checks above and a model that returns usable positions and confidence scores.
-Work on bounded image decoding and the [accuracy tests](design.md#measuring-accuracy)
-can proceed while access is blocked.
+The first goal is to select a word on a printed Bangla and English page
+and see the matching ink on the original. For example, `০০৭` must keep
+its script and both leading zeroes. The three teams can work in parallel.
+Model evaluation, a supervised trial and production access each need
+separate approval.
 
 | Reader feature | Evidence to return |
 | --- | --- |
@@ -76,6 +77,94 @@ can proceed while access is blocked.
 | AIX-007 | Language and script by page and region, including mixed lines |
 | AIX-020 | Printed English lines, word boxes and confidence |
 | AIX-021 | Printed Bangla and mixed text in reading order with the same evidence |
+
+### Qualify the models
+
+**Bengali AI** will compare whole pages and line crops on a fresh set of
+invented Bangla, English and mixed pages held out from development.
+Agree on [scoring rules](design.md#measuring-accuracy),
+position tolerance, accuracy targets and resource budgets with each
+caller before scoring. Obtain owner approval for the exact packages,
+any transfers and offline evaluation.
+
+- **Vision candidate.** Start with the existing [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B)
+  snapshot at `851bf6e8`. Gateway verified the files. Vision remains
+  untested in this stack. Pin the weights, processor, template and runtime.
+  Coordinate with the GPU operator to reserve and lock one idle L40S.
+  Measure recognition, word positions, score reliability,
+  latency and peak memory. If it fails, evaluate another eligible model
+  or seek approval to fine-tune one. Keep the existing Bangla OCR
+  checkpoints as offline comparisons.
+- **Independent baseline.** Test Tesseract `tessdata_best` with `ben+eng`
+  and its [word boxes and confidence scores](https://tesseract-ocr.github.io/tessdoc/APIExample.html).
+  Bengali AI's earlier Bangla-only test measured 2.61% grapheme error on
+  1,526 printed images. Mixed text, box accuracy and score calibration
+  still need their own tests.
+
+### Verify each word
+
+**Document Reader** will validate each engine's output independently,
+then test a hybrid OCR workflow. Compare Tesseract's original reading
+with a separate Qwen correction suggestion. The [digidoc review screen](ui-handoff.md)
+should show both.
+Keep each word with its own box, raw score and engine revision. Never
+transfer boxes or scores between engines or put a draft in the positioned
+reading. Leave review decisions to digidoc.
+
+For a [positioned reading](integration.md#request-and-reply), require strict
+JSON with the page and copy version, ordered lines and words, scripts,
+bounds and scores from 0 to 1. Verify how each engine maps native scores
+to this scale. Reject absent or invalid scores before conversion. Check
+the crop version and map each box back to the original. A transcript
+alone cannot satisfy this contract.
+
+Match words one to one. Count a word only if both its text and position
+are correct. Divide by all reference words, including those on failed
+pages. Report extra words, missing pages and changes to scripts, digits,
+dates and amounts separately. Extend image decoding and script detection
+to JPEG photos, multi-page TIFF and scanned and text PDFs in parallel.
+
+### Test the gateway budget
+
+**AI Gateway** will check the private server's model list, chat responses,
+usage fields and release identity in a separate vision configuration.
+Test a dedicated development budget of
+**10 requests and 80,000 tokens per rolling minute per Reader application**
+for digidoc and DataMesh independently. Shared defaults and live grants
+stay unchanged.
+
+The offline limiter check used the [six synthetic pages](plan-5.md#line-trial)
+with four or five crops per page and one request per crop. Each case
+started with a fresh budget. There are 36 ordered pairs per caller,
+including repeated pages.
+
+| Requests per minute | Pages per case | Cases within budget across both callers |
+| --- | --- | --- |
+| 3 | 1 | 0 of 12 |
+| 5 | 1 | 12 of 12 |
+| 10 | 2 | 72 of 72 |
+
+The largest pair reserved 46,178 tokens before usage corrections. Calling
+two engines on every crop at that same cost would require up to 20 requests
+and 92,356 tokens. Measure each route separately and count any second
+pass before dispatch. These figures measure reservations only.
+
+Review the example 240,000 tokens per UTC day and reconcile usage after
+a restart. Test Reader's shared two-second page deadline and 256 KiB
+reply limit. Gateway's 30-second cap cannot extend the page deadline.
+For 11–32 crops, even one pass exceeds ten calls. Evaluate a separate
+batching contract that preserves crop identities, usage and receipts.
+If quota runs out mid-page, keep receipts, discard partial readings
+and verify the other caller can continue.
+
+### First joint trial
+
+After the offline checks pass and the owner approves the trial, run
+invented pages through **Reader → Gateway → approved private model**
+on one reserved GPU. Verify the served
+revision, response format, actual usage, separate caller records,
+cancellation and rollback. Release the GPU after the trial. Keep any
+route that fails the evidence or budget checks disabled.
 
 **Ready when** a held-out set covers PNG, JPEG photos, multi-page TIFF and
 both scanned and text PDFs. Check page order, unchanged originals and mapped
@@ -241,3 +330,13 @@ responsibilities in the scope and contract, with each ID assigned exactly
 once. Milestones 1–8 cover 4, 2, 14, 6, 11, 11, 16 and 7 features. The
 roadmap test passed. It now also rejects misspelled owner cells instead
 of accidentally inheriting the previous row's allocation.
+
+## Printed reading review · 17 December 2026
+
+Independent plan review at Reader `f7fbb54` checked Bengali AI
+`e2f5225` (`docs/ROADMAP.md`, `results/PRINTED-BAKEOFF-RESULTS.md`)
+and Gateway `836d5dc2eb` (`docs/comptech/plan-document-reader.md`,
+`model-server/weights.lock`). The reviewer confirmed the 71 assignments
+and all 36 page pairs per caller. The plan now distinguishes the
+Bangla-only text result from the proposed bilingual word tests and
+accounts for the cost of a second pass.
