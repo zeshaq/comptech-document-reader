@@ -60,8 +60,10 @@ def audit(truth, words, items):
     require(len(words) == len(items))
     if len(truth) == 1:
         counts = numerals.observe(truth[0], words, items)
-        counts.update(high_agrees=counts["high"] and counts["located_agrees"],
-                      high_false_agreement=counts["high"] and counts["false_agreement"])
+        for key in ("false_agreement", "different_wrong", "regression", "value_help", "value_harm"):
+            counts["high_"+key] = int(counts["high"] and counts[key])
+        for state in STATES:
+            counts["high_"+state] = int(counts["high"] and counts["located_"+state])
         if counts["split"]:
             counts.update(split_all_agree=all_agree(items),
                           split_any_agree=any(s == "agrees" for s, _, _ in items))
@@ -100,6 +102,8 @@ def verify(report, baseline, mode):
             require(counts[key] == sum(baseline[s][mode+"_"+key] for s in group))
         require(counts["located"] == sum(counts["located_"+k] for k in STATES))
         require(counts["located_differs"] == counts["useful"]+counts["regression"]+counts["different_wrong"])
+        require(counts["high"] == sum(counts["high_"+k] for k in STATES))
+        require(counts["high_differs"] == sum(counts["high_"+k] for k in ("useful", "regression", "different_wrong")))
         require(counts["fragment_words"] == sum(counts["fragment_"+k] for k in STATES))
         require(counts["split_all_agree"] <= counts["split_any_agree"] <= counts["split"])
     for scope in ("blank", "double"):

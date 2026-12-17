@@ -64,3 +64,14 @@ score group for false agreements. Bind the decision digest to the run
 index and ordered mode and checkpoint names. Use the new script labels
 and defer the original scorer until after the digest. Count agreement
 only on an explicit answer, never on an empty collection.
+
+## Implementation review
+
+At `31397b4` the independent reviewer reproduced a reporting gap.
+Swapping a harmful change and an inconclusive comparison between
+two invented wrong readings with raw probabilities 0.99 and 0.98
+left the same totals. Report the high group separately for every
+comparison status, both kinds of wrong suggestion and decimal
+benefit and harm. Reconcile their subtotals. This changes accounting
+only. Both image environments passed all 18 field tests after adding
+the regression. The standard library passed 16 with two image skips.

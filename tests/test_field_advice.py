@@ -77,6 +77,23 @@ class FieldAdviceTests(unittest.TestCase):
         other = advice.audit(target, [word("012")], [suggest("013")])
         self.assertTrue(other["different_wrong"] and other["value_harm"])
 
+    def test_wrong_alternative_in_the_high_score_group(self):
+        target = [word("০12")]
+        def total(first, second):
+            result = Counter()
+            for p, item in ((.99, first), (.98, second)):
+                result.update(advice.audit(target, [word("012", probability=p)], [item]))
+            return result
+        high = total(suggest("013"), UNSURE)
+        low = total(UNSURE, suggest("013"))
+        for key in ("different_wrong", "value_harm", "high_wrong"):
+            self.assertEqual((high[key], low[key]), (1, 1))
+        for key in ("high_value_harm", "high_different_wrong", "high_differs"):
+            self.assertEqual((high[key], low[key]), (1, 0))
+        self.assertEqual(low["high_inconclusive"], 1)
+        self.assertTrue(advice.audit(target, target, [suggest("012")])["high_regression"])
+        self.assertTrue(advice.audit(target, [word("013")], [suggest("০12")])["high_value_help"])
+
     def test_merge_double_wrong_order_extra_and_empty(self):
         target = [word("1", 1, 4), word("০", 6, 11)]
         for state in (AGREE, UNSURE, SKIP, suggest("20")):
