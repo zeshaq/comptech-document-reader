@@ -341,3 +341,17 @@ second word would lose just one pixel at (313, 170) with grey value
 labels without invoking a font renderer. The automatic reproduction
 test checks its tools before starting and skips with a reason when
 they are unavailable. An attempted rebuild still fails on any difference.
+
+Independent review at `55a6f28` passed all seven targeted tests on
+the reference system. The benchmark environment and Python without
+site packages each passed six and skipped only font regeneration.
+Without Pillow, the two new tests verified 110 rectangles around
+99,648 ink pixels. Moving any of the 440 edges inward by one pixel
+failed the independent check. The reference renderer reproduced both
+files byte for byte and detected a changed pixel and changes to either
+file. An explicit rebuild on the other renderer still rejected
+`en-walk`. The frozen files and generators did not change.
+
+The full Reader suite passed 156 tests on the reference system, 155
+with one skip in the benchmark environment, and 138 with 18 optional
+skips using only the standard library.
