@@ -2,7 +2,7 @@
 from collections import defaultdict
 import json
 
-from . import digits
+from . import amounts, digits
 from .extraction import extract_page
 
 
@@ -138,7 +138,7 @@ def _line_disputes(i, line):
         yield _issue("line_conflict", line["words"][j]["box"], [(i, j)])
 
 
-def _changes(page, comparisons, owners, issues):
+def _changes(page, comparisons, owners, issues, context):
     """A reciprocal pair of alternatives can indicate misassignment. Never swap values."""
     changes = defaultdict(list)
     for item in comparisons["items"]:
@@ -157,16 +157,39 @@ def _changes(page, comparisons, owners, issues):
                     and any(others[0][2:]) and others[0][2:] != (field, cell)
                     and _distinct(word["box"]["bounds"], others[0][1]["box"]["bounds"]))
             code = "possible_swap" if swap else "digit_difference"
-            issues.append(_issue(code, word["box"], [ref], field, cell))
+            box = word["box"]
+            if context and len(owners[ref]) == 1:
+                target = owners[ref][0][2]
+                if target["status"] == "observed" and target["kind"] in ("id", *amounts.KINDS):
+                    box = target["box"]
+            issues.append(_issue(code, box, [ref], field, cell))
 
 
-def review_page(page, width, height, pixels, *, template=None, settings=None, check=lambda: None):
+def _amounts(result, width, height, pixels, checks, issues, check):
+    values = {(f["id"], None): f for f in result["fields"]}
+    values.update({(None, cell_id(t, c)): c for t in result["tables"] for c in t["cells"]})
+    targets = ((f, c, v) for (f, c), v in values.items())
+    comparisons = amounts.compare_values(targets, width, height, pixels, checks, check)
+    for item in comparisons["items"]:
+        if item["status"] != "agrees":
+            key = item["field_id"], item["cell_id"]
+            target = values[key]
+            code = "amount_difference" if item["status"] == "differs" else "amount_unconfirmed"
+            issues.append(_issue(code, target["box"], [_ref(w) for w in target["words"]], *key))
+    return comparisons
+
+
+def review_page(page, width, height, pixels, *, template=None, settings=None,
+                check_amounts=False, check=lambda: None):
     """Extract and check one caller-bound page in its reading frame.
 
     settings maps field IDs to optional required and digits constraints.
-    Recompute comparisons from these exact pixels. Any supplied digit report
-    must agree, including its page and version. No normalisation replaces OCR.
+    Recompute comparisons from these exact pixels. Supplied reports for
+    enabled checks must agree, including page and version. The amount check
+    compares the printed numeric token and shows its complete assigned area.
+    No normalisation or proposed spelling replaces OCR.
     """
+    _require(type(check_amounts) is bool)
     result = extract_page(page, width, height, pixels, template=template, check=check)
     settings = {} if settings is None else settings
     _settings(settings, result["fields"])
@@ -191,6 +214,12 @@ def review_page(page, width, height, pixels, *, template=None, settings=None, ch
                 boxes = [item["box"]["bounds"] for _, _, item in links]
                 disjoint = any(_distinct(a, b) for k, a in enumerate(boxes) for b in boxes[k+1:])
                 issues.append(_issue("merged" if disjoint else "shared_word", word["box"], [ref]))
-    _changes(page, checks, owners, issues)
+    _changes(page, checks, owners, issues, check_amounts)
+    report = dict(version="observations-v1", extraction=result, checks=checks, issues=issues)
+    if check_amounts:
+        report["amount_checks"] = _amounts(result, width, height, pixels, checks, issues, check)
+        if "amount_checks" in page:
+            _require(json.dumps(report["amount_checks"], sort_keys=True)
+                     == json.dumps(page["amount_checks"], sort_keys=True))
     check()
-    return dict(version="observations-v1", extraction=result, checks=checks, issues=issues)
+    return report
