@@ -263,3 +263,25 @@ separate accessible descriptions for the input label and the reading.
 Darken row numbers and search hints. Test raw text equal to labels,
 combining marks, repeated spaces and a delayed clipboard reply.
 WebKitGTK 4.1 also ran the baseline viewer offscreen.
+
+### Bilingual viewer review
+
+Independent review at `5be8b83` passed all 11 viewer tests and matched
+the delivered file byte for byte. Chromium and WebKitGTK each checked
+253 selections on each of three sizes. In Chromium the reviewer also
+checked 13,156 selections in two languages at 26 sizes, 240 title
+searches with decomposed characters, keyboard focus, clipboard refusal
+and late replies. No unexpected requests or script errors appeared.
+The smallest measured contrast among the revised controls was 5.76 to 1.
+
+The reviewer found three improvements. The Bangla note about credentials
+now refers to sign-in, the JavaScript-disabled message appears in both
+languages, and long titles wrap at narrow tablet widths. The browser
+tests check the two titles on every page and a separate 320 × 568
+fallback without JavaScript. After these changes all 138 Reader tests
+passed. Chromium at 1440 × 900, 761 × 620, 390 × 844 and 320 × 568
+checked 788 word boxes, 84 local regions, 56 input crops, 13 differences
+and 253 bilingual selections per size. WebKitGTK at 1366 × 820, 390 × 844
+and 320 × 568 passed the language checks. Its offscreen window emitted
+GTK warnings, so the result covers functionality only. Physical devices,
+screen readers and production workflows still need separate tests.

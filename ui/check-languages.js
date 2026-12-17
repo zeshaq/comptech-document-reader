@@ -29,12 +29,16 @@
     const before = view();
     const src = get("page").src;
     const title = get("title").textContent;
+    const titleFits = () => get("title").scrollWidth <= get("title").clientWidth + 1 &&
+      get("title").parentElement.offsetHeight <= get("title").closest(".stage-head").offsetHeight;
+    must(titleFits(), "English title fits");
     const action = lang.textContent;
     lang.click();
     must(document.documentElement.lang === "bn" && lang.lang === "en" && lang.textContent === "English", "bn");
     must(document.activeElement === lang && visible(lang), "language focus");
     must(document.documentElement.scrollWidth <= innerWidth, "viewport");
     must(get("title").textContent !== title && get("title").textContent.match(/[\u0980-\u09ff]/), "title");
+    must(titleFits(), "Bangla title fits");
     must(get("detailsTab").textContent === "বিস্তারিত" && get("filter").placeholder === "নমুনা খুঁজুন","controls");
     must(get("page").src === src && view() === before, "data and geometry in bn");
     lang.click();

@@ -399,9 +399,21 @@ async function check(browser, url, width, height) {
   if (process.argv.length !== 3) throw new Error("Usage: node ui/check.cjs FILE.html");
   const browser = await chromium.launch({headless:true});
   try {
-    for (const [w,h] of [[1440,900],[390,844],[320,568]]) {
-      await check(browser,pathToFileURL(process.argv[2]).href,w,h);
+    const url = pathToFileURL(process.argv[2]).href;
+    for (const [w,h] of [[1440,900],[761,620],[390,844],[320,568]]) {
+      await check(browser,url,w,h);
     }
+    const ctx = await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:568}});
+    const page = await ctx.newPage();
+    await page.goto(url);
+    assert.equal(await page.locator("main").isVisible(),false);
+    const warning = page.locator("#jsRequired");
+    assert.match(await warning.innerText(),/Enable JavaScript/);
+    assert.match(await warning.locator('[lang="bn"]').innerText(),/জাভাস্ক্রিপ্ট/);
+    const box = await warning.boundingBox();
+    assert.ok(box && box.x >= 0 && box.y >= 0 && box.x+box.width <= 320 && box.y+box.height <= 568);
+    await ctx.close();
+    console.log("Bilingual warning with scripts disabled passed");
   } finally {
     await browser.close();
   }

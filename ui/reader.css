@@ -21,6 +21,10 @@
 [hidden] {display:none!important}
 html,body,h1,h2,h3,h4,p,dl,dd {margin:0}
 body {height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body:has(#jsRequired) {overflow:auto}
+body:has(#jsRequired) > :not(noscript) {display:none}
+#jsRequired {margin:8vw auto;padding:1.5rem;max-width:30rem;font-size:18px;line-height:1.7}
+#jsRequired p + p {margin-top:1rem}
 button,input,select {font:inherit;color:inherit}
 button,select {cursor:pointer}
 button {background:none;border:0;border-radius:6px;padding:0}
@@ -210,6 +214,10 @@ dialog dd {text-align:right}
   #dimensions {display:none}
   :root {--pad:13px}
   .switch button {padding:0 7px;font-size:12px}
+}
+@media (min-width:761px) and (max-width:850px) {
+  .stage-head {min-height:76px}
+  .pageTitle h2 {white-space:normal;font-size:15px}
 }
 @media (max-width:760px) {
   :root {--head:53px;--tools:48px;--pad:15px}
