@@ -1,0 +1,53 @@
+# Can a digit comparison be trusted on a fragment?
+
+[Plan 10](plan-10.md) isolates field boundaries. Keep that study's
+primary comparison unchanged. Before receiving predictions, record
+this separate secondary question. How often can the [unchanged
+printed-digit check](digits.md) help on each path, and how often might
+agreement on an incomplete word mislead someone reading a field?
+
+No model calls, changes to any method, training, new data, selection or
+tuning. This is a Reader-only replay on the same repeated observations,
+with no deployment or change to either interface.
+
+## 1. Freeze the secondary audit
+
+- Reuse the pinned input manifest and all twenty prediction files from
+  the paired trial. Stop on failed integrity checks. Use only the image
+  pixels, observed word texts and their boxes to run the exact
+  [existing comparison](../bench/digits/numerals.py). Treat each crop
+  as a page with one line. Join its words with spaces only for the line
+  field required by the interface. The observer supplies no independent
+  line transcript. Keep empty predictions. Reuse identical ordered
+  word sequences and boxes only within one image.
+- Freeze a digest of ordered decisions before reading reference text.
+  Then verify the complete primary score, geometry and aggregate
+  endpoints. Fail on missing comparison tools. Report aggregates only.
+- On the 4,096 positive fields, use the existing whole-word scoring rule.
+  Count exact suggestions, loss of a previously exact result, changes
+  from one wrong string to another, false agreements, separate decimal
+  sequence gains and harms, controls with formatting, and changes on
+  wrong readings at raw probability ≥ 0.99. Keep both single-script
+  and alternating subsets, and count distinct groups with help.
+- In split cases count both individual agreements and suggestions.
+  How many split fields have agreement on **every** fragment, including
+  all non-digit fragments in the denominator? A field qualifies only
+  if every word received explicit agreement. Never count it as an
+  agreement on a whole field.
+- For two-code controls separate a one-word merge from two located
+  outputs, omissions, extras and other placement failures. Report
+  agreements and suggestions on merged outputs and correct or harmful
+  comparisons on both separately located words. Include empty-field
+  controls. Give no single-field credit for any of these cases.
+- Test the accounting with invented doubles before using the predictions.
+  Record the revision and an independent Codex review of the plan,
+  implementation and results.
+
+## 2. Report the limits
+
+Run the frozen audit on both pinned image environments. Compare digests
+and report disagreements. Show all checkpoints and both paths, distinguish
+repeated observations from unique values and keep control failures
+visible. State what a product may infer from a single word, a split,
+a merge or a missing check. Do not substitute the suggested text or
+claim an accuracy gain from a hypothetical replacement.
