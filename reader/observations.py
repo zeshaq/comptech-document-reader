@@ -1,0 +1,177 @@
+"""Local review observations. No references, quality thresholds or automatic repairs."""
+from collections import defaultdict
+import json
+
+from . import digits
+from .extraction import extract_page
+
+
+def _require(ok):
+    if not ok:
+        raise ValueError("Invalid review evidence or field settings")
+
+
+def cell_id(table, cell):
+    return f"{table['id']}.{cell['row']}.{cell['column']}"
+
+
+def _ref(word):
+    return word["line_index"], word["word_index"]
+
+
+def _settings(settings, fields):
+    known = {item["id"]: item["kind"] for item in fields}
+    _require(type(settings) is dict and settings.keys() <= known.keys())
+    for key, rule in settings.items():
+        _require(type(rule) is dict and rule.keys() <= {"required", "digits"}
+                 and type(rule.get("required", False)) is bool)
+        length = rule.get("digits")
+        _require(length is None or (type(length) is int and 1 <= length <= digits.MAX_LENGTH
+                                    and known[key] == "id"))
+
+
+def _issue(code, box, refs, field_id=None, cell_id=None):
+    return dict(code=code, box=box, refs=[list(pair) for pair in refs],
+                field_id=field_id, cell_id=cell_id)
+
+
+def _distinct(a, b):
+    return (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1])
+
+
+def _field_reason(item, rule):
+    """Inspect an expected single identifier without joining its pieces."""
+    words = item["words"]
+    if not words:
+        if item["status"] == "empty" and rule.get("required"):
+            return "required"
+        return None
+    length = rule.get("digits")
+    if length is None:
+        return None
+    codes = [digits.describe(w["text"]) for w in words]
+    if len(words) > 1:
+        if all(codes):
+            if all(len(w["text"]) == length for w in words):
+                return "multiple"
+            return "split"
+        return "unexpected"
+    if not codes[0]:
+        return "unexpected"
+    if len(words[0]["text"]) != length:
+        return "length"
+    return None
+
+
+def _targets(result, settings, issues, check):
+    """Record ownership using exact word occurrences, including conflicting ones."""
+    owners = defaultdict(list)
+    for item in result["fields"]:
+        check()
+        key = item["id"]
+        refs = [_ref(w) for w in item["words"]]
+        for ref in refs:
+            owners[ref].append((key, None, item))
+        for code in item["issues"]:
+            if code != "line_conflict":
+                issues.append(_issue(code, item["box"], refs, field_id=key))
+        reason = _field_reason(item, settings.get(key, {}))
+        if reason:
+            issues.append(_issue(reason, item["box"], refs, field_id=key))
+    for table in result["tables"]:
+        check()
+        for code in table["issues"]:
+            if code != "crossing" or not table["unassigned_words"]:
+                issues.append(_issue(code, table["box"], []))
+        for word in table["unassigned_words"]:
+            issues.append(_issue("crossing", word["box"], [_ref(word)]))
+        for cell in table["cells"]:
+            key = cell_id(table, cell)
+            refs = [_ref(w) for w in cell["words"]]
+            for ref in refs:
+                owners[ref].append((None, key, cell))
+            for code in cell["issues"]:
+                if code != "line_conflict":
+                    issues.append(_issue(code, cell["box"], refs, cell_id=key))
+    for code in result["warnings"]:
+        issues.append(_issue(code, None, []))
+    return owners
+
+
+def _line_disputes(i, line):
+    """Dispute only the changed word positions. A line-only insertion has no box."""
+    tokens = [(token, j) for j, word in enumerate(line["words"]) for token in word["text"].split()]
+    a, b = [t for t, j in tokens], line["text"].split()
+    if a == b:
+        return
+    if len(a) == len(b):
+        indexes = [k for k in range(len(a)) if a[k] != b[k]]
+    else:
+        left, end = 0, 0
+        while left < min(len(a), len(b)) and a[left] == b[left]:
+            left += 1
+        while end < min(len(a), len(b))-left and a[-end-1] == b[-end-1]:
+            end += 1
+        indexes = range(left, len(a)-end)
+    if not indexes:
+        yield dict(_issue("line_conflict", None, []), line_index=i)
+    for j in dict.fromkeys(tokens[k][1] for k in indexes):
+        yield _issue("line_conflict", line["words"][j]["box"], [(i, j)])
+
+
+def _changes(page, comparisons, owners, issues):
+    """A reciprocal pair of alternatives can indicate misassignment. Never swap values."""
+    changes = defaultdict(list)
+    for item in comparisons["items"]:
+        i, j = ref = _ref(item)
+        word = page["lines"][i]["words"][j]
+        links = owners[ref]
+        field, cell = links[0][:2] if len(links) == 1 else (None, None)
+        if item["status"] == "differs":
+            changes[word["text"], item["candidate"]["text"]].append((ref, word, field, cell))
+        elif item.get("reason") in ("length_limit", "page_limit", "box_limit", "unavailable"):
+            issues.append(_issue("unconfirmed", word["box"], [ref], field, cell))
+    for (text, alt), matches in changes.items():
+        others = changes.get((alt, text), ())
+        for ref, word, field, cell in matches:
+            swap = (len(matches) == len(others) == 1 and (field or cell)
+                    and any(others[0][2:]) and others[0][2:] != (field, cell)
+                    and _distinct(word["box"]["bounds"], others[0][1]["box"]["bounds"]))
+            code = "possible_swap" if swap else "digit_difference"
+            issues.append(_issue(code, word["box"], [ref], field, cell))
+
+
+def review_page(page, width, height, pixels, *, template=None, settings=None, check=lambda: None):
+    """Extract and check one caller-bound page in its reading frame.
+
+    settings maps field IDs to optional required and digits constraints.
+    Recompute comparisons from these exact pixels. Any supplied digit report
+    must agree, including its page and version. No normalisation replaces OCR.
+    """
+    result = extract_page(page, width, height, pixels, template=template, check=check)
+    settings = {} if settings is None else settings
+    _settings(settings, result["fields"])
+    checks = digits.compare_page(width, height, pixels, page["lines"], check)
+    checks.update(page=page["page"], copy_version=page["copy_version"])
+    if "digit_checks" in page:
+        _require(json.dumps(checks, sort_keys=True) == json.dumps(page["digit_checks"], sort_keys=True))
+    issues = []
+    owners = _targets(result, settings, issues, check)
+    checked = {_ref(item) for item in checks["items"]}
+    for i, line in enumerate(page["lines"]):
+        check()
+        issues.extend(_line_disputes(i, line))
+        for j, word in enumerate(line["words"]):
+            ref = i, j
+            if not any(c.isdigit() for c in word["text"]):
+                continue
+            if ref not in checked:
+                issues.append(_issue("unconfirmed", word["box"], [ref]))
+            links = owners[ref]
+            if len(links) > 1:
+                boxes = [item["box"]["bounds"] for _, _, item in links]
+                disjoint = any(_distinct(a, b) for k, a in enumerate(boxes) for b in boxes[k+1:])
+                issues.append(_issue("merged" if disjoint else "shared_word", word["box"], [ref]))
+    _changes(page, checks, owners, issues)
+    check()
+    return dict(version="observations-v1", extraction=result, checks=checks, issues=issues)
