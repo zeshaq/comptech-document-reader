@@ -96,3 +96,22 @@ An independent Codex reviewer checks this plan and each completed
 step. Record revisions, findings, fixes and tests here. Run the full
 regression suite with the primary and alternate image installations
 and without site packages.
+
+## Plan review
+
+Three independent Codex checks of `12fd5a0` found no blockers. Each
+reviewer looked at another part of the plan before implementing their own.
+
+- On a selected second page with EXIF 6, a raster box [4,2,12,6] mapped to
+  stored [2,3,6,11]. Four probes showed that the existing digit-token check
+  alone skips detached signs and punctuation. Check complete sequences as
+  well as the individual words.
+- All 36 rectangle probes over four turns, three rises and three areas
+  passed. A two-by-two example with overlaps 9/11, 7/13, 7/13 and 3/17
+  loses a valid match under greedy assignment. Keep maximum cardinality,
+  page identity on shared inputs and independent grid checks.
+- Fifteen existing tests and 3,360 orientation probes passed. Map each
+  field and cell independently. Enforce one cell per grid position,
+  page-scoped IDs, visible empties and explicit ambiguity. Scope warning
+  coverage to the affected evidence. Keep unsuccessful reads in the
+  evaluation even when there is nothing to inspect in the viewer.
