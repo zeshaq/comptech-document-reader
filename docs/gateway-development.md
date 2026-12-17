@@ -102,9 +102,27 @@ carries an absolute Unix millisecond deadline, bounded locally. Those
 headers do not exist in the current reader exchange.
 
 The six new pages need four or five calls each. The example limit of three
-calls per minute cannot fit a full page in one quota window. Check aggregate request
-and token budgets, including inline base64, before admitting a live page.
-Coordinate an authenticated test grant or a different batching contract
-before running this experiment. No grant or deployment is enabled here.
-A real endpoint still needs approved weights, reliable word positions and
-scores. Text-only benchmark results do not meet that contract.
+calls per minute would reject call four on every page. In a separate
+offline check, Bengali AI `5df4d308` used its `eval/reader_preflight.py`
+with reader `95ab266`, gateway `bd35eb84c6`, 32-character IDs, inline PNGs
+and a 2,048-token answer limit. We independently reproduced these estimates
+with reader `528dd6a`.
+
+| Example application | Initial tokens per page | Total initial tokens for 28 crops |
+| --- | ---: | ---: |
+| digidoc north AIX-020 | 16,782–22,974 | 121,754 |
+| DataMesh south AIX-021 | 16,786–22,979 | 121,782 |
+
+These are sums of initial reservations before usage corrections. Each
+page fits the example 80,000-token minute budget by itself. The short
+text-only offline experiments used 5,330 tokens for the base and 5,334
+for v1 over all crops. Their different prompt and output format cannot
+predict usage for structured replies.
+
+Prove the single-page exchange with an authenticated model stand-in first.
+Check a whole page's request and token budgets before sending the first
+crop. Coordinate a dedicated test grant or a different batching contract.
+The sample configuration has no live grant. The gateway's current weight
+policy limits deployment to approved Apache 2.0 or MIT weights. Both
+CC BY-SA OCR checkpoints stay in offline evaluation. A real endpoint
+also needs reliable word positions and scores.

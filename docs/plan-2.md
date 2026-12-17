@@ -1,5 +1,10 @@
 # Printed lines · second lab build
 
+**Offline work complete.** The [lab operation](../README.md#reading-one-line-at-a-time)
+maps crops to the original page. The [separate model trials](../bench/line_pages/README.md)
+measured transcription. Real word positions, confidence and gateway integration
+remain open.
+
 The [first GPU trials](../bench/gpu-trials.md) found large omissions on
 whole pages and very few errors after line splitting. The second pass used
 the same four pages, so we need independent layouts. This step tests the
@@ -121,3 +126,11 @@ Independent Codex review at `59a5a7f` reproduced all six original images
 and the baseline counts. Following review, require one hit on both sides
 for a one-to-one pair and include antialiasing. Test a split and a merge
 that cancel in the counts, even though none of the six pages shows that case.
+
+At `528dd6a`, both runs of `python3 -B -m unittest discover -s tests -v`
+passed 64 tests with zero failures, errors or skips. Independent review
+passed 2,000 randomized geometry cases and regenerated all six PNGs and the
+manifest byte-for-byte. The renderer also rejected a one-pixel change on
+each page. The [word comparison](../bench/line_pages/README.md#local-word-positions)
+found 81 one-to-one pairs out of 110 words. Only 12 of 30 words on the two
+Bangla pages had unique pairs. The review found no remaining blocker.
