@@ -117,14 +117,20 @@ def _unfilter(mode, row, previous, step):
             left = row[i-step] if i >= step else 0
             row[i] = (row[i] + (left + up)//2) & 255
     elif mode == 4:
-        for i, up in enumerate(previous):
-            left = row[i-step] if i >= step else 0
-            corner = previous[i-step] if i >= step else 0
-            # Distances from the Paeth estimate. Ties prefer left, then up.
-            dl = abs(up-corner)
-            du = abs(left-corner)
-            dc = abs(left + up - 2*corner)
-            prediction = left if dl <= du and dl <= dc else up if du <= dc else corner
+        for i in range(step):
+            row[i] = (row[i] + previous[i]) & 255
+        for i in range(step, len(row)):
+            left, up, corner = row[i-step], previous[i], previous[i-step]
+            # Paeth chooses the sample nearest left + up - corner.
+            # Compare it to the two midpoints around corner. E.g. when
+            # left < up, 2*(left + up - corner) >= up + corner selects
+            # up, equivalently 3*corner - left - up <= left. An exact
+            # midpoint always favours a side over corner.
+            t = 3*corner - left - up
+            if left < up:
+                prediction = up if t <= left else left if t >= up else corner
+            else:
+                prediction = left if t <= up else up if t >= left else corner
             row[i] = (row[i] + prediction) & 255
     else:
         raise ValueError("Invalid PNG filter")
@@ -180,7 +186,13 @@ def convert(source, *, deadline, cancelled=lambda: False):
     for start in range(0, len(rows), stride):
         check()
         row = bytearray(rows[start+1:start+stride])
-        _unfilter(rows[start], row, previous, step)
+        mode = rows[start]
+        # Up and Paeth with zero residuals repeat the previous row.
+        # In Paeth each reconstructed left byte then equals its corner.
+        if start and mode in (2, 4) and row.count(0) == len(row):
+            pixels.extend(pixels[-w:])
+            continue
+        _unfilter(mode, row, previous, step)
         pixels.extend(_render(row, w, depth, kind, table, key))
         previous = row
     del rows

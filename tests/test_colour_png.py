@@ -112,6 +112,17 @@ class ColourTests(unittest.TestCase):
         check(2, 2, 8, 0, [0, 1, 3, 4, 255, 99], [1, 3, 0, 102])
         check(2, 2, 8, 0, [0, 255, 255, 3, 128, 1], [255, 255, 255, 0])
 
+    def test_repeated_rows_keep_packed_and_uncomposited_neighbours(self):
+        for mode in (2, 4):
+            grey = [pack(line, 2) for line in [[3, 0, 1]]*3 + [[0, 1, 2]]*2 + [[0, 2, 0]]]
+            page = image(header(3, 6, 2, 0), filtered(grey, 1, mode))
+            pixels = [255, 0, 85]*3 + [0, 85, 170]*2 + [0, 170, 0]
+            self.assertEqual(png.decode(convert(page).image_base64), (3, 6, bytes(pixels)))
+            rgba = [bytes([234, 97, 3, alpha, 15, 111, 20, 255]) for alpha in (0, 0, 0, 193, 193, 255)]
+            page = image(header(2, 6, 8, 6), filtered(rgba, 4, mode))
+            expected = bytes(paper(*v) for v in struct.iter_unpack("4B", b"".join(rgba)))
+            self.assertEqual(png.decode(convert(page).image_base64), (2, 6, expected))
+
     def test_single_input_types_and_container_errors_before_inflation(self):
         head = header(1, 1, 8, 0)
         body = chunk(b"IDAT", zlib.compress(b"\x00\xff"))
