@@ -5,6 +5,7 @@ from random import Random
 from . import numeric
 from .geometry import Budget, match, require, shape
 from .schema import STATUSES, VERSION, field_ranges, join, reading
+from .text import Transcripts
 
 
 def _inverted(pairs):
@@ -22,7 +23,7 @@ def _inverted(pairs):
     return bad
 
 
-def _measure(row, result, budget):
+def _measure(row, result, budget, transcripts):
     width, height = row["width"], row["height"]
     ref = reading(row["lines"], width, height, reference=True)
     obs = reading(result["lines"], width, height)
@@ -82,6 +83,7 @@ def _measure(row, result, budget):
         counts["status_"+label] = int(status == label)
     for kind in numeric.KINDS:
         counts["numeric_"+kind] = sum(kind in e["kinds"] for e in events)
+    counts.update(transcripts.measure(ref, obs, row["language"]))
     return counts, events
 
 
@@ -92,6 +94,7 @@ def _report(counts):
         ("raw_word_precision", "raw_exact_words", "emitted_words"),
         ("word_accuracy", "exact_words", "words"),
         ("word_precision", "exact_words", "delivered_words"),
+        ("raw_wer", "raw_word_edits", "raw_reference_tokens"),
         ("raw_line_accuracy", "raw_exact_lines", "lines"),
         ("line_accuracy", "exact_lines", "lines"),
         ("raw_page_accuracy", "raw_exact_pages", "pages"),
@@ -101,6 +104,9 @@ def _report(counts):
         report[key] = counts[top]/counts[bottom] if counts[bottom] else None
     report["word_recall"] = report["word_accuracy"]
     report["raw_word_recall"] = report["raw_word_accuracy"]
+    if "bn_pages" in counts:
+        denominator = counts["bn_reference_clusters"]
+        report["bn_cluster_error_rate"] = counts["bn_cluster_edits"]/denominator if denominator else None
     return report
 
 
@@ -134,13 +140,14 @@ def _intervals(documents, draws):
                 word_accuracy=limits(word_rates), page_accuracy=limits(page_rates))
 
 
-def evaluate(roster, run, *, resamples=0):
+def evaluate(roster, run, *, resamples=0, bn_clusters=False):
     """Return measured counts and index-only diagnostics. Never choose a passing score."""
     require(type(resamples) is int and (resamples == 0 or 100 <= resamples <= 10_000))
     total, pages, budget = Counter(), {}, Budget()
+    transcripts = Transcripts(bn_clusters)
     groups = {key: defaultdict(Counter) for key in ("language", "layout", "format", "document")}
     for row, result in join(roster, run):
-        counts, events = _measure(row, result, budget)
+        counts, events = _measure(row, result, budget, transcripts)
         pages[row["id"]] = dict(status=result["status"], counts=_report(counts), events=events)
         total.update(counts)
         for key, group in groups.items():
@@ -151,4 +158,6 @@ def evaluate(roster, run, *, resamples=0):
         report["by_"+key] = {label: _report(counts) for label, counts in group.items()}
     if resamples:
         report["bootstrap"] = _intervals(groups["document"], resamples)
+    if bn_clusters:
+        report["bn_segmenter_revision"] = transcripts.revision
     return report

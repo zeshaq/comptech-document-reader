@@ -39,6 +39,7 @@ def main():
     parser.add_argument("--roster-sha256", help="check an independently pinned roster digest")
     parser.add_argument("--revision", help="check the predeclared run revision")
     parser.add_argument("--resamples", type=int, default=0, help="optional document bootstrap draws")
+    parser.add_argument("--bn-clusters", action="store_true", help="use the pinned local segmenter on bn pages")
     parser.add_argument("--details", action="store_true", help="include private page and document indices")
     args = parser.parse_args()
     try:
@@ -48,7 +49,7 @@ def main():
             require(args.roster_sha256 == run.get("roster_sha256"))
         if args.revision is not None:
             require(args.revision == run.get("revision"))
-        report = evaluate(roster, run, resamples=args.resamples)
+        report = evaluate(roster, run, resamples=args.resamples, bn_clusters=args.bn_clusters)
     except (OSError, ValueError, TypeError, RecursionError):
         raise SystemExit("Cannot verify the pilot inputs.") from None
     if not args.details:

@@ -37,6 +37,7 @@ result = evaluate(roster, run)
 assert result["total"]["numeric_script"] == 1
 assert result["total"]["covered_numeric_errors"] == 1
 assert result["total"]["exact_words"] == 0
+assert result["total"]["raw_word_edits"] == 1
 ```
 
 ## Run on two files
@@ -171,7 +172,55 @@ affect assignment.
   `numeric_errors` is the sum of covered and silent events. A zero silent
   count cannot establish zero future risk.
 
-### Limits and uncertainty
+## Measure the raw transcript
+
+The [transcript cross-check](../../docs/plan-14.md) uses each line's
+original `text` in reading order. A line break separates tokens. Split
+on whitespace after NFC, keeping case, punctuation and digit script.
+In particular, `।` and `৷` remain distinct. A moved box with unchanged
+text can lose placement credit while leaving transcript accuracy intact.
+When a line disagrees with its word boxes, this diagnostic measures the
+line. Corrections, suggestions and review flags never change it.
+
+Each page and group includes `raw_reference_tokens`,
+`raw_transcript_tokens` and `raw_word_edits`. Compute the minimum number
+of insertions, deletions and substitutions on each page, at unit cost.
+A failed or missing reading loses every reference token. All tokens
+added on a blank reference count in both `raw_blank_insertions` and
+`raw_word_edits`. Sum page edits and reference tokens separately before
+dividing for the word error rate, `raw_wer`. The rate can exceed one and
+is null when the reference count is zero.
+
+### Optional Bangla cluster checks
+
+Pass `--bn-clusters` or `evaluate(roster, run, bn_clusters=True)` to
+include only pages labelled `bn` in a separate cluster error rate. Word
+diagnostics still cover every page. This option needs Git and the local
+`~/comptech-bengali-ai` checkout for Bangla pages. The
+[existing loader](../evaluate.py) checks the SHA-256 of `eval/gcer.py`
+at revision `b48b05717be286a73813240686cd9fa42e9aea4d` before executing
+that blob. The default path uses no sibling code. An unavailable or
+unverified segmenter stops a requested Bangla comparison.
+
+The segmenter groups common Bangla consonant combinations, vowel signs
+and marks. For example, `শিক্ষা প্রশ্ন` has five units, `শি`, `ক্ষা`, one
+space, `প্র` and `শ্ন`. The benchmark supplies the NFC tokens joined by
+single spaces and skips the segmenter's separate punctuation folding.
+Its regular expression approximates written syllables. It can group
+consonants across a non-joiner and treats unrecognised nonspace code
+points individually. It cannot establish glyph visibility or identify
+the language of a mixed span. A language-specific rate within mixed
+pages needs separately labelled spans.
+
+The opt-in report adds `bn_segmenter_revision`, `bn_pages`,
+`bn_reference_clusters`, `bn_transcript_clusters`, `bn_cluster_edits`,
+`bn_blank_insertions` and `bn_cluster_error_rate`. The revision appears
+once at the top level. Other counts follow the word pooling rules.
+Groups without Bangla pages have zero cluster counts and a null rate.
+If there are no Bangla pages the segmenter stays unloaded and the
+revision is null.
+
+## Limits and uncertainty
 
 Each file has a 64 MiB cap. Allow up to 10,000 pages, 16,384 pixels per
 side, 256 lines, 2,048 words, fields or region flags per page, 4,096
@@ -182,6 +231,13 @@ positions. A component needs an integer scale of at most 4,096 bits.
 Inspect at most 65,536 intervening word positions in fragmented fields
 on one page.
 Exceeding a budget aborts scoring. No page silently drops out.
+
+The edit counter keeps adjacent cost differences in compact bit vectors.
+It discards identical prefixes and suffixes before comparing the
+middle. The shorter remaining sequence can have at most 16,384 units.
+The sum of remaining length products across both diagnostics is capped
+at 2³⁴ per run. Each optional Bangla transcript is limited to 65,536
+code points after whitespace normalization.
 
 For an optional document bootstrap, pass `--resamples 1000` or
 `evaluate(roster, run, resamples=1000)`. Draw whole documents with
