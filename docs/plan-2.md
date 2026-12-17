@@ -51,3 +51,15 @@ accounting are available. Keep application traffic out of raw model tests.
 4. Run the full suite and archived offline checks. Record independent plan
    and code review findings, fixes and exact revisions. No downloads,
    hosted calls, new listeners outside loopback or changes to sibling repos.
+
+## Independent plan review · 17 December 2026
+
+At `d3909d7` the 38 baseline tests passed. Review found the scripted
+gateway reused one ID per reader call and reproduced an integer overflow
+when serializing the sum of two otherwise accepted token counts. Keep the
+original call ID, use a random per-request crop version prefix with a line
+index, and require a distinct gateway ID per reply. Bound each line's token
+counts to signed 32-bit nonnegative values. Check the remaining reply budget
+before connecting. Verify concurrent same-sized pages, the 80-character ID
+limit, 4 and 5 blank rows, odd gaps, 32 and 33 lines, and rotated pixels
+whose prepared PNG exceeds the upload limit.

@@ -6,6 +6,8 @@ from . import png
 VERSION = "contrast-v1"
 MAX_REGIONS = 1024
 MAX_SIDE = 4096
+MAX_LINES = 32
+MIN_CONTRAST = 16
 
 
 def spans(mask, gap):
@@ -51,7 +53,14 @@ def regions(width, height, pixels):
 
 
 def prepare(width, height, pixels, clockwise=0):
-    if max(width, height) > MAX_SIDE:
+    page, _ = prepare_with_pixels(width, height, pixels, clockwise)
+    return page
+
+
+def prepare_with_pixels(width, height, pixels, clockwise=0):
+    """Return the prepared copy and its raster, even when it exceeds the upload limit."""
+    if not (0 < width <= MAX_SIDE and 0 < height <= MAX_SIDE
+            and width * height == len(pixels) <= png.MAX_PIXELS):
         raise ValueError
     if type(clockwise) is not int or clockwise not in (0, 90, 180, 270):
         raise ValueError
@@ -63,13 +72,52 @@ def prepare(width, height, pixels, clockwise=0):
             pixels = pixels[::-1]
         width, height = height, width
     low, high = min(pixels), max(pixels)
-    if high - low >= 16:
+    if high - low >= MIN_CONTRAST:
         scale = bytes(max(0, min(255, round((i-low)*255/(high-low)))) for i in range(256))
         pixels = pixels.translate(scale)
     version = f"{VERSION}-cw{clockwise}" if clockwise else VERSION
-    return dict(copy_version=version, clockwise=clockwise, page=1, width=width, height=height,
+    page = dict(copy_version=version, clockwise=clockwise, page=1, width=width, height=height,
                 coordinates="pixels-top-left", image_base64=png.encode(width, height, pixels, limit=png.MAX_COPY_BYTES),
-                regions=regions(width, height, pixels) if high - low >= 16 else [])
+                regions=regions(width, height, pixels) if high - low >= MIN_CONTRAST else [])
+    return page, pixels
+
+
+def line_bands(width, height, pixels):
+    """Full-width [top, bottom) ranges in prepared pixels. None means overflow."""
+    if max(pixels) - min(pixels) < MIN_CONTRAST:
+        return []
+    # Keep all strokes, including long Bangla headlines. This path assumes one
+    # text column with clear horizontal gaps, without a table or border.
+    rows = bytes(min(pixels[y*width:(y+1)*width]) < 128 for y in range(height))
+    bands = list(spans(rows, 4))
+    if len(bands) > MAX_LINES:
+        return None
+    crops = []
+    for index, (top, bottom) in enumerate(bands):
+        # Split narrow gutters at the midpoint so padding cannot duplicate ink.
+        start = (bands[index-1][1] + top) // 2 if index else 0
+        stop = (bottom + bands[index+1][0]) // 2 if index+1 < len(bands) else height
+        crops.append((max(top-10, start), min(bottom+10, stop)))
+    return crops
+
+
+def line_png(width, pixels, top, bottom):
+    """Encode a band of the prepared raster without re-reading the upload."""
+    return png.encode(width, bottom-top, pixels[top*width:bottom*width], limit=png.MAX_COPY_BYTES)
+
+
+def original_bounds(bounds, width, height, clockwise):
+    """Undo the reading copy's turn. Width and height are those of the copy."""
+    left, top, right, bottom = bounds
+    if clockwise == 90:
+        return [top, width-right, bottom, width-left]
+    if clockwise == 180:
+        return [width-right, height-bottom, width-left, height-top]
+    if clockwise == 270:
+        return [height-bottom, left, height-top, right]
+    if clockwise == 0:
+        return list(bounds)
+    raise ValueError
 
 
 def overlap(a, b):

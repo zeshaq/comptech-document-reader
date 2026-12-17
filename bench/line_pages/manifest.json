@@ -1,0 +1,507 @@
+{
+  "dataset": "synthetic-line-pages-1",
+  "pages": {
+    "en-walk": {
+      "image_sha256": "d81a9de914cfe0b68dabb8b8a2c387fccfbfb8efb7c9e01c769110da825b61f0",
+      "width": 590,
+      "height": 179,
+      "clockwise": 0,
+      "background": 255,
+      "lines": [
+        {
+          "text": "Night garden walk",
+          "script": "Latin",
+          "bounds": [
+            37,
+            6,
+            397,
+            45
+          ],
+          "original_bounds": [
+            37,
+            6,
+            397,
+            45
+          ]
+        },
+        {
+          "text": "Meet by the silver gate at 7:15 pm.",
+          "script": "Latin",
+          "bounds": [
+            22,
+            69,
+            487,
+            98
+          ],
+          "original_bounds": [
+            22,
+            69,
+            487,
+            98
+          ]
+        },
+        {
+          "text": "Bring a torch and a jacket.",
+          "script": "Latin",
+          "bounds": [
+            22,
+            106,
+            374,
+            135
+          ],
+          "original_bounds": [
+            22,
+            106,
+            374,
+            135
+          ]
+        },
+        {
+          "text": "Rain? We will meet inside.",
+          "script": "Latin",
+          "bounds": [
+            63,
+            154,
+            349,
+            172
+          ],
+          "original_bounds": [
+            63,
+            154,
+            349,
+            172
+          ]
+        }
+      ]
+    },
+    "en-kite": {
+      "image_sha256": "3f4b11949a80fc669750b529fdbfaa1a09ada8dfcbfa76dd9c45b32326296980",
+      "width": 550,
+      "height": 265,
+      "clockwise": 180,
+      "background": 255,
+      "lines": [
+        {
+          "text": "Paper kite workshop",
+          "script": "Latin",
+          "bounds": [
+            77,
+            32,
+            433,
+            66
+          ],
+          "original_bounds": [
+            117,
+            199,
+            473,
+            233
+          ]
+        },
+        {
+          "text": "Fold the blue strip in half.",
+          "script": "Latin",
+          "bounds": [
+            21,
+            83,
+            362,
+            111
+          ],
+          "original_bounds": [
+            188,
+            154,
+            529,
+            182
+          ]
+        },
+        {
+          "text": "Tie two knots near the tail.",
+          "script": "Latin",
+          "bounds": [
+            21,
+            123,
+            376,
+            144
+          ],
+          "original_bounds": [
+            174,
+            121,
+            529,
+            142
+          ]
+        },
+        {
+          "text": "Leave 15 cm of string.",
+          "script": "Latin",
+          "bounds": [
+            21,
+            153,
+            310,
+            181
+          ],
+          "original_bounds": [
+            240,
+            84,
+            529,
+            112
+          ]
+        },
+        {
+          "text": "Check the wind first!",
+          "script": "Latin",
+          "bounds": [
+            98,
+            215,
+            342,
+            235
+          ],
+          "original_bounds": [
+            208,
+            30,
+            452,
+            50
+          ]
+        }
+      ]
+    },
+    "bn-festival": {
+      "image_sha256": "41264e85bf3b4ec6f98923a69aac729961e74de4b5aa661e22eab8def0885967",
+      "width": 255,
+      "height": 570,
+      "clockwise": 90,
+      "background": 255,
+      "lines": [
+        {
+          "text": "নৌকা উৎসব",
+          "script": "Bengali",
+          "bounds": [
+            116,
+            14,
+            380,
+            60
+          ],
+          "original_bounds": [
+            14,
+            190,
+            60,
+            454
+          ]
+        },
+        {
+          "text": "শুক্রবার সকাল ৯টায়",
+          "script": "Bengali",
+          "bounds": [
+            42,
+            90,
+            381,
+            129
+          ],
+          "original_bounds": [
+            90,
+            189,
+            129,
+            528
+          ]
+        },
+        {
+          "text": "দক্ষিণ ঘাটে দেখা হবে।",
+          "script": "Bengali",
+          "bounds": [
+            42,
+            135,
+            399,
+            176
+          ],
+          "original_bounds": [
+            135,
+            171,
+            176,
+            528
+          ]
+        },
+        {
+          "text": "সঙ্গে পানির বোতল আনুন।",
+          "script": "Bengali",
+          "bounds": [
+            29,
+            200,
+            400,
+            244
+          ],
+          "original_bounds": [
+            200,
+            170,
+            244,
+            541
+          ]
+        }
+      ]
+    },
+    "bn-faded": {
+      "image_sha256": "7b4a42ae6da8d15e943ebc1bea92de05087f53f275527420b5f5f063d53542e9",
+      "width": 680,
+      "height": 341,
+      "clockwise": 0,
+      "background": 237,
+      "lines": [
+        {
+          "text": "চিত্রাঙ্কন প্রতিযোগিতা",
+          "script": "Bengali",
+          "bounds": [
+            29,
+            21,
+            437,
+            77
+          ],
+          "original_bounds": [
+            29,
+            21,
+            437,
+            77
+          ]
+        },
+        {
+          "text": "স্থানীয় শিল্পকেন্দ্র",
+          "script": "Bengali",
+          "bounds": [
+            32,
+            91,
+            253,
+            133
+          ],
+          "original_bounds": [
+            32,
+            91,
+            253,
+            133
+          ]
+        },
+        {
+          "text": "প্রথম পর্ব শুরু সকাল ১০টায়।",
+          "script": "Bengali",
+          "bounds": [
+            64,
+            168,
+            476,
+            207
+          ],
+          "original_bounds": [
+            64,
+            168,
+            476,
+            207
+          ]
+        },
+        {
+          "text": "কাগজ ও রং আমরা দেব।",
+          "script": "Bengali",
+          "bounds": [
+            64,
+            218,
+            422,
+            248
+          ],
+          "original_bounds": [
+            64,
+            218,
+            422,
+            248
+          ]
+        },
+        {
+          "text": "বৃষ্টির দৃশ্য আঁকো।",
+          "script": "Bengali",
+          "bounds": [
+            64,
+            266,
+            318,
+            314
+          ],
+          "original_bounds": [
+            64,
+            266,
+            318,
+            314
+          ]
+        }
+      ]
+    },
+    "mixed-birds": {
+      "image_sha256": "4a9afd991a2fa7777db9a20c0a3064f45d5d96956fccba0d3768a191d5fc2f3a",
+      "width": 278,
+      "height": 530,
+      "clockwise": 270,
+      "background": 255,
+      "lines": [
+        {
+          "text": "Bird count পাখি গণনা",
+          "script": "Mixed",
+          "bounds": [
+            12,
+            12,
+            390,
+            50
+          ],
+          "original_bounds": [
+            228,
+            12,
+            266,
+            390
+          ]
+        },
+        {
+          "text": "চড়ুই Sparrow ২১",
+          "script": "Mixed",
+          "bounds": [
+            47,
+            73,
+            284,
+            118
+          ],
+          "original_bounds": [
+            160,
+            47,
+            205,
+            284
+          ]
+        },
+        {
+          "text": "বক Heron ১২",
+          "script": "Mixed",
+          "bounds": [
+            47,
+            126,
+            240,
+            152
+          ],
+          "original_bounds": [
+            126,
+            47,
+            152,
+            240
+          ]
+        },
+        {
+          "text": "মাছরাঙা Kingfisher ৩",
+          "script": "Mixed",
+          "bounds": [
+            47,
+            160,
+            342,
+            194
+          ],
+          "original_bounds": [
+            84,
+            47,
+            118,
+            342
+          ]
+        },
+        {
+          "text": "মোট Total ৩৬",
+          "script": "Mixed",
+          "bounds": [
+            92,
+            226,
+            299,
+            261
+          ],
+          "original_bounds": [
+            17,
+            92,
+            52,
+            299
+          ]
+        }
+      ]
+    },
+    "mixed-club": {
+      "image_sha256": "e37a92254b33121775c6b921b9d15158ea728097c9a8add94998974229f49b1a",
+      "width": 620,
+      "height": 261,
+      "clockwise": 0,
+      "background": 255,
+      "lines": [
+        {
+          "text": "পাঠচক্র Book club",
+          "script": "Mixed",
+          "bounds": [
+            28,
+            0,
+            415,
+            44
+          ],
+          "original_bounds": [
+            28,
+            0,
+            415,
+            44
+          ]
+        },
+        {
+          "text": "শুরু Start 4 pm",
+          "script": "Mixed",
+          "bounds": [
+            75,
+            75,
+            303,
+            108
+          ],
+          "original_bounds": [
+            75,
+            75,
+            303,
+            108
+          ]
+        },
+        {
+          "text": "নীল ঘর Blue room",
+          "script": "Mixed",
+          "bounds": [
+            75,
+            123,
+            354,
+            155
+          ],
+          "original_bounds": [
+            75,
+            123,
+            354,
+            155
+          ]
+        },
+        {
+          "text": "Bring a poem.",
+          "script": "Latin",
+          "bounds": [
+            18,
+            184,
+            219,
+            214
+          ],
+          "original_bounds": [
+            18,
+            184,
+            219,
+            214
+          ]
+        },
+        {
+          "text": "প্রিয় কবিতা নিয়ে এসো।",
+          "script": "Bengali",
+          "bounds": [
+            18,
+            224,
+            362,
+            261
+          ],
+          "original_bounds": [
+            18,
+            224,
+            362,
+            261
+          ]
+        }
+      ]
+    }
+  }
+}
