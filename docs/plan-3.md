@@ -145,7 +145,7 @@ This is a conservative refusal for unsupported texture in this experiment.
 
 Uniform paper, faint edges, broad strokes, noise, overflow, cancellation,
 each quarter turn and known inclinations are covered in `tests/test_scan.py`.
-All six tests pass. The implementation has no HTTP entry point at this stage.
+All six tests passed at `3e59025`. The implementation has no HTTP entry point at this stage.
 
 ### Review and development comparison
 
@@ -210,3 +210,12 @@ Run `python3 -B -m bench.scans.compare --evaluation --details` with the
 system renderer. Keep the report digest, both controls, errors, blank
 controls and unfavourable differences. A re-run at the same fixed revision
 may verify the result. Any further detector work needs a new reservation.
+
+Independent freeze review of `adeab3f` reproduced the full development
+report and all 24 scan tests, including ten detector tests. Eight stress
+cases ran in 50–815 ms, with at most 71 ms between checkpoints. All 115
+cancellation checks passed. No blocker remained for the fixed comparison.
+
+The [independent results](../bench/scans/README.md) support testing a
+separate [scanned-line operation](plan-4.md). Preserve the tested methods
+and settings, including the clean-page regression.
