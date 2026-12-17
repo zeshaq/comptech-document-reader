@@ -1,0 +1,74 @@
+{
+  "bn-01": {
+    "width": 523,
+    "height": 276,
+    "words": 20,
+    "sha256": "d90ffc7214853acaf788410ced03afa2097255fa222e6f3b7a67e6c4586526fc"
+  },
+  "bn-02": {
+    "width": 345,
+    "height": 227,
+    "words": 22,
+    "sha256": "81624a3057c031047dd73665f1d93888988a0b7009da2c0e8dd6a1f1131973c3"
+  },
+  "bn-03": {
+    "width": 673,
+    "height": 293,
+    "words": 26,
+    "sha256": "39acf3ac9b3ccf205c862ef9923a19259d59df52776b87183f486712e103b25f"
+  },
+  "bn-04": {
+    "width": 305,
+    "height": 211,
+    "words": 23,
+    "sha256": "e5ae7903024bff7f101828adf65b949d0b89b3389c824261579416142f622d41"
+  },
+  "en-01": {
+    "width": 615,
+    "height": 261,
+    "words": 26,
+    "sha256": "06e569f85f6def51072d556228736883316fb87de57be3cc46c4af8523153013"
+  },
+  "en-02": {
+    "width": 373,
+    "height": 208,
+    "words": 23,
+    "sha256": "48cb75a765f757b96f62d49e189da2c613b8eaec3aea1122a607b5bc4351ab2f"
+  },
+  "en-03": {
+    "width": 556,
+    "height": 276,
+    "words": 24,
+    "sha256": "82a2a01ce0fca0c4fa8fd0927b899378ffedc36e2683cceed5c04d069154a7da"
+  },
+  "en-04": {
+    "width": 357,
+    "height": 196,
+    "words": 25,
+    "sha256": "2c72acd8f39383ddda1e6aafb0fd94dc085cf0c20a8886f9da69ca9b64983a7c"
+  },
+  "mixed-01": {
+    "width": 544,
+    "height": 277,
+    "words": 20,
+    "sha256": "cb0855370233ab91d6db3771fd073c4b106b0961abcc87286d45ee2550aaa732"
+  },
+  "mixed-02": {
+    "width": 493,
+    "height": 225,
+    "words": 18,
+    "sha256": "8a645911d71b08a73042caa40b69715e2e552c3f1ca6608729cbafa042988fe3"
+  },
+  "mixed-03": {
+    "width": 636,
+    "height": 301,
+    "words": 24,
+    "sha256": "712fefbf73f43c47bdf5d77762f4c8a226c67d64cfe6316c9bfc156d15b1d75d"
+  },
+  "mixed-04": {
+    "width": 327,
+    "height": 212,
+    "words": 21,
+    "sha256": "c704d5312eff9fba22c85b420c3c962743aa4ee82a36cc53fb3ceefd1f02aa6d"
+  }
+}
