@@ -1,0 +1,106 @@
+# Authenticated Reader trial on loopback
+
+The [roadmap](roadmap.md) asks for one authenticated page and a traceable
+receipt. Start from Reader `cc6456c` and the separate gateway branch at
+`de75435d9af8e22bb0300cb609b98ed98b3f6e65`. Its opt-in route is described in
+`docs/comptech/plan-document-reader.md` there. The shipped gateway rules
+still have no Reader grant. This is a local proof of the exchange using
+invented pages and a scripted private server. It measures no OCR accuracy.
+
+## Scope
+
+Keep the new code in an optional offline trial. Leave the scripted HTTP
+server, the viewer, the three lab protocols and gateway checkout unchanged.
+No public listener, proxy, external issuer, real credentials, GPU, grant,
+download, hosted service, fallback or deployment. Use throwaway keys and
+test certificates, two distinct local issuers, one gateway process and
+separate in-memory record keepers. Allow connections only to ephemeral
+IPv4 loopback ports. The trial bypasses normal gateway startup and persistent
+disk records. It cannot qualify a live installation.
+
+### 1. Send one bounded request and validate the evidence
+
+Write failing tests first. Use the [fixture page](../tests/fixtures/request.json)
+and its [scripted reading](../tests/fixtures/gateway.json). Start with
+lab-2 `original-v1`, then contrast and all three quarter turns. Pin the
+original, each outgoing PNG and the exact instruction by version. Reuse
+Reader's existing PNG, preparation and prompt builders. Change only the
+model to `reader-synthetic-<40 lowercase hexadecimal digits>` and generate
+fresh 32-digit lowercase hexadecimal call and correlation IDs. Retain
+the exact JSON spacing, `offline` and `synthetic`. Enforce one PNG, at
+most 4,096 per side, 2,000,000 pixels, 1,048,576 original or 2,008,192
+prepared bytes and 3,000,000 wire bytes. Check request count and total
+initial reservation against the configured page allowance before I/O.
+Count half the wire bytes rounded up plus 2,048 per answer. The gateway
+owns the actual limits and may still deny the request.
+
+Require a single successful, non-refused assistant completion, exactly
+one gateway call ID and one revision matching the configured release.
+Ignore neither conflicting headers nor duplicate JSON keys. Never use
+the completion ID or `x-request-id` as a receipt. Check the response
+model, revision, counts and sum, exact page and copy version, scripts,
+nonempty text, raw confidence, word containment and pixel coordinates.
+Use Reader's own evidence validation. Map prepared coordinates back to
+the source. Reject missing geometry, guessed scores, lossy numbers,
+fenced answers and plain OCR. Retain a valid acknowledgement and verified
+usage if content then fails validation. Return no text, image, coordinates
+or arbitrary gateway error on failure.
+
+### 2. Prove identity and transport
+
+Verify a short-lived signed caller token for a Reader-specific audience
+against locally provisioned keys. Match the verified application to one
+configured tuple. Compare all three body fields to that tuple. Only then
+select the separate gateway service token. Never forward the caller token
+or use a name in the body, an unverified claim or a test header to pick a
+credential. Separate signing keys and audiences. Reject mismatched,
+expired, overlong, ambiguous or incomplete credentials.
+
+| Installation | Product | Feature | Gateway issuer and application |
+| --- | --- | --- | --- |
+| north | digidoc | AIX-020 | digidoc-north/reader-aix-020 |
+| south | DataMesh | AIX-021 | datamesh-south/reader-aix-021 |
+
+Verify TLS trust, hostname and exact leaf digest **before** sending the
+service token or image on every connection. Use only the fixed HTTPS
+chat path. Enforce one monotonic deadline of at most two seconds through
+preparation, connect, send, receipt and validation. Send one matching
+absolute Unix millisecond `X-Comptech-Deadline-Ms`. Cancel promptly on
+interruption. Bound headers and response framing, with a 256 KiB total
+body budget per page. No redirects or retries. Require the gateway's
+`X-Comptech-Call-ID` on success and preserve it on recorded failures.
+Accept `X-Comptech-Model-Revision` only on success. Verify failure,
+timeout and cancellation without leaks or partial evidence.
+
+### 3. Exercise the actual gateway code offline
+
+Replay the client through an isolated export of the pinned gateway's
+request filter, signature verification, limits, ledger and private
+HTTPS adapter. Test both identities, concurrent attempts, changed
+images, denied models, authentication failures, exhausted limits, keeper
+outage and rollback. Ensure a refusal makes zero model calls. Inspect
+the request at the stand-in, excluding credentials, traces and metadata
+other than its separate model key and the fixed prompt's copy version.
+Pair the Reader receipt with the correct write-ahead and final entries,
+including real byte reservations, charges and usage. A bad reading after
+dispatch still costs a call. Check that records and output contain no
+credentials, image bytes, instructions or readings. Keep failure messages
+generic. Report counts and revisions only.
+
+### 4. Extend to lines after the single-page proof
+
+Use only the six [already frozen pages](../bench/line_pages/) in lab-3
+evaluation mode. Pin every actual full-width crop separately by page,
+rotation, index and digest. Keep one page nonce, trace pair, absolute
+deadline, 32-crop bound and reply budget. Require zero-based indexes,
+distinct gateway receipts, one matching line per response, no embedded
+line breaks and valid mapped positions on both images. Stop on any error.
+Return all observed receipts and no partial reading. At the example
+three calls per minute, refuse each four- or five-line page locally
+before dispatch. Prove a later 429 with an independently depleted gateway
+and a compatible local allowance. Use a five-call allowance only in memory
+for fresh-window success tests. No lab-4 or change to shared policies.
+
+Collect independent Codex reviews of this plan and each finished step.
+Record revisions, checks and unresolved limitations here. Keep the
+[gateway development notes](gateway-development.md) and roadmap current.
