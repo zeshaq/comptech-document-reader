@@ -49,3 +49,36 @@ entire mixed pages correct as well. This measures line boundaries and
 script order together. Keep mixed pages out of the monolingual rates.
 Report all failures and truncations. Do not pick a model, change prompts
 or tune line detection on these pages.
+
+## Results · 17 December 2026
+
+Bengali AI revision `5ea3074` ran both [pinned OCR checkpoints](../gpu-trials.md)
+on the 34 PNGs exported at reader `1237a40`. We applied the scoring protocol
+in `76d5f92` to the raw generated text. Each run used RGB, the same `OCR:`
+instruction, BF16, Transformers 5.14.1, greedy decoding, a 256-token cap
+and batch size one. All 68 image hashes matched. Neither run had a blank,
+missing or truncated response.
+
+| Checkpoint and input | Bangla grapheme edits | English word edits | Mixed line edits | Exact mixed pages |
+| --- | ---: | ---: | ---: | ---: |
+| Printed base, whole pages | 64/116 | 40/46 | 8/10 | 0/2 |
+| Printed base, line crops | 0/116 | 0/46 | 0/10 | 2/2 |
+| Handwriting v1, whole pages | 99/116 | 40/46 | 9/10 | 0/2 |
+| Handwriting v1, line crops | 0/116 | 0/46 | 4/10 | 1/2 |
+
+On line crops, handwriting v1 transcribed ২১, ১২, ৩ and ৩৬ as 21, 12, 3
+and 36 on the bilingual bird count. Keep the script of the original digits
+in OCR evidence. A caller can request separate normalised values later.
+
+Line splitting helped on all six layouts. These small, clean, single-column
+printed pages cannot establish handwriting or real-world accuracy. The
+model runs supplied text only. They do not prove word positions, confidence,
+the gateway integration or the lab deadline. A page used four or five
+generations in the crop arm. No service or model was promoted.
+
+Run `python3 -B -m bench.line_pages.score /path/to/predictions.jsonl` for
+each saved Bengali AI run, with the pinned scorer available as described in
+[the evaluation guide](../evaluation.md). Input file SHA-256 values follow.
+
+- Base `c5191c5c293a8323c729d7b110f6b43e722cb82d2562632755105e309b3f459b`
+- v1 `6f0bb69100474e4a94b514498c1f8d07e368c89da96b40ed1980f3820d66ee83`
