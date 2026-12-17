@@ -382,3 +382,11 @@ selected the result, pressed **V**, switched to **বাংলা**, pressed
 and its highlighted rectangle stayed in place. The frames reported
 zero remote resources. These checks exercised real browser input
 events on a desktop with simulated viewport sizes.
+
+Independent follow-up at `ce98ec7` found both handoff issues resolved.
+All 82 local links across the four updated documents resolved, including
+15 anchors. The reviewer verified the viewer digest, ten Firefox checks
+of all 16 samples and four walkthroughs against the recorded results.
+A separate clean export passed all 156 Reader tests and reproduced the
+delivered HTML byte for byte. Its SHA-256 is
+`946c438940014dc5d6d75df47b439e2cfd62e7a0d7396bdb48a646500dd2de31`.
