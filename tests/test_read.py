@@ -120,6 +120,27 @@ class ReadTests(unittest.TestCase):
         self.assertEqual(png.decode(source)[2], faded)
         self.assertNotIn("verdict", reply)
 
+    def test_rotated_prepared_evidence(self):
+        request = dict(self.req, prepare=True, clockwise=90)
+        self.fake.page["copy_version"] = "contrast-v1-cw90"
+        self.fake.page["lines"] = self.fake.page["lines"][:1]
+        status, reply = self.post(request)
+        self.assertEqual(status, 200)
+        copy = reply["reading_copy"]
+        self.assertEqual((copy["width"], copy["height"]), (168, 320))
+        self.assertEqual(copy["clockwise"], 90)
+        self.assertEqual(reply["alignment"]["status"], "compared")
+        self.assertEqual(reply["lines"][0]["words"][0]["text"], "Blue")
+        self.assertEqual(reply["lines"][0]["words"][0]["box"]["copy_version"], "contrast-v1-cw90")
+        self.fake.page["lines"][0]["bounds"] = [0, 0, 169, 10]
+        self.assertEqual(self.post(request)[0], 502)
+
+    def test_rotation_requires_explicit_preparation(self):
+        for change in [dict(clockwise=90), dict(prepare=True, clockwise=True),
+                       dict(prepare=True, clockwise=45)]:
+            self.assertEqual(self.post(dict(self.req, **change))[0], 400)
+        self.assertFalse(self.fake.calls)
+
     def test_invalid_preparation(self):
         self.assertEqual(self.post(dict(self.req, prepare="true"))[0], 400)
         wide = png.encode(4097, 1, bytes(4097))

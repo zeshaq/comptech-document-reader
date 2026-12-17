@@ -63,13 +63,16 @@ def score(number):
 def validate_request(req):
     required = {*IDENTITY, *TRACE, *FIXED, "image_base64", "page", "max_pages",
                 "timeout_ms", "idempotency_key", "document_version"}
-    require(required <= req.keys() <= required | {"threshold", "prepare"})
+    require(required <= req.keys() <= required | {"threshold", "prepare", "clockwise"})
     require(all(req[key] == val for key, val in FIXED.items()))
     require(identifier(req["idempotency_key"]) and identifier(req["document_version"]))
     for name in ("page", "max_pages", "timeout_ms"):
         require(type(req[name]) is int and 1 <= req[name] <= 2**31 - 1)
     require(req["page"] == 1)
     require(type(req.get("prepare", False)) is bool)
+    if "clockwise" in req:
+        require(req.get("prepare") and type(req["clockwise"]) is int
+                and req["clockwise"] in (0, 90, 180, 270))
     score(req.get("threshold", 0))
 
 
@@ -148,7 +151,8 @@ def read(raw, caller, port, deadline, started):
         width, height, pixels = png.decode(req["image_base64"])
         version = COPY
         if req.get("prepare"):
-            prepared = layout.prepare(width, height, pixels)
+            prepared = layout.prepare(width, height, pixels, req.get("clockwise", 0))
+            width, height = prepared["width"], prepared["height"]
             req["image_base64"] = prepared["image_base64"]
             version = prepared["copy_version"]
         body = payload(req, version)
@@ -184,6 +188,9 @@ def read(raw, caller, port, deadline, started):
             output = result(reply, (width, height), req.get("threshold", 0), version)
             if req.get("prepare"):
                 output["reading_copy"] = prepared
+                bounds = [word["box"]["bounds"] for line in output["lines"]
+                          for word in line["words"]]
+                output["alignment"] = layout.compare(prepared["regions"], bounds)
             if time.monotonic() < deadline:
                 return 200, dict(trace, status="success", **output)
     except TimeoutError:

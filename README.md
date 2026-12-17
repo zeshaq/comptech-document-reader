@@ -65,3 +65,23 @@ the reference ink bounds. On the three clean development pages, 26 of 26
 boxes reached 90% intersection over union. These pages have wide gaps and
 upright text. Tight spacing, skew and noise can merge or split words. This
 check measures geometry only. It provides no evidence of recognition accuracy.
+
+### Rotation and alignment warnings
+
+With `prepare` enabled, an optional integer `clockwise` of 0, 90, 180 or 270
+turns the page before contrast adjustment. Supply the correction explicitly.
+A 90 degree turn maps a source box [l,t,r,b] to [H-b,l,H-t,r] where H is
+the source height. Repeat the transform with updated dimensions for further
+turns. All returned positions refer to the rotated copy. The gateway must
+echo the corresponding version, for example `contrast-v1-cw90`.
+
+The response includes `alignment.matches`, `warnings` and `unmatched_regions`
+when comparison succeeds. Word indices count from zero across the returned
+lines. Region indices refer to `reading_copy.regions`. A match needs at
+least 50% intersection over union with exactly one candidate, no competing
+claim and a plausible row-order index. The allowed index shift runs from
+zero to the signed difference between region count and word count.
+Reordered columns and simultaneous extra and missing regions can cause false
+warnings. These checks never change transcription, scores or quality decisions.
+If regions overflow or the comparison would exceed 250,000 pairs,
+`alignment.status` is `unavailable`. See the [four-page trial](trials/scans/README.md).
