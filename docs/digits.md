@@ -142,4 +142,6 @@ decimal transcription and an unavailable comparison.
 Read the [frozen replay and independent controls](../bench/digits/) for
 results, limitations and commands. Unfamiliar typefaces, blur, wrong
 word boundaries and missing digits remain significant limitations.
+In a [separate paired field study](../bench/fields/advice.md), every
+piece of a split number could agree while the complete word was missing.
 The [plan and reviews](plan-8.md) describe what was checked.

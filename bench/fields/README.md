@@ -172,12 +172,16 @@ reference codes. One occurred in the leading-zero family.
 
 Use a single-value assumption only where a known form version,
 page and placement justify it. The trial supplied perfect rectangles.
-It did not test automatic field finding, a shifted template, unexpected
-second entries, handwriting, rule lines inside the crop or camera
-distortion. A caller needs a way to see the selected region and spot
+The two-code controls were deliberately spaced and labelled. Automatic
+field finding, shifted templates, naturally occurring second entries,
+handwriting, rule lines inside the crop and camera distortion still need
+testing. A caller needs a way to see the selected region and spot
 a boundary error. Preserve the original evidence wherever the field
 definition is uncertain. These results alone cannot approve a reader,
 a model, a threshold or a Gateway route.
+
+The [separate digit audit](advice.md) shows why even unanimous shape
+agreement on several fragments cannot validate a complete field.
 
 ## Test material
 

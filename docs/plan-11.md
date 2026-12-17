@@ -85,3 +85,17 @@ the digest. Eight noncanonical records were rejected. The reviewer
 checked 630 exact, decimal and high-score outcomes, 25 fragment and
 25 located-pair combinations. The original scoring step in this check
 used an invented stand-in. Real run verification remains separate.
+
+## Step 2 results and review
+
+The [aggregate report](../bench/fields/advice.md) separates the
+ordinary and field paths, word comparisons and field structure. At
+`5152e3b` the independent reviewer ran the pinned audit and verified
+the 87,040 ordered records, 8,586 distinct comparison inputs and
+decision digest before loading references. Their independent location,
+script, decimal and exact counters reproduced all 2,941 reported
+values in the primary environment. The SHA-256 of the full JSON on
+standard output was
+`19af73e5702f14843491e9820b4bc21b665a3f0479dee6100c0b7c4c82e0ef70`.
+All 2,974 repeated split observations with unanimous agreement still
+failed the complete field check.

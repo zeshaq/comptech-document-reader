@@ -159,3 +159,10 @@ Seven tests passed without optional packages, with two skips. A
 second comparison confirmed the only 0.99 crossing in 30,320
 unchanged single boxes. An already wrong reading in Replay 1219
 entered the high group without a text or location change.
+
+At `dce22d1` the documentation reviewer verified all 390 table
+entries across 60 rows, seven digest pins, 15 local links and four
+anchors. They reproduced the score output, exclusion count, number
+of zero-prefixed reference values and error breakdown. The guide
+now distinguishes the deliberately spaced controls from untested
+naturally occurring second entries and includes formatted fields.
