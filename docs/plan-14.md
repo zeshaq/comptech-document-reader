@@ -195,3 +195,11 @@ passed both browser suites. Random request IDs make separate HTML
 builds differ. A fresh alternate build reproduced all per-page and
 grouped scores, events and structure checks despite a different
 source digest. No archived study inputs entered either preview.
+
+At `dbe077c` the final independent documentation check found no
+remaining issue. It resolved 344 local links including 71 anchors
+across 46 Markdown files and parsed 34 shell and four Python blocks.
+The reviewer confirmed both wording changes, both fresh exports,
+all 12 hashes, the occurrence links in each coordinate system and
+six CLI controls including the refusal of incorrect pins. The default
+HTML reproduced byte for byte from its own JSON.
