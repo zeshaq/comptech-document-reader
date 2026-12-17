@@ -219,3 +219,27 @@ The check exercised three formats at viewport widths of 320, 390, 820
 and 1,320 pixels, keyboard navigation and toggling the reference boxes.
 The HTML made no external requests. The two examples in the integration
 guide agreed on group `০০৮` at [651, 371, 742, 403] on TIFF page two.
+
+### Independent example review
+
+Two Codex reviews of `2c525a0` reproduced the five pages and the mark
+counts. One reviewer passed 32 targeted tests, verified all 68 local
+links and compared all 806,400 TIFF pixels. The other passed the sample
+tests on both Pillow versions, checked 21 additional script-disabled
+browser layouts and verified all 12 overlays. The PDF scan rendered
+identically with and without its hidden text. Both reviewers confirmed
+the page-two example. The Reader session separately replayed the HTTP
+example over loopback from a clean export.
+
+Review prompted three changes. Distinguish selectable source text from
+the PNG preview, check the ink near every edge of each overlay and
+report an existing preview path cleanly while preserving exclusive file
+creation. These changes leave the rendered pages unchanged.
+
+From the same clean export, all 202 tests passed with system Python.
+The benchmark environment passed 201 with one skip. With site packages
+disabled, 164 passed and 38 skipped. The original viewer rebuilt
+byte-for-byte. Chromium passed the four existing viewport checks and
+WebKit passed the three language checks on 16 samples and 273 selections
+each. The offscreen WebKit run emitted GTK window warnings and returned
+success. The five-page comparison also rebuilt byte-for-byte.

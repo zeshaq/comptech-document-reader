@@ -1,8 +1,8 @@
 """Check the five public synthetic examples independently of the web preview."""
 import base64
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from hashlib import sha256
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 import re
 import sys
@@ -27,6 +27,30 @@ FONTS = Path("/usr/share/fonts/truetype/noto")
                              for family in ("NotoSans", "NotoSansBengali") for style in ("Regular", "Bold")),
                      "The illustrated trial requires Pillow, RAQM, libtiff, Noto Sans and Poppler")
 class FormatExamples(unittest.TestCase):
+    def check_overlays(self, html):
+        figures = re.findall("<figure>(.*?)</figure>", html, re.S)
+        self.assertEqual(len(figures), 6)
+        for index, figure in enumerate(figures):
+            encoded = re.search('src="data:image/png;base64,([^"]+)"', figure)[1]
+            with Image.open(BytesIO(base64.b64decode(encoded, validate=True)), formats=["PNG"]) as image:
+                w, h = image.size
+                ink = image.convert("L").point(lambda v: 255 if v < 128 else 0)
+            styles = re.findall('<i aria-hidden="true" style="([^"]+)"', figure)
+            self.assertEqual(len(styles), 2)
+            for style in styles:
+                x, y, width, height = map(float, re.findall(r"([0-9.]+)%", style))
+                left, top = round(x*w/100), round(y*h/100)
+                right, bottom = round((x+width)*w/100), round((y+height)*h/100)
+                # Inspect beyond each edge so partial overlap alone cannot pass.
+                window = ink.crop((left-12, top-12, right+12, bottom+12))
+                bounds = window.getbbox()
+                self.assertIsNotNone(bounds)
+                l, t, r, b = bounds
+                gaps = (l-12, t-12, window.width-12-r, window.height-12-b)
+                # The vector PDF labels have additional hand-marked margins.
+                self.assertGreaterEqual(min(gaps), -1)
+                self.assertLessEqual(max(gaps), 12 if index == 0 else 3)
+
     def test_reference_ink_and_distinct_fax_pages(self):
         def mark(data):
             # The chandrabindu in চাঁদ above the headline, measured on the notice.
@@ -61,12 +85,12 @@ class FormatExamples(unittest.TestCase):
                 self.assertNotIn("<script", data)
                 self.assertIn("default-src 'none'", data)
                 self.assertNotIn("Never transcribe", data)
-                images = re.findall('src="data:image/png;base64,([^"]+)"', data)
-                self.assertEqual(len(images), 6)
-                self.assertTrue(all(base64.b64decode(img, validate=True).startswith(png.SIGNATURE)
-                                    for img in images))
+                self.check_overlays(data)
                 self.assertEqual(data.count('type="radio"'), 3)
-                with self.assertRaises(FileExistsError):
+                with redirect_stderr(StringIO()) as err, self.assertRaises(SystemExit) as raised:
                     trial.main()
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("already exists", err.getvalue())
+                self.assertNotIn("Traceback", err.getvalue())
                 self.assertEqual(target.read_text(encoding="utf-8"), data)
                 self.assertEqual(list(Path(directory).iterdir()), [target])

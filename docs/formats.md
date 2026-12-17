@@ -15,8 +15,9 @@ mkdir -p preview
 python3 -B -m trials.formats --preview preview/formats.html
 ```
 
-Open `preview/formats.html` directly. The **PDF** pairs a selectable
-English programme with a scanned Bangla notice. The **JPEG** shows
+Open `preview/formats.html` directly. The preview displays PNG images.
+In the source **PDF**, the English programme has selectable text and the
+Bangla notice is a scan. The **JPEG** shows
 the stored photo and the upright result. The **TIFF** has two fax
 pages with different group numbers. Toggle **Show reference boxes**
 to inspect the ink. The rectangles come from the invented layouts.

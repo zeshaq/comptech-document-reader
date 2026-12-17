@@ -7,8 +7,6 @@ from pathlib import Path
 from string import Template
 import time
 
-from PIL import Image
-
 from reader import documents, png
 from .samples import save, sources
 
@@ -42,6 +40,8 @@ def frame(encoded, size, boxes, caption, detail):
 
 def render_samples():
     """No OCR evidence. The reference areas are known from the fixture generator."""
+    from PIL import Image
+
     figures = {}
     for media, source, labels in sources():
         name = media.split("/")[1]
@@ -75,17 +75,28 @@ def render_samples():
 
 
 def main():
-    cli = argparse.ArgumentParser(description=__doc__)
+    cli = argparse.ArgumentParser(prog="python3 -m trials.formats", description=__doc__)
     cli.add_argument("--preview", type=Path, help="new .html file for the five synthetic pages")
     args = cli.parse_args()
-    figures = render_samples()
     if args.preview is not None:
         if args.preview.suffix.lower() != ".html":
             cli.error("Choose an .html file.")
+        if args.preview.exists():
+            cli.error("The preview already exists. Choose a new file.")
+        if not args.preview.parent.is_dir():
+            cli.error("Create the preview directory first.")
+    try:
+        figures = render_samples()
+    except (ImportError, OSError, RuntimeError, documents.DocumentError):
+        cli.error("Cannot render the sample pages. Check the Linux tools and fonts in docs/formats.md.")
+    if args.preview is not None:
         template = Template(Path(__file__).with_name("preview.html").read_text(encoding="utf-8"))
         html = template.substitute(figures)
-        with args.preview.open("x", encoding="utf-8") as target:
-            target.write(html)
+        try:
+            with args.preview.open("x", encoding="utf-8") as target:
+                target.write(html)
+        except OSError:
+            cli.error("Cannot write the preview. Choose a new file in a writable directory.")
     print("Five synthetic pages rendered. No OCR or model calls.")
 
 
