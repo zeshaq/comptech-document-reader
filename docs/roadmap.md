@@ -82,14 +82,17 @@ separate approval.
 
 **Bengali AI** will compare whole pages and line crops on a fresh set of
 invented Bangla, English and mixed pages held out from development.
-Agree on [scoring rules](design.md#measuring-accuracy),
-position tolerance, accuracy targets and resource budgets with each
-caller before scoring. Obtain owner approval for the exact packages,
-any transfers and offline evaluation.
+Agree on [scoring rules](design.md#measuring-accuracy), position tolerance,
+accuracy targets and resource budgets with each caller before scoring.
+Confirm each package's full revision, size and eligibility under the
+[Gateway weight policy](gateway-development.md#printed-line-coordination--17-december-2026)
+(Apache 2.0 or MIT). Obtain owner approval before transfer or offline
+evaluation.
 
 - **Vision candidate.** Start with the existing [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B)
-  snapshot at `851bf6e8`. Gateway verified the files. Vision remains
-  untested in this stack. Pin the weights, processor, template and runtime.
+  snapshot at `851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`. Gateway verified
+  the files for text use. Vision remains untested in this stack.
+  Pin the weights, processor, template and runtime.
   Coordinate with the GPU operator to reserve and lock one idle L40S.
   Measure recognition, word positions, score reliability,
   latency and peak memory. If it fails, evaluate another eligible model
@@ -345,5 +348,6 @@ accounts for the cost of a second pass.
 Independent review of `343310b` reproduced the budget table from the
 prepared requests for both callers. Charging twice for identical
 requests would put all 72 pairs over the request limit and 40 over the
-token limit. The allocation test and all 22 local links passed. A clean
-export passed all 156 Reader tests.
+token limit. A clean export passed all 156 Reader tests. After review,
+the full Qwen revision matched Gateway's lock and the allocation check
+and all 23 local links passed.
