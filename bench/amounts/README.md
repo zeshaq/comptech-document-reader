@@ -10,6 +10,8 @@ calls no service and uses no model.
 [Read the first frozen results](results.md). They report exact
 suggestions, inconclusive comparisons and the cost of inspecting
 correct readings separately.
+The [matched JPEG study](captures.md) repeats a new set of 576
+values before and after compression with identical word positions.
 
 ## Reproduce the input
 

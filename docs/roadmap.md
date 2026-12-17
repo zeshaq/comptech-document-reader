@@ -73,6 +73,9 @@ still depends on the gateway and verified model evidence.
   error without changing any reading. A [fresh paired test](../bench/amounts/results.md)
   yielded 647 exact suggestions on 1,152 altered values in the reference
   build. The other 505 needed inspection even with correct text.
+  In a [matched test of 576 new sources](../bench/amounts/captures.md), JPEG
+  compression at quality 78 increased warnings on correct readings
+  from 85 to 426. Preserve original pixels when available.
   Evaluate workload and failures on fresh layouts and independent
   degraded captures before considering any acceptance rule.
 - **Warning area.** The [archived comparison](../bench/pilot/formats.md)

@@ -61,3 +61,30 @@ per edit, image provenance, all four execution orders, paired counts,
 failed reads, links, limited reason categories and both digest checks.
 All six passed on both installations. Five passed without site packages,
 with one rendering test skipped.
+
+## Code and measurement review
+
+At `387616a` an independent Codex reviewer rebuilt all 576 grey sheets
+and compressed copies on each installation before measurement. Both
+fingerprints matched. All 2,304 stand-in calls per build followed
+the expected order. A 24 × 24 combination of stand-in outcomes
+checked all ten groups, including 512 unusable warning comparisons.
+The reviewer checked broken links, malformed types, mutations and
+unknown reasons. The six focused tests passed in both image builds.
+
+An export of this revision regenerated both fingerprints. Each CLI
+refused the other build's fingerprint with no aggregate output.
+After the freeze, both installations ran the [comparison](../bench/amounts/captures.md).
+A second independent reviewer passed 36 stand-in checks and repeated
+all 2,304 local calls per build without importing the scoring module.
+Both aggregate files matched byte for byte. All 1,152 edited readings
+per installation had a full linked warning. The reference build added
+342 warnings on correct readings and removed one. The system build
+added 343 and removed one.
+
+All 430 Python tests passed on the system build in 89.407 seconds.
+The benchmark installation passed 429 in 88.164 seconds and skipped
+the older exact crop test tied to the system rendering versions.
+With site packages disabled 351 passed in 30.825 seconds and 79
+optional tests skipped. No Reader, trial, UI or service code changed
+during this comparison.

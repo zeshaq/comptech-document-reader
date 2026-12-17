@@ -51,6 +51,11 @@ correct or accept a reading.
 This example informed development. In a [new frozen comparison](../bench/amounts/results.md)
 the reference build made exact suggestions on 647 of 1,152 changed
 values. The other 505 required inspection, even with correct text.
+On [576 other values](../bench/amounts/captures.md), the same correct
+readings required 85 inspections on uncompressed pages and 426 after
+one JPEG compression at quality 78. Keep the original pixels when
+available. Saving an existing JPEG as PNG cannot recover lost detail.
+
 The [archived line comparison](../bench/pilot/contexts.md) measures
 review effort when only word or line areas are available.
 
