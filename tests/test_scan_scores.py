@@ -30,6 +30,13 @@ class ScanScoreTests(unittest.TestCase):
         self.assertEqual((counts["unordered_word_pages"], counts["unordered_line_pages"]), (1, 1))
         self.assertEqual((counts["pairs"], counts["mark_word"]), (3, 2))
 
+    def test_inversion_also_counts_when_a_line_is_incomplete(self):
+        page = example([{(1, 0), (1, 1)}, {(1, 7)}], [0, 1], [(1, {(1, 7)})])
+        counts = score.measure(page, self.geom, [], [(7, 8), (0, 1)])
+        self.assertEqual(counts["unordered_line_pages"], 1)
+        self.assertEqual(counts["complete_lines"], 0)
+        self.assertEqual(counts["mark_line"], 0)
+
     def test_partial_word_and_missing_mark(self):
         self.boxes[0][1] = 2
         counts = score.measure(self.page, self.geom, self.boxes, self.bands)
@@ -71,6 +78,8 @@ class ScanScoreTests(unittest.TestCase):
         blank = score.measure(example([], []), self.geom, self.boxes, [])
         self.assertEqual((blank["blank_pages"], blank["blank_detected"]), (1, 1))
         self.assertIsNone(score.report(blank)["mark_both_rate"])
+        refused = score.measure(example([], []), self.geom, None, self.bands)
+        self.assertEqual((refused["blank_detected"], refused["blank_overflow"]), (0, 1))
         for boxes, bands in [(None, self.bands), (self.boxes, None)]:
             counts = score.measure(self.page, self.geom, boxes, bands)
             self.assertEqual((counts["overflow"], counts["missed_words"], counts["marks"]), (1, 3, 2))
@@ -85,6 +94,7 @@ class ScanScoreTests(unittest.TestCase):
 
     def test_invalid_inputs(self):
         for page in [example([set()], [0]), example([{(0, 1)}, {(0, 1)}], [0, 1]),
+                     example([{(1, 0)}], [0], [(0, {(True, False)})]),
                      example([{(0, 1)}], [1]), example([{(-1, 0)}], [0]),
                      example([{(1, 2)}], [0], [(0, {(1, 3)})]),
                      example([{(1, 2)}], [0], [(0, {(1, 2)}), (0, {(1, 2)})])]:

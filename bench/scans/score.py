@@ -36,6 +36,8 @@ def validate(page):
         if not (type(i) is int and 0 <= i < len(words) and mark
                 and mark <= words[i] and pixels.isdisjoint(mark)):
             raise ValueError("Invalid or overlapping mark")
+        for pixel in mark:
+            _point(pixel, w, h)
         pixels.update(mark)
     if (page["group"] == "blank") != (not words):
         raise ValueError("Inconsistent blank control")
@@ -124,7 +126,8 @@ def measure(page, geometry, regions, bands):
     blank = not words
     result = Counter(pages=1, words=len(words), regions=len(regions), lines=count,
                      crops=len(bands), marks=len(marks), overflow=int(overflow),
-                     blank_pages=int(blank), blank_detected=int(blank and bool(regions or bands)),
+                     blank_pages=int(blank), blank_overflow=int(blank and overflow),
+                     blank_detected=int(blank and bool(regions or bands)),
                      extra_crops=max(0, len(bands)-count))
     owner, originals = _region_owners(geometry, regions)
     crop = _crop_owners(geometry.padded_height, bands)
@@ -141,11 +144,11 @@ def measure(page, geometry, regions, bands):
     result.update(word_stats)
     line_pairs, line_stats = _hits(by_line, len(bands), "lines", "crops")
     result.update(line_stats)
-    full = {i: j for i, j in line_pairs.items() if -1 not in by_line[i]}
-    ordered = _ordered(full)
+    in_order = _ordered(line_pairs)
+    ordered = {i: j for i, j in in_order.items() if -1 not in by_line[i]}
     result.update(pairs=len(pairs), complete_words=sum(-1 not in by_word[i] for i in pairs),
                   unordered_word_pages=int(list(pairs.values()) != sorted(pairs.values())),
-                  complete_lines=len(ordered), unordered_line_pages=int(len(full) != len(ordered)),
+                  complete_lines=len(ordered), unordered_line_pages=int(len(in_order) != len(line_pairs)),
                   unassigned_crops=len(bands)-len(ordered),
                   iou_sum=sum(layout.overlap(_bounds(words[i]), originals[j])
                               for i, j in pairs.items()))

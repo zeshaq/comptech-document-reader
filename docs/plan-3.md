@@ -108,3 +108,12 @@ roadmap regression test. A separate raster oracle verified 176 transforms,
 160,000 source pixels, 144 half-step columns and 44,000 rectangles.
 It matched 5,021 padding-only rejections. Five boundary rasters up to
 two million padded pixels passed and rejected one additional row.
+
+The independent review at `3624b22` matched the original scoring implementation
+on 2,200 additional synthetic pages with 8,870 words, 6,194 marks, 5,391
+lines and 218 overflows. It found five inversions hidden by first discarding
+partial pairs. Three lines received undue credit. Check order across all
+unique pairs before testing completeness, explicitly validate mark pixel
+types and count overflow on blank controls separately. The seven updated
+scoring tests cover these findings. Development uses only the earlier
+development phrases and independent, invented perturbations.
