@@ -1,5 +1,10 @@
 # Document Reader interface
 
+For multi-page documents, fields, tables and numeric warnings, use
+the [bilingual review screen](review-ui.md). The earlier viewer below
+keeps the 16 examples with separate reference overlays, scan experiments
+and text-only benchmark runs.
+
 The first interface is a local viewer for engineers and product reviewers.
 Open an invented document, select a word in its transcript and see where
 the result places it on the original or the reading copy. A reviewer

@@ -6,6 +6,33 @@ photo or a multi-page TIFF. It also accepts a single greyscale PNG. The
 HTTP lab sends only a derived page or individual line crops to a simulated
 gateway and checks the returned word evidence. Live OCR remains separate.
 
+## Review a document
+
+Open a bilingual [reviewer](docs/review-ui.md) with a sales invoice,
+bank application, payment receipt and account statement. Select a field
+or table cell to highlight the printed area. Follow a word back to the
+original, including on a rotated scan. Try **Issues** on the second
+statement page to see a possible swap and a reading across two fields.
+
+On the Linux lab machine, use the installed Poppler, Pillow with JPEG
+and RAQM, and Noto Sans and Noto Sans Bengali fonts. Use new paths.
+
+```sh
+mkdir -p preview
+python3 -B -m trials.review --preview preview/review.html --export preview/review-data
+python3 -B -m trials.review --clean --export preview/review-clean
+python3 -B -S -m bench.pilot preview/review-data/roster.json preview/review-data/run.json
+```
+
+Open `preview/review.html` locally. The six pages and OCR responses
+are scripted. Seven of eight deliberately wrong numeric fields received
+a complete warning. The payment receipt shows the one that escaped.
+
+- [Read the results and find the JSON files](docs/review-trial.md)
+- [Extract fixed and labelled fields and ruled tables](docs/extraction.md)
+- [Measure complete readings and numeric errors](bench/pilot/)
+- [Compare saved model output across four encodings](bench/pilot/formats.md)
+
 ## Compare printed digits
 
 Try the [offline digit check](docs/digits.md). Choose a code on the
@@ -142,6 +169,7 @@ renders inclusive page ranges without a gateway.
 - [Colour PNG conversion and workshop checks](docs/plan-6.md)
 - [Document rendering and source mapping checks](docs/plan-7.md)
 - [Printed digit comparison and independent review](docs/plan-8.md)
+- [Document review and extraction](docs/plan-13.md) and [independent cross-checks](docs/plan-14.md)
 - [Gateway gaps and development configuration](docs/gateway-development.md)
 - [Signed offline gateway trial, with isolated credentials and scripted results](docs/plan-5.md)
 - [Caller responsibilities](docs/integration.md)

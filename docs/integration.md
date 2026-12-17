@@ -18,6 +18,15 @@ The optional [digit comparison](digits.md) links separate suggestions
 to the original words on either scripted route. A match does not confer
 acceptance. A caller must also account for inconclusive and omitted checks.
 
+The [printed review trial](review-trial.md) connects both scripted routes
+to the local [field and table extractor](extraction.md), [reviewer](review-ui.md)
+and [independent evaluator](../bench/pilot/). The Python helpers consume
+a completed, bound page in memory. They add no fields to the HTTP contract.
+Keep the caller's original, template, permissions and decision history
+separate. Word and line scores belong to their original occurrences.
+Field and cell confidence are still unavailable. The example export
+contains source pixels and should be limited to the invented lab pages.
+
 ## Request and reply
 
 Version the internal interface alongside AIX-009. A small call returns directly. For batches the proposed caller service issues a job number, runs bounded reading calls and delivers a callback. It owns retry records and storage.

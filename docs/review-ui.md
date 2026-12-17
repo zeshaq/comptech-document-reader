@@ -1,6 +1,6 @@
 # Review an invented document
 
-Build one local HTML file from the [printed review trial](plan-13.md).
+Build one local HTML file from the [printed review trial](review-trial.md).
 Use a new output path. The builder runs the synthetic Reader and a
 scripted gateway on loopback. Opening the result requires only a browser.
 
@@ -51,7 +51,9 @@ small marks. **Show outlines** toggles the active layer.
 
 **Fields**, **Tables**, **Text** and **Issues** each control which items
 can be selected on the page. Select either the outline or the corresponding
-entry. A field, cell or issue can point to several separate words. Use
+entry. **Printed label** follows the label words independently, including
+when the value is missing. A field, cell or issue can point to several
+separate words. Use
 the links under **Source words** to see the individual scores. Field and
 cell scores are unavailable. An empty cell, missing word, invalid value
 and ambiguous assignment remain distinct. The caller owns review and
@@ -107,6 +109,7 @@ use locally installed Node, Playwright and Chromium.
 
 ```sh
 python3 -BS -m unittest discover -s tests -p 'test_review_ui*.py' -v
+python3 -BS -m unittest discover -s tests -p 'test_review_projection.py' -v
 node ui/review/check.cjs preview/review.html
 ```
 
@@ -118,7 +121,19 @@ placements and 12 marked suggestions per size. The tests include
 scripted touch input, accessibility-tree labels, keyboard navigation,
 selection after zoom, table spans, empty cells and network isolation.
 They also check the bilingual fallback when JavaScript is disabled.
-Actual screen-reader speech, physical devices and other browser engines
+
+The lab desktop also has PyGObject, GTK 3 and WebKit2 4.1. Run the
+[second browser check](../ui/review/check_webkit.py) in an X11 session.
+
+```sh
+GDK_BACKEND=x11 python3 -B -m ui.review.check_webkit preview/review.html
+```
+
+This exercises DOM keyboard events, focus, geometry, image decoding,
+navigation, zoom, language and local storage at 1366 × 820, 390 × 844
+and 320 × 568. Both browser scripts expect the default six pages with
+scripted errors. WebKitGTK may print GTK offscreen window warnings.
+Physical devices, native key input in WebKit and screen-reader speech
 still need separate testing.
 
 During the [plan](plan-13.md) implementation, visual and browser checks

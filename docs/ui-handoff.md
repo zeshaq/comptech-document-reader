@@ -5,6 +5,13 @@ teams. The [offline viewer](ui.md) demonstrates word selection using
 invented documents. It has no sign-in, product data or live reader.
 Build the following checks into each product before enabling reads.
 
+The [document reviewer](review-ui.md) adds multi-page navigation,
+field and cell outlines, source word links and numeric observations.
+The [scripted trial](review-trial.md) supplies JSON for both caller
+identities. Its self-contained HTML embeds all source pages. Only use
+it for the synthetic examples. A product must filter the data before
+building an authorised view.
+
 ## One document, two workflows
 
 | Product | What the user sees | What the product owns |

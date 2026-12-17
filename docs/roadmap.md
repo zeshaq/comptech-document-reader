@@ -11,10 +11,12 @@ also needs a test in the calling product before that product can release it.
 | Work | Status | Next evidence |
 | --- | --- | --- |
 | 1. Printed reading | [Scan lab](plan-4.md), [colour PNG](plan-6.md), [PDF, JPEG and multi-page TIFF](formats.md) and [digit checks](digits.md) tested offline | [Compare Qwen and Tesseract](#qualify-the-models), [verify each word](#verify-each-word) and measure accuracy by format on unseen layouts |
-| [Reader interface](ui.md) | 16 synthetic examples in English and Bangla, including colour conversion, scan correction and two saved text-only runs | Check accessibility on physical devices and test the [screen handoff](ui-handoff.md) in each product |
+| Reader interface | [Bilingual document review](review-ui.md) with page navigation, linked words, fields, cells and warnings. The [first viewer](ui.md) retains 16 separate examples. | Check accessibility on physical devices and test the [screen handoff](ui-handoff.md) in each product |
 | Gateway | [Signed local trial](plan-5.md) and [dedicated budget check](#test-the-gateway-budget) with both scripted callers | Verify a private vision service, its true costs and a batching contract for long pages |
 | 2. Caller integration | [Screen examples and acceptance cases](ui-handoff.md) prepared for both teams | Prove each caller's identity, access and record handling before enabling reads |
-| 3–8. Extraction, handwriting, identity, document packs, workflows and evaluation | Planned | Build on measured positions and versioned caller contracts |
+| 3. Extraction | [Fixed and labelled fields and ruled tables](extraction.md) work offline | Check new templates, damaged borders and unruled layouts. Evaluate field and cell confidence separately. |
+| 4–7. Handwriting, identity, document packs and workflows | Planned | Build on measured positions and versioned caller contracts |
+| 8. Evaluation | [Positioned words, transcripts and numeric errors](../bench/pilot/) with a [field and grid trial](review-trial.md) | Agree on a release protocol, reserve independent pages and measure a qualified model through the Gateway |
 
 The UI work supports the milestones. It adds no product feature IDs.
 
@@ -63,6 +65,14 @@ still depends on the gateway and verified model evidence.
   checks existing words against a declared area and length. Test how
   to detect shifted templates, unexpected entries and stray marks on
   new material before using an explicit field assumption.
+- **Document review.** The [six-page trial](review-trial.md) exercises
+  the printed routes and four local tools together. The correct script
+  yielded all 25 fields and 49 cells. With deliberate faults, seven of
+  eight numeric errors had a complete warning. One plausible amount
+  escaped. The [archived comparison](../bench/pilot/formats.md) found
+  11 wrong numbers across 128 renderings of 32 invented notices. Ten
+  received useful suggestions, but only three warnings fully covered
+  the printed and observed positions. Preserve the surrounding context.
 
 **Hosted application calls are blocked.** Every model used by the reader,
 including custom models, must go through Comptech AI Gateway. The local
@@ -230,6 +240,14 @@ page quality, sets thresholds, flags readings and decides the verdict.
 Build on the positioned words from milestone 1. Agree on versioned settings
 with digidoc during milestone 2. Field and table tests can run independently.
 
+The [offline extractor](extraction.md) now handles fixed zones,
+same-line labels and multiple clear ruled grids. It retains raw words,
+anchors and coordinates through normalisation. The [reviewer](review-ui.md)
+links each value to its source. Empty and spanning cells are included.
+Full name and address parsing, Bengali calendar conversion, table
+semantics, document classification and calibrated field and cell
+scores remain open. A word score alone cannot establish a field score.
+
 | Owner | Features and work |
 | --- | --- |
 | Reader | AIX-004 page and document classification, AIX-040 fields linked to their source regions |
@@ -322,6 +340,15 @@ action and keeps no duplicate index. digidoc confirms, routes and acts.
 Start sample runs as soon as milestone 3 supports a draft. Use them before
 releasing packs. Calibration and training depend on verified history and
 explicit approval from digidoc. They run separately from serving requests.
+
+The [offline evaluator](../bench/pilot/) measures exact positions,
+reading order, transcript edits, losses from referral and silent
+numeric errors. The [layout audit](review-trial.md#what-happened)
+scores tables, cell positions and values separately. A 500-page
+synthetic stress test exercises accounting. Agree on target error rates
+and an independent panel before attempting a release comparison. Keep
+the proposed 99% positioned words, 95% exact pages and zero silent
+numeric errors on at least 500 fresh pages provisional.
 
 | Shared features | Reader work |
 | --- | --- |

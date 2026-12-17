@@ -6,6 +6,11 @@ document, sends a request, edits a reading or decides whether to accept
 it. Use invented inputs in the lab. The [printed-page plan](../../docs/plan-13.md)
 describes the larger exercise and the proposed pilot goals.
 
+See the [six-page scripted example](../../docs/review-trial.md) for
+the full path from the two local Reader routes to a reviewable result.
+The [archived model comparison](formats.md) shows why ten useful
+suggestions covered only three complete numeric errors.
+
 ## Try a script change
 
 The following Python example draws a tiny `7` and supplies a deliberately

@@ -130,6 +130,51 @@ the original text with `shared_word` and withhold conversion.
 To read only a known area inside a grid, disable table detection for
 that pass with `tables: []`.
 
+## Check numbers and assignments
+
+Use [review_page](../reader/observations.py) to obtain the extraction,
+digit comparison and observations in one pass. It takes the same inputs
+as `extract_page` and an optional dict of field constraints. For example,
+use the `account` field in the [template above](#select-the-evidence).
+
+```python
+from reader.observations import review_page
+
+observed = review_page(page, 1000, 1300, pixels, template=template,
+                       settings={"account": {"required": True, "digits": 8}})
+fields = observed["extraction"]["fields"]
+issues = observed["issues"]
+```
+
+Only existing field IDs are accepted. Use a boolean `required` and,
+for an identifier expected to be a single sequence of digits, an integer
+`digits` from 1 to 24. A setting describes the form. It never supplies
+the expected answer. The `observations-v1` result leaves the original
+characters, normalized display value and scores unchanged. For a split
+code or a crossing the extraction may already withhold conversion.
+
+| Observation | Evidence |
+| --- | --- |
+| `required`, `unread_ink` | The required area is empty, or there are dark marks without a matching word. A missing label can have no known position. |
+| `split`, `multiple` | Consecutive same-line digit pieces total the expected length, or each piece is a complete code. Keep the individual occurrences. |
+| `length`, `unexpected` | A single code has the wrong length, or the words do not fit the declared pattern. |
+| `crossing`, `merged`, `shared_word` | A word crosses a boundary, a numeric reading is claimed by separate disjoint areas, or areas share evidence. Inspect the original. |
+| `digit_difference`, `possible_swap` | A visual suggestion differs. A swap needs unique reciprocal suggestions in different assigned areas with disjoint word boxes. Neither is a correction. |
+| `line_conflict`, `unconfirmed` | Line text and words disagree, or a comparison was unavailable or exceeded a limit. A line-only addition can lack a box. |
+
+Each issue has a `code`, optional position and zero-based `refs` into
+the line and word lists. Check `field_id` or `cell_id` when present.
+Cell IDs are `table.row.column`. Unresolved table searches and unassigned
+table words carry `table_id`. Line-only additions carry `line_index`.
+The full `checks` object also retains individual inconclusive results
+and reasons. The helper recomputes the comparison from the same pixels
+and rejects a conflicting supplied `digit_checks` report.
+
+These are review clues. The [independent evaluator](../bench/pilot/)
+uses a labelled roster to measure actual missing and misassigned
+numbers. The [six-page example](review-trial.md) shows an incorrect
+amount that produces no warning.
+
 ## Limits and checks
 
 Use at most 4,096 pixels per side and two million pixels, 256 lines,
