@@ -79,3 +79,21 @@ content, known character counts or concatenated predictions.
 
 Record independent Codex review of this plan and both completed steps,
 with revisions, results and any changes.
+
+## Independent plan review
+
+At `9f8c7c6` the reviewer checked the observer contract on separate
+controls. Of 256 long examples, 227 reached the recognizer's width
+cap. All 16 two-block controls were reduced to one region with cuts
+disabled. JPEG flattened eight weakly shaded backgrounds to one.
+Broader patches retained all 128 distinct blank captures with no
+detected ink. Use those broad patches on new blanks.
+
+Derive each reference box independently from the original glyph
+layer. Report any changes of spelling or raw score for identical
+observed boxes. Count compression, use of all 64 frames and any
+shortfall in the frames needed for the target including repeated
+symbols. Distinguish a compressed region from a recognition error.
+Sample from decimal keys whose first digest byte is at least 192.
+Exclude the earlier labels, training keys and generator smoke example
+before admission. Keep the single-field and two-code counts separate.
