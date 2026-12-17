@@ -113,9 +113,14 @@ def compare_values(targets, width, height, pixels, checks, check):
         elif len(token) > chars or w*h > area:
             item["reason"] = "page_limit"
         else:
-            chars -= len(token)
             area -= w*h
             _compare(item, prior, value, word, width, height, pixels, check)
+            # A length error can yield many more observed glyphs than OCR
+            # characters. Charge the longer spelling before publishing it.
+            chars -= max(len(token), len(item.get("candidate", "")))
+            if chars < 0:
+                del item["candidate"]
+                item.update(status="inconclusive", reason="page_limit")
         items.append(item)
     check()
     return dict(method=METHOD, page=checks["page"], copy_version=checks["copy_version"], items=items)

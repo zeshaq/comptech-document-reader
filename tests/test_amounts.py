@@ -195,6 +195,15 @@ class AmountEvidence(unittest.TestCase):
             self.assertEqual(only(inspect(s, form(right=1220)))["reason"], "box_limit")
             self.assertEqual(run.call_count, 3)
 
+    def test_longer_suggestions_share_the_character_budget(self):
+        spec = form(right=100)
+        spec["fields"].append(dict(id="tail", bounds=[105, 5, 240, 80], kind="number"))
+        with patch.object(ink, "read", return_value=("137.50", None)), patch.object(digits, "MAX_CHARACTERS", 11):
+            out = inspect(paper("1.50", "1.50"), spec)
+        a, b = out["amount_checks"]["items"]
+        self.assertEqual((a["candidate"], b["status"], b["reason"]), ("137.50", "inconclusive", "page_limit"))
+        self.assertNotIn("candidate", b)
+
     def test_no_optional_renderer_still_keeps_the_reading(self):
         with patch.dict(sys.modules, {"PIL": None}):
             result = inspect(paper("4.00"))
@@ -219,8 +228,8 @@ class AmountEvidence(unittest.TestCase):
 @unittest.skipUnless(FONTS, "Optional Noto fonts and Pillow")
 class PrintedAmounts(unittest.TestCase):
     @staticmethod
-    def raster(text, name="NotoSansBengali-Regular"):
-        f = ImageFont.truetype(BytesIO(digit_shapes._font_bytes(name)), 32, layout_engine=ImageFont.Layout.BASIC)
+    def raster(text, name="NotoSansBengali-Regular", size=32):
+        f = ImageFont.truetype(BytesIO(digit_shapes._font_bytes(name)), size, layout_engine=ImageFont.Layout.BASIC)
         image = Image.new("L", (512, 100), 255)
         ImageDraw.Draw(image).text((12, 8), text, font=f, fill=0)
         return image.crop(ImageOps.invert(image).getbbox())
@@ -235,7 +244,12 @@ class PrintedAmounts(unittest.TestCase):
                 self.assertEqual(self.read(self.raster(text)), (text, None))
         for text in ("O08", "l23", "1 2", "I", "oO"):
             with self.subTest(text=text):
-                self.assertIsNone(self.read(self.raster(text))[0])
+                self.assertIsNone(self.read(self.raster(text, "NotoSans-Regular"))[0])
+
+    def test_distinct_figure_and_en_dashes_are_not_minus_signs(self):
+        self.assertIsNone(self.read(self.raster("–61.20", size=25))[0])
+        self.assertIsNone(self.read(self.raster("‒61.20", "NotoSerif-Regular", 40))[0])
+        self.assertEqual(self.read(self.raster("−61.20", size=25)), ("−61.20", None))
 
     @unittest.skipUnless(IMAGES and features.check("jpg"), "Optional JPEG")
     def test_lossy_crop_uses_the_same_literal_marks(self):

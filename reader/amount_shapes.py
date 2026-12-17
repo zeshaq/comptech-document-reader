@@ -28,11 +28,14 @@ def _samples(name, size):
     """Only fixed, pinned font samples are cached. Keep the original bearings."""
     from PIL import Image, ImageFont
     font = ImageFont.truetype(BytesIO(shapes._font_bytes(name)), size, layout_engine=ImageFont.Layout.BASIC)
-    # Similar letters can defeat a numeric interpretation. Never propose one.
-    # The Latin faces in this collection lack the mathematical minus glyph.
-    chars = shapes.ASCII + ".,+-oOQSZBDIlqg"
+    # Distinct dashes and lookalike letters can veto a numeric interpretation.
+    # Use only glyphs present in each pinned face. U+2010 is pixel-identical
+    # to ASCII hyphen-minus in these fonts and cannot be distinguished.
+    chars = shapes.ASCII + ".,+-–—"
     if "Bengali" in name:
         chars += shapes.BENGALI + "−ঠডঢতবচ"
+    else:
+        chars += "‒oOQSZBDIlqg"
     samples = []
     for char in chars:
         mask, (x, y) = font.getmask2(char, mode="L", anchor="ls")
