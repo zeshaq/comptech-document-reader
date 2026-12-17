@@ -5,11 +5,13 @@ import secrets
 import time
 import unicodedata
 
-from . import layout, png
+from . import layout, png, scan
 from .gateway import Gateway, GatewayError, identifier
+from .geometry import ScanLimit
 
 VERSION = "lab-2"
 LINE_VERSION = "lab-3"
+SCAN_VERSION = "lab-4"
 COPY = "original-v1"
 MODEL = "scripted-ocr"
 MODEL_VERSION = "fake-1"
@@ -27,6 +29,8 @@ ERRORS = {
     "invalid_image": (422, "A supported single PNG page is required."),
     "no_lines": (422, "No printed line crops were found."),
     "too_many_lines": (422, "The printed line limit was exceeded."),
+    "too_many_regions": (422, "The scan region limit was exceeded."),
+    "unsupported_scan": (422, "The scan has too much foreground for this operation."),
     "gateway_unavailable": (502, "The test gateway is unavailable."),
     "gateway_refused": (502, "The test gateway refused the request."),
     "invalid_reply": (502, "The test gateway returned invalid evidence."),
@@ -79,15 +83,15 @@ def validate_request(req):
         require(type(req[name]) is int and 1 <= req[name] <= 2**31 - 1)
     require(req["page"] == 1)
     require(type(req.get("prepare", False)) is bool)
-    require(req["operation"] in ("printed", "printed-lines"))
-    if req["operation"] == "printed-lines":
+    require(req["operation"] in ("printed", "printed-lines", "scan-lines"))
+    if req["operation"] in ("printed-lines", "scan-lines"):
         require(req.get("prepare"))
     if "clockwise" in req:
         require(req.get("prepare") and type(req["clockwise"]) is int
                 and req["clockwise"] in (0, 90, 180, 270))
 
 
-def payload(req, version, *, line_index=None):
+def payload(req, version, *, line_index=None, line_version=LINE_VERSION):
     metadata = {key: req[key] for key in (*IDENTITY, *TRACE, "model_policy", "sensitivity")}
     metadata.update(reader_version=VERSION, copy_version=version)
     instructions = (
@@ -98,7 +102,7 @@ def payload(req, version, *, line_index=None):
         "pixels, excluding right and bottom. Preserve uncertain spellings."
     )
     if line_index is not None:
-        metadata.update(reader_version=LINE_VERSION, line_index=line_index)
+        metadata.update(reader_version=line_version, line_index=line_index)
         instructions += " Return exactly one line with all bounds relative to this crop."
     content = [{"type": "text", "text": instructions},
                {"type": "image_url", "image_url": {
@@ -170,7 +174,18 @@ def exchange(gateway, body, receipt, size, version):
     return result(reply, size, version)
 
 
-def place_line(line, top, copy):
+def scan_copy(preparation):
+    """Expose the complete transform, without the temporary detection masks."""
+    geom = preparation.geometry
+    transform = dict(kind="column-shift-v1", upright_width=geom.width,
+                     upright_height=geom.height, rise=geom.rise)
+    return dict(copy_version=f"scan-v1-cw{geom.clockwise}-r{geom.rise}", page=1,
+                width=geom.width, height=geom.padded_height, clockwise=geom.clockwise,
+                transform=transform, coordinates="pixels-top-left",
+                image_base64=preparation.image_base64, regions=preparation.regions)
+
+
+def place_line(line, top, copy, geometry=None):
     """Lift validated crop-local boxes to the reading copy and original."""
     for item in [line, *line["words"]]:
         # One array entry can still contain embedded or trailing line breaks.
@@ -179,13 +194,20 @@ def place_line(line, top, copy):
         left, y0, right, y1 = box["bounds"]
         bounds = [left, top + y0, right, top + y1]
         box.update(bounds=bounds, copy_version=copy["copy_version"])
-        original = layout.original_bounds(bounds, copy["width"], copy["height"], copy["clockwise"])
+        if geometry is None:
+            original = layout.original_bounds(bounds, copy["width"], copy["height"], copy["clockwise"])
+        else:
+            original = geometry.original(bounds)
         item["original_box"] = dict(box, bounds=original, copy_version=COPY)
 
 
-def read_lines(req, copy, pixels, bands, gateway, trace):
+def read_lines(req, copy, pixels, bands, gateway, trace, *, geometry=None):
     width = copy["width"]
-    prefix = f'{copy["copy_version"]}-line-v1-{secrets.token_hex(16)}'
+    line_version = LINE_VERSION if geometry is None else SCAN_VERSION
+    # The lab gateway derives its receipt ID from the crop version.
+    # Keep the page's turn and rise out of IDs returned on scan failures.
+    process = copy["copy_version"] if geometry is None else "scan"
+    prefix = f"{process}-line-v1-{secrets.token_hex(16)}"
     trace["gateway_calls"] = []
     copy["line_crops"] = []
     lines = []
@@ -193,8 +215,12 @@ def read_lines(req, copy, pixels, bands, gateway, trace):
     for index, (top, bottom) in enumerate(bands):
         gateway.remaining_time()
         version = f"{prefix}-{index}"
-        crop = dict(req, image_base64=layout.line_png(width, pixels, top, bottom))
-        body = payload(crop, version, line_index=index)
+        if geometry is not None and (top, bottom) == (0, copy["height"]):
+            image = copy["image_base64"]
+        else:
+            image = layout.line_png(width, pixels, top, bottom)
+        crop = dict(req, image_base64=image)
+        body = payload(crop, version, line_index=index, line_version=line_version)
         receipt = dict(line_index=index)
         try:
             reply = exchange(gateway, body, receipt, (width, bottom-top), version)
@@ -204,7 +230,7 @@ def read_lines(req, copy, pixels, bands, gateway, trace):
         require(len(reply["lines"]) == 1)
         require(all(count < 2**31 for count in reply["usage"].values()))
         line = reply["lines"][0]
-        place_line(line, top, copy)
+        place_line(line, top, copy, geometry)
         receipt["usage"] = reply["usage"]
         for key, value in reply["usage"].items():
             totals[key] += value
@@ -219,9 +245,10 @@ def read(raw, caller, port, deadline, started, disconnected=lambda: False):
     error = "invalid_request"
     try:
         req = parse(raw)
-        by_line = req.get("operation") == "printed-lines"
+        scanned = req.get("operation") == "scan-lines"
+        by_line = scanned or req.get("operation") == "printed-lines"
         if by_line:
-            trace["reader_version"] = LINE_VERSION
+            trace["reader_version"] = SCAN_VERSION if scanned else LINE_VERSION
         require(all(identifier(req.get(key)) for key in TRACE))
         trace.update({key: req[key] for key in TRACE})
         if CALLERS.get(caller) != tuple(req.get(key) for key in IDENTITY):
@@ -233,18 +260,31 @@ def read(raw, caller, port, deadline, started, disconnected=lambda: False):
         error = "invalid_image"
         width, height, pixels = png.decode(req["image_base64"])
         version = COPY
-        if req.get("prepare"):
+        geometry = None
+        if scanned:
+            try:
+                preparation = scan.prepare(width, height, pixels, req.get("clockwise", 0),
+                                           check=gateway.remaining_time)
+            except ScanLimit as exc:
+                gateway.remaining_time()
+                codes = {"lines": "too_many_lines", "regions": "too_many_regions",
+                         "foreground": "unsupported_scan"}
+                return failure(codes.get(str(exc), "invalid_image"), **trace)
+            geometry, pixels, bands = preparation.geometry, preparation.pixels, preparation.bands
+            prepared = scan_copy(preparation)
+        elif req.get("prepare"):
             prepared, pixels = layout.prepare_with_pixels(width, height, pixels, req.get("clockwise", 0))
             width, height = prepared["width"], prepared["height"]
             req["image_base64"] = prepared["image_base64"]
             version = prepared["copy_version"]
         error = "invalid_reply"
         if by_line:
-            bands = layout.line_bands(width, height, pixels)
+            if not scanned:
+                bands = layout.line_bands(width, height, pixels)
             gateway.remaining_time()
             if not bands:
                 return failure("too_many_lines" if bands is None else "no_lines", **trace)
-            output = read_lines(req, prepared, pixels, bands, gateway, trace)
+            output = read_lines(req, prepared, pixels, bands, gateway, trace, geometry=geometry)
         else:
             output = exchange(gateway, payload(req, version), trace, (width, height), version)
         if req.get("prepare"):

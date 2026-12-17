@@ -61,3 +61,29 @@ reference positions and local candidates separately. For this specimen
 the labelled ink should be derived from independent layers on the source
 and transformed pixel by pixel. Identify source envelopes as such. Retain
 the archival examples and current controls. No private inputs or models.
+
+## Independent plan review
+
+Review of `fad759c` passed 58 earlier reader, transport, geometry and UI
+tests and the three-size browser checks. The reviewer reproduced the
+[frozen scan results](../bench/scans/README.md), checked 9,168 receipt
+IDs and found that undoing just the turn misplaces 1,472 of 1,984 test
+points. Use the complete transform for every word and line. A two-pixel
+box touching padding can map to one pixel. Padding-only evidence is an
+invalid reply even when the enclosing line is valid.
+
+The page version is `scan-v1-cw{turn}-r{rise}`, with an explicit minus
+only when negative. Use `scan-line-v1-{nonce}-{index}` for crops with a
+fresh 32-character hexadecimal nonce per page. Keep the turn and rise
+out of the scripted gateway's receipt IDs since they survive failure.
+Reject extra request and evidence fields. The outer completion envelope
+may include unused provider fields, which the lab discards. Reuse the
+encoded reading copy for any full-page crop. The review found a 628,398
+byte upload with a 1,212,512 byte prepared crop. No upload decoder should
+be applied a second time.
+
+For the viewer, use the actual reported source envelope and independently
+measure the source reference. Inverting the reference's copy rectangle can
+produce a larger box than the labelled source ink. Read the unpadded source
+size from the transform. Keep scores, source names and initial word
+selection specific to each sample. Label copy-space overlap explicitly.

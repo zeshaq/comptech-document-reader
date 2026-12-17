@@ -107,3 +107,13 @@ The CSV flattens its per-page records. An empty rate is undefined. The
 input hash is over the raw greyscale raster, the copy hash over PNG bytes
 and the geometry hash over signed rise, regions and crop ranges. Keep
 these inputs out of tuning, thresholds and subsequent validation sets.
+
+## Independent review
+
+Two independent Codex runs at the freeze matched the report hash. Review
+of `e4b1a63` matched all 11,466 CSV fields, twelve results rows and 24 scan
+tests. The independent checks reconstructed all 78 source fingerprints,
+14,016,456 pixels and 2,676 transformed masks, plus 5,325 region envelopes
+and 1,098 crop ranges. The 15 partial pairs excluded 20 labelled edge
+pixels of opacity 1–4 out of 255. All occurred on shaded or combined
+variants. The six blank controls contain four distinct rasters.
