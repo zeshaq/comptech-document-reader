@@ -15,6 +15,37 @@ A change of language keeps the page, selected item, image, zoom and
 search. The interface preserves spelling, combining signs and digit
 scripts in every reading.
 
+## Find an issue across documents
+
+Choose **All issues** in the header or press **I**. On a small screen
+the button shows a warning triangle and the total. **সব সতর্কতা**
+opens the same list in Bangla. The **Issues** tab beside the image
+counts only the current page.
+
+Each section identifies the document, its order in the example and the
+page. Select a row to focus the exact warning. Follow its field, cell
+or source word links to inspect the evidence. A missing word can still
+have a known area. If the warning has no area, the list says **No
+position supplied** and the page has no selected outline.
+
+Try **Account statement** on its second page. **Branch** and **Batch**
+both report a crossing on the same reading. Switch between them to see
+two different areas. The two possible swaps also have distinct entries.
+Counts describe warnings. Several can refer to the same reading, and an
+error can still go unmarked.
+
+- In the list, use Up and Down, Home or End. Enter and Space open
+  the focused warning. Opening the list again returns to that warning
+  while it remains selected. Escape closes the list without navigating.
+- The list always covers the whole synthetic file, even when the
+  document search is filtered. A jump keeps a compatible search and
+  clears it if it would hide the destination. Language, original or
+  reading copy and outline visibility stay as selected.
+- The default example has eight issues on three of its six pages.
+  With amount checks enabled, it has nine on four pages. The clean
+  controls have zero. The [navigation checks](plan-16.md) include
+  examples without evaluation metrics.
+
 ## Check the amount on a receipt
 
 To include the [printed number comparison](amounts.md), build a
@@ -110,6 +141,7 @@ buttons. The keyboard button opens the shortcut list.
 
 | Keys | Action |
 | --- | --- |
+| `I` | List all issues in the open example |
 | `/` | Find a document. Enter opens the first result. |
 | Page Up, Page Down | Previous or next page |
 | `V` | Switch between original and reading copy |
@@ -147,6 +179,10 @@ browser storage writes, corrections or live model calls.
 
 ## Check the preview
 
+Use fresh builds from this revision for the following checks. An older
+HTML file keeps its original scripts. Choose unused names for both
+the build and the corresponding check if the example paths exist.
+
 Run the Python checks with the standard library. The browser checks
 use locally installed Node, Playwright and Chromium.
 
@@ -183,6 +219,8 @@ displayed image in both languages, giving 88 checks per size. They
 follow each comparison to the word and back to its owner. The amount
 example adds one issue, bringing the placement count to 1,580 per size.
 Both clean variants have 1,548 placements and zero digit suggestions.
+For **All issues**, each browser follows 32 default or 36 opted-in
+warning links per size across both frames and both languages.
 WebKitGTK may print GTK offscreen window warnings.
 Physical devices, native key input in WebKit and screen-reader speech
 still need separate testing.

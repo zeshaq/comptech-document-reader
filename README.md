@@ -40,7 +40,8 @@ python3 -B -m trials.review --check-amounts --preview preview/amounts.html
 ```
 
 Open `preview/amounts.html` and select the small image of the number
-to enlarge it.
+to enlarge it. Press **I** or choose [**All issues**](docs/review-ui.md#find-an-issue-across-documents)
+to jump to any of the nine warnings on four pages.
 
 - [Read the results and find the JSON files](docs/review-trial.md)
 - [Extract fixed and labelled fields and ruled tables](docs/extraction.md)

@@ -15,7 +15,7 @@ Use a fresh name for each generated file and directory.
 ```sh
 mkdir -p preview
 python3 -B -m trials.review --check-amounts --preview preview/amounts.html --export preview/amounts-data
-python3 -B -m trials.review --check-amounts --clean --export preview/amounts-clean
+python3 -B -m trials.review --check-amounts --clean --preview preview/amounts-clean.html --export preview/amounts-clean
 python3 -BS -m bench.pilot preview/amounts-data/roster.json preview/amounts-data/run.json
 ```
 
@@ -25,6 +25,10 @@ for Bangla labels. In **Issues**, follow the warning back to **Amount
 paid**. The numeric word links to its line and original score. The
 inspector also works on a ruled cell. In **Sales invoice**, try the
 quantity and price cells.
+
+Press **I** for [all issues](review-ui.md#find-an-issue-across-documents).
+Compare `preview/amounts-clean.html` to see the same pages with the
+correct scripted readings and no issues.
 
 | Six scripted pages | Default, faults | Checked, faults | Checked, clean |
 | --- | ---: | ---: | ---: |
