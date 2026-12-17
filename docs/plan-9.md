@@ -78,3 +78,12 @@ The mixed-trained versions had no additional exact suggestion on
 mixed strings, and four each on single-script strings. The other
 versions received between 113 and 138 useful suggestions on mixed
 strings. These outcomes motivate the [fresh field trial](plan-10.md).
+
+An independent documentation audit at `df1a91b` reproduced the
+decision digest and verified 270 table entries, 210 statements and
+denominators and 2,250 internal aggregate checks. Eight tests passed.
+The earlier review's distinct inputs and split-box overlaps were
+outside this aggregate replay. The reviewer also checked the
+Gateway test code. Clarify the rate limits, preserved receipts,
+dispatch record counts, revocation timing and separate response-size
+test in the [Gateway notes](gateway-development.md#isolated-budget-and-recovery-check).

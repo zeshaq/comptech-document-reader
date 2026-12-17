@@ -28,13 +28,18 @@ identity and quota settings, and durable records need separate checks.
 Gateway reported a separate local CPU run at test revision `38b6b327f4`,
 runtime `b4fc4563b1` and Reader `a600ef3`. Its isolated TCP relay
 preserved the client's end-to-end TLS certificate and address checks.
-The two synthetic issuers each used ten requests and 80,000 tokens
-per minute. All 72 fresh-window ordered page-pair preflights fit.
+Each synthetic issuer had a limit of ten requests and 80,000 tokens
+per minute. Each completed crop used 12 simulated tokens. All 72
+fresh-window ordered page-pair preflights fit.
 The six pages for each caller retained their scripted word positions.
-The eleventh call was denied per caller, with receipts and no partial
-reading. Cancellation and expiry of the page deadline closed the
+For each caller, the eleventh request returned 429 without a receipt
+or charge. Reader retained receipts for the preceding two completed
+crops and discarded the partial reading.
+Cancellation and expiry of the page deadline closed the
 upstream request on crop four. The test recorded 78 distinct dispatches
-and 156 file entries. Both authorizations were revoked after restart.
+and 156 call records, one before and one after each dispatch. Event
+and refusal entries were separate. Both authorizations were revoked
+before restart and remained revoked afterward.
 
 A separate response test accepted 262,144 cumulative bytes and
 rejected 262,145. All four charges matched the records. Reader kept

@@ -169,8 +169,9 @@ page budget, including any second pass, before dispatch. These figures
 measure reservations only.
 
 Gateway's [isolated signed test](gateway-development.md#isolated-budget-and-recovery-check)
-also verified the eleventh-call denial, recovery, shared two-second
-deadline and 256 KiB reply limit with file records. Recheck the
+also verified the eleventh-call denial, recovery and shared two-second
+deadline. A separate test verified the cumulative 256 KiB reply limit
+against file records. Recheck the
 240,000-token daily example against actual model usage. Gateway's
 30-second cap cannot extend the page deadline.
 For 11–32 crops, even one pass exceeds ten calls. Evaluate a separate
