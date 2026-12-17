@@ -256,6 +256,23 @@
     }
     size();
   }
+  // A merged word can cross the middle of a narrower field. Use the
+  // closest visible centre within the hit stack for pointer selection.
+  function atPointer(event, item) {
+    if (item.type !== "issue") return item;
+    const {clientX:x, clientY:y} = event;
+    let best = item, distance = Infinity;
+    for (const node of document.elementsFromPoint(x, y)) {
+      if (!node.matches(".mark.issue")) continue;
+      const b = node.getBoundingClientRect();
+      const d = Math.hypot(x-b.left-b.width/2, y-b.top-b.height/2);
+      if (d < distance) {
+        best = groups.issues[Number(node.dataset.index)];
+        distance = d;
+      }
+    }
+    return best;
+  }
   function mark(item, linked = false) {
     const rect = bounds(item.data);
     if (!rect) return null;
@@ -269,11 +286,27 @@
     overlay.dataset.index = item.index;
     if (!linked) {
       overlay.title = description(item);
-      overlay.onclick = () => {
-        choose(item);
-        item.button.focus({preventScroll:true});
+      overlay.onclick = event => {
+        const target = event.detail ? atPointer(event, item) : item;
+        choose(target);
+        target.button.focus({preventScroll:true});
       };
-      hover(overlay, item.button);
+      if (item.type === "issue") {
+        let over;
+        overlay.onpointermove = e => {
+          if (e.pointerType !== "mouse") return;
+          const target = atPointer(e, item);
+          if (over === target) return;
+          over?.button.classList.remove("over");
+          over = target;
+          over.button.classList.add("over");
+          overlay.title = description(over);
+        };
+        overlay.onpointerleave = () => {
+          over?.button.classList.remove("over");
+          over = null;
+        };
+      } else hover(overlay, item.button);
     }
     get("marks").append(overlay);
     return overlay;

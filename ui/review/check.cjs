@@ -116,6 +116,15 @@ async function checkPage({documentIndex, pageIndex}) {
     for (const overlay of marks.reverse()) {
       overlay.click();
       verify(buttons[overlay.dataset.index].getAttribute("aria-pressed") === "true", key + " reverse link");
+      if (key === "issues") {
+        overlay.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
+        const b = overlay.getBoundingClientRect();
+        const x = b.left+b.width/2, y = b.top+b.height/2;
+        const top = document.elementFromPoint(x, y);
+        verify(top?.matches(".mark.issue"), "Issue centre not on the page");
+        top.dispatchEvent(new MouseEvent("click", {clientX:x, clientY:y, detail:1, bubbles:true}));
+        verify(buttons[overlay.dataset.index].getAttribute("aria-pressed") === "true", "Issue centre mismatch");
+      }
     }
   }
   return {positions, checks};

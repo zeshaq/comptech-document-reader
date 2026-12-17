@@ -115,13 +115,35 @@ class ReviewTests(unittest.TestCase):
         doc = pack["documents"][0]
         doc["title"]["bn"] = value
         doc["pages"][0]["lines"][0]["text"] = value
-        doc["pages"][0]["fields"][0]["text"] = value
+        doc["pages"][0]["lines"][0]["words"][0].update(text=value, script="Mixed")
+        first = doc["pages"][0]["lines"][0]["words"][0]
+        extra = dict(doc["pages"][0]["fields"][0], id="notes", text=value, normalized=value,
+                     kind="text", issues=[], box=first["box"], source_box=first["source_box"],
+                     refs=[[0, 0]])
+        doc["pages"][0]["fields"].append(extra)
         del pack["metrics"]
         bundle = Bundle(review.render(pack))
         self.assertEqual(len(bundle.scripts), 2)
         self.assertNotIn("<", bundle.scripts[0])
         self.assertEqual(json.loads(bundle.scripts[0]), pack)
         self.assertNotIn(value, bundle.scripts[1])
+
+    def test_reject_stale_but_existing_occurrences_and_contradictory_values(self):
+        pack = sample()
+        page = pack["documents"][0]["pages"][0]
+        field, issue = page["fields"][0], page["issues"][0]
+        cell, empty = page["tables"][0]["cells"][:2]
+        other = page["lines"][0]["words"][0]
+        for item, changes in (
+                (field, dict(refs=[[0, 0]])), (field, dict(source_box=other["source_box"])),
+                (field, dict(text="008", normalized="008")), (field, dict(normalized="0007")),
+                (issue, dict(refs=[[0, 0]], box=other["box"], source_box=other["source_box"])),
+                (issue, dict(field_id="absent")), (issue, dict(cell_id=cell["id"])),
+                (cell, dict(refs=[[0, 0]])), (empty, dict(text="42", normalized="42")),
+                (empty, dict(normalized="42")), (empty, dict(status="observed"))):
+            with self.subTest(item=item.get("id"), changes=changes), patch.dict(item, changes):
+                with self.assertRaises(ValueError):
+                    review.render(pack)
 
     def test_bilingual_labels(self):
         bundle = Bundle(review.render(sample()))

@@ -1,5 +1,6 @@
 """Only the synthetic display contract may enter the local HTML bundle."""
 from reader import digits, png
+from reader.extraction._normalize import normalize
 
 VERSION = "review-v1"
 _FRAME = "width height image_base64 copy_version"
@@ -96,7 +97,7 @@ def _comparison(check, text, line, word):
 
 
 def _lines(page):
-    positions = set()
+    positions = {}
     for i, line in enumerate(_list(page["lines"])):
         _keys(line, "text score box source_box words")
         _bounds(line, page)
@@ -105,33 +106,55 @@ def _lines(page):
             _bounds(word, page, line)
             _name(word["script"])
             _comparison(word["check"], word["text"], i, j)
-            positions.add((i, j))
+            positions[i, j] = word
         for item in (line, *line["words"]):
-            _require(type(item["text"]) is str)
+            _name(item["text"])
             _require(type(item["score"]) in (int, float) and 0 <= item["score"] <= 1)
     return positions
 
 
-def _links(item, positions):
+def _links(item, positions, *, crossing=False):
     _label(item["label"])
-    seen = set()
+    previous = (-1, -1)
+    tokens = []
     for pair in _list(item["refs"]):
         _require(len(_list(pair)) == 2 and all(type(n) is int for n in pair))
-        _require(tuple(pair) in positions and tuple(pair) not in seen)
-        seen.add(tuple(pair))
+        current = tuple(pair)
+        _require(current in positions and previous < current)
+        previous = current
+        word = positions[current]
+        tokens.extend(word["text"].split())
+        for key in ("box", "source_box"):
+            if crossing:
+                a, b = word[key], item[key]
+                _require(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3])
+            else:
+                _inside(word[key], item[key])
+    return tokens
 
 
 def _value(item, page, ids, positions, table=None):
     extra = " row column row_span column_span" if table else ""
     _keys(item, _VALUE + extra)
     _unique(ids, item["id"])
-    _links(item, positions)
-    _bounds(item, page, table, optional=not table and item["status"] == "missing")
+    state = item["status"]
+    _bounds(item, page, table, optional=not table and state in ("missing", "ambiguous"))
     _require(item["kind"] in _KINDS and item["status"] in _STATUS)
     _require(type(item["text"]) is str and item["score"] is None)
-    _require(item["normalized"] is None or type(item["normalized"]) is str)
     for code in _list(item["issues"]):
         _name(code)
+    crossing = state == "ambiguous" and "crossing" in item["issues"]
+    tokens = _links(item, positions, crossing=crossing)
+    _require(tokens == item["text"].split())
+    if state in ("empty", "missing"):
+        _require(not tokens and not item["text"])
+    if state in ("observed", "invalid"):
+        _require(tokens)
+    if state == "observed":
+        canonical, reason = normalize(item["kind"], item["text"])
+        _require(reason is None and item["normalized"] == canonical)
+    else:
+        _require(item["normalized"] is None)
 
 
 def _grid(table, page, cells, positions):
@@ -177,13 +200,23 @@ def _page(page):
     for table in _list(page["tables"]):
         _unique(tables, table["id"])
         _grid(table, page, cells, positions)
+    values = {(f["id"], None): f for f in page["fields"]}
+    values.update({(None, c["id"]): c for t in page["tables"] for c in t["cells"]})
     for issue in _list(page["issues"]):
         _keys(issue, "code label refs box source_box field_id cell_id")
         _name(issue["code"])
-        _links(issue, positions)
         _bounds(issue, page, optional=True)
-        _require(issue["field_id"] is None or issue["field_id"] in fields)
-        _require(issue["cell_id"] is None or issue["cell_id"] in cells)
+        _links(issue, positions, crossing=issue["code"] in ("crossing", "shared_word", "length"))
+        owner = issue["field_id"], issue["cell_id"]
+        if owner != (None, None):
+            _require(owner in values)
+            target = values[owner]
+            if issue["refs"]:
+                # A label fused to a value stays an anchor, never a value word.
+                if issue["code"] != "fused_label" and (target["refs"] or issue["code"] != "duplicate_label"):
+                    _require(all(pair in target["refs"] for pair in issue["refs"]))
+            else:
+                _require(all(issue[k] == target[k] for k in ("box", "source_box")))
 
 
 def validate(pack):
