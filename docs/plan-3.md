@@ -117,3 +117,32 @@ unique pairs before testing completeness, explicitly validate mark pixel
 types and count overflow on blank controls separately. The seven updated
 scoring tests cover these findings. Development uses only the earlier
 development phrases and independent, invented perturbations.
+
+Independent review of `2153330` confirmed all seven scoring tests and the
+corrected results on 2,200 independent cases. All 1,812 word and mark masks
+on the 60 development pages matched an independently rotated raster. Two
+noise dots wrapped to the next row. Guard the second pixel at the edge
+and reject any completely lost mark instead of silently filtering it.
+
+## Candidate before the blind run
+
+Estimate local paper on a 16-pixel grid using the 80th percentile of
+neighbouring grey levels. Limit large downward changes to retain broad
+strokes and interpolate across the grid. The output increases ink contrast
+without using the temporary detection mask to erase pixels. If no supported
+ink is found, keep the original tones. Isolated specks may remain visible.
+
+In the separate mask, keep strokes with neighbouring support, including
+weaker components far from strong strokes. Search at most 10,000 sampled
+points for a correction up to seven pixels per hundred horizontally.
+Require a projection score improvement over a level page. Apply the
+integer shift above, with white padding. Keep at most 32 ordered lines
+and 1,024 regions. Estimate gaps using the spacing study's body
+height and broad-run rules, allowing a larger gap between neighbouring
+tall, narrow runs. No language, source angle, text or labels reach the
+detector. The limits reject any dense foreground over half the page.
+This is a conservative refusal for unsupported texture in this experiment.
+
+Uniform paper, faint edges, broad strokes, noise, overflow, cancellation,
+each quarter turn and known inclinations are covered in `tests/test_scan.py`.
+All six tests pass. The implementation has no HTTP entry point at this stage.

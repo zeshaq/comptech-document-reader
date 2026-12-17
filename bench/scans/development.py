@@ -98,12 +98,14 @@ def variants(key, group, image, labels, lines, parents):
             for _ in range(w*h//320):
                 n = gen.randrange(w*h-1)
                 noisy[n] = gen.randrange(5, 101)
-                if gen.random() < 0.12:
+                if gen.random() < 0.12 and n%w != w-1:
                     noisy[n+1] = noisy[n]
             pixels = bytes(noisy)
+        if not all(words) or not all(marks):
+            raise ValueError("A development label vanished during rotation")
         yield dict(name=key+"-"+condition, source=key, group=group, condition=condition,
                    angle=angle, width=w, height=h, pixels=pixels, words=words, lines=lines,
-                   marks=[(parent, mark) for parent, mark in zip(parents, marks) if mark])
+                   marks=[(parent, mark) for parent, mark in zip(parents, marks, strict=True)])
 
 
 def pages():
