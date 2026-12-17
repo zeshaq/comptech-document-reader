@@ -149,3 +149,24 @@ the lab. Keep the evaluation data out of product requests and tuning.
    Test the bird count's digit-script changes. Check every visible crop
    and underlying reading against the pinned files. Keep all existing
    offline controls and restrictions. Record independent reviews and tests.
+
+### Review of the scan example and text-only plan
+
+At `a1b66ff`, 118 tests passed. Independent review confirmed seven viewer
+tests and browser checks at three sizes, each covering 788 word boxes,
+84 region positions and 13 text differences. Both scripted exchanges
+verified 42 unique crop versions across two builds. All 197 words, 57
+rows, 16 archive digests and 4,496,000 source pixels matched. On the
+book fair notice 39 of 40 reported source envelopes contained more
+than the tight reference. The 42 local image regions have no labels.
+The reviewer found a focus loss at the sidebar breakpoint. Restore
+focus to Browse or the filter when a responsive change hides a control.
+
+Independent plan review of `614b730` passed five line-layout and seven UI
+tests, verified both run identities and files, and checked 937,750 page
+pixels, 836,170 crop pixels and 99,648 ink pixels. All 28 actual input
+crops exceeded the tight reference rectangles. For example, the second
+bird count crop spans [0,63,530,122] on the prepared image and
+[156,0,215,530] on the original. Match predictions by ID. Preserve
+unknown spellings, search both variants and discard stale clipboard
+fallbacks when switching between trials.
