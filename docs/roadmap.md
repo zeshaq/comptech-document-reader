@@ -248,6 +248,17 @@ Full name and address parsing, Bengali calendar conversion, table
 semantics, document classification and calibrated field and cell
 scores remain open. A word score alone cannot establish a field score.
 
+For the next joint comparison, distinguish the Reader's
+[cell interiors](extraction.md#inspect-the-grid-separately) from
+Bengali AI's closed-cell study at `78e2b0a` in `docs/GRID-METHOD.md`.
+Both give zero-based row and column anchors with spans. The study
+reports corners at the centres of the rules on the source page.
+Reader reports rectangles inside those rules on the reading copy.
+Compare row, column and span first. For location, use the same
+source frame and boundary convention, including after deskewing.
+Count blank cells and repeated occurrences separately and keep
+recognition accuracy distinct from finding a grid.
+
 | Owner | Features and work |
 | --- | --- |
 | Reader | AIX-004 page and document classification, AIX-040 fields linked to their source regions |
@@ -341,9 +352,11 @@ Start sample runs as soon as milestone 3 supports a draft. Use them before
 releasing packs. Calibration and training depend on verified history and
 explicit approval from digidoc. They run separately from serving requests.
 
-The [offline evaluator](../bench/pilot/) measures exact positions,
-reading order, transcript edits, losses from referral and silent
-numeric errors. The [layout audit](review-trial.md#what-happened)
+The [offline evaluator](../bench/pilot/) measures exact text at
+matching positions, reading order, transcript edits, losses from
+referral and silent numeric errors. A position match requires
+intersection over union of at least 0.5.
+The [layout audit](review-trial.md#what-happened)
 scores tables, cell positions and values separately. A 500-page
 synthetic stress test exercises accounting. Agree on target error rates
 and an independent panel before attempting a release comparison. Keep

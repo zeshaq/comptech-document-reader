@@ -115,3 +115,90 @@ reviewer looked at another part of the plan before implementing their own.
   page-scoped IDs, visible empties and explicit ambiguity. Scope warning
   coverage to the affected evidence. Keep unsuccessful reads in the
   evaluation even when there is nothing to inspect in the viewer.
+
+## Independent implementation reviews
+
+Codex reviewers checked the finished work in separate exports. The
+[trial guide](review-trial.md) gives the commands, worked examples
+and scores. The [follow-up review](plan-14.md) records the transcript,
+grid, archived recognition and second browser checks.
+
+### 1. Positioned accuracy and numeric accounting
+
+At `523311f` the reviewer ran 22 tests, 2,000 polygon comparisons,
+300 assignment problems, 768 swaps and ordering cases, 256 omissions,
+15 merges and additional CLI, membership and duplicate checks. An
+inserted mark could escape the coverage check. A disputed prefix or a
+surplus number without a word box could also leave a field credited
+or appear fully covered. The correction at `67d568a` requires all
+affected positions, including the line for unlocated changes. The
+recheck passed 25 tests, 76 coverage probes and 384 swap and warning
+checks.
+
+The implementation checks also compared 5,000 small assignments with
+exhaustive search. A synthetic run counted 475 exact pages, 15 timeouts
+and 10 missing pages out of 500. A separate 500-page run covered 100,000
+numeric fields across 250 documents with 1,000 document resamples.
+These tests establish accounting behaviour only.
+
+### 2 and 4. Observations, extraction and conversions
+
+An independent review of `de06c17` and `00b1e4a` ran 17 extraction
+and eight observation tests without site packages. Further checks
+covered 2,000 fixed selections, 400 grids with 4,837 cells, 15,246
+dates, 1,536 amounts, 100 invalid cases and 139 cancellation probes.
+Of the cells, 1,743 were empty, 1,614 had word evidence and 1,480
+had missing readings.
+
+The review found shared mutable boxes, overly broad duplicate-label
+warnings, an unlinked fused label and split claims with a wrong total
+length. It also exposed inserted transcript words, an unexpected
+inline label, a broken grid junction, double assignment to a field
+and a cell, and slow cancellation on dense pages.
+
+- At `4bce161`, all 20 extraction and 12 observation tests passed.
+  Additional checks included 36 shared assignments, four crossings,
+  29 broken junctions, 25 length cases, six fused labels and two sets
+  of cancellation checks with 51 and 96 cases. The dense 1,952-word
+  probe fell from 3.36 seconds to about 66 milliseconds on this host.
+- A remaining clock and ratio exception accepted `Alt1:123`.
+  Revision `3dc0aed` restricted it to numeric parts. The 20 extraction
+  tests and a later independent 72-case check passed.
+- The implementation also checked the 219 three-by-three partitions
+  with every division visible at each of four line thicknesses. An
+  entirely erased divider can still resemble an intentional span.
+
+### 3. Bilingual document review
+
+At `4523469`, five tests and 6,304 browser placements passed. Five
+more viewport checks reached all 600 sampled value centres but only
+14 of 16 issue centres. Two overlapping issue markers could activate
+the wrong item. The pack could also point to a different existing
+word or field. Revision `b4d2cd5` validates linked occurrences and
+chooses the nearest issue centre for overlapping hits. The recheck
+passed six tests, rejected 12 stale or inconsistent records and
+passed 6,304 placements and 80 mouse and touch selections across
+both languages and frames.
+
+### Connected trial
+
+At `2667a63`, independent checks covered eight tests, 18 calls and
+receipts, 17 file checks, 18,972,800 pixels, 829 reference positions,
+789 displayed regions, 182 word links, 136 conversions and 256
+warning subsets. The review identified gaps in checking failed-call
+receipts, grid types, normalized values and exact assignments.
+Unlocated line warnings could look alike. A failed multi-file write
+could leave a partial export.
+
+At `284f2ed`, 11 tests and 53 additional checks passed. The reviewer
+rejected 14 malformed failures and ten malformed successes, confirmed
+that eight altered assignments lost exact credit and rejected three
+duplicates. Two unlocated issues kept their line numbers. Eight
+injected write failures and eight competing writers left no partial
+output or overwritten files.
+
+The full suite at this stage ran 341 tests. All passed on the primary
+installation. The alternate image installation skipped one exact
+regeneration test and Python without site packages skipped 67 tests.
+All remaining cases passed. The later checks are recorded in
+[plan 14](plan-14.md).

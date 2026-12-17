@@ -29,8 +29,9 @@ the spanning subtotal. **বাংলা** changes the controls to Bangla. The
 
 Omit both output options for an in-memory trial. Export only to a
 private local directory. Existing names are refused. A failed page stays
-in the score and suppresses the viewer. A failed write rolls back
-files created in that attempt without removing another writer's files.
+in the score and suppresses the viewer. After a failed write the
+exporter attempts to remove only unchanged files it created. Check
+the output directory if a storage error interrupts cleanup.
 
 | Export | Purpose |
 | --- | --- |
