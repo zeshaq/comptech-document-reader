@@ -108,3 +108,41 @@ pixels and small detached marks. Verify both versions, greyscale image
 bytes, search, selection, keyboard controls, accessible descriptions
 and bilingual instructions at desktop, tablet and phone sizes. Repeat
 the browser checks for all previous samples. No OCR model is involved.
+
+### Independent viewer plan review
+
+At `8f5d5fc` an independent rehearsal on a different two-line page
+checked 249,600 pixels per stage over four turns, eight in-memory crops,
+16 loopback crops, 32 word mappings and four direct colour refusals.
+Rounding the RGB preview before conversion changed 1,168 of 62,400 grey
+values in this sample. Feed the original RGBA bytes to the converter.
+Embed only opaque HTML previews so the viewer's dotted background cannot
+show through the page. Check small marks and ink against the backdrop.
+
+## Conversion results
+
+Independent review of `ef2b0b4` passed ten converter tests, including
+198 synthetic PNGs. Nine tests passed without site packages, with the
+optional Pillow comparison skipped. Further checks covered 600 other
+PNGs, all 65,536 grey and alpha pairs, 65,536 RGBA samples, 231 splits
+across three data chunks and 192 header combinations. All 70,852 invalid
+variants were refused. The reviewer observed 20 interruptions and
+128 concurrent jobs with no file, network, process or logging activity.
+
+A 2000 × 1000 four-bit greyscale test kept the first 918,370, 918,371
+or 918,372 bytes of `Random(6).randbytes(1_000_000)` and cleared the
+rest. With local zlib these converted to 1,048,575, 1,048,576 and
+1,048,577 bytes. The first two passed and the last failed before
+handoff. Compressed lengths can vary with zlib. Peak traced allocations
+for the whole 500 × 4000 RGBA conversion were about 16.1 MB.
+
+At `fc4e59f` the converter reuses repeated rows and selects the Paeth
+predictor by comparing distances to midpoints. Independent review
+verified all 16,777,216 neighbour triples, 3,600 pages against both
+independent results and the previous code, 8,190 repeated rows, 28
+interruptions and 96 invalid filter or palette cases. All 11 tests passed.
+In one local comparison on 500 × 4000 RGBA data, Paeth rows with a new
+random residual every 20 lines took 0.14 s after the change and 2.34 s
+before. Continuously changing rows still took up to 1.82 s in that
+comparison. These timings exclude the reading service. Keep conversion
+out of the two-second HTTP path.
