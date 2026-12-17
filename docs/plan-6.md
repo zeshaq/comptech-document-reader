@@ -90,3 +90,21 @@ only the remaining time to the lab. Cancellation cannot undo a dispatch.
 The reviewer also rehearsed both callers with an in-memory stub using
 different invented pixels. All 16 crops and 96 boxes matched across
 four turns. This checked the previous engine without the new converter.
+
+## 3. Show the colour example in the offline viewer
+
+Use the same newly invented bilingual workshop notice as the loopback
+test. Give it a separate entry with an English and Bangla title. Show
+the colour source composited over white and the exact prepared greyscale
+image. Start with colour visible. Explain white paper and the conversion
+version separately from the lab preparation version and scripted word
+scores. Keep the invoice as the first sample. Preserve the other 15
+examples and the no-upload, no-storage and offline guarantees.
+
+Use a different ink layer per word to obtain the reference positions.
+Check the conversion independently of the image decoder under test and
+check the script against the labelled pixels, including transparent
+pixels and small detached marks. Verify both versions, greyscale image
+bytes, search, selection, keyboard controls, accessible descriptions
+and bilingual instructions at desktop, tablet and phone sizes. Repeat
+the browser checks for all previous samples. No OCR model is involved.
