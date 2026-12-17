@@ -102,3 +102,24 @@ outside version control. Repeat the full regression suite with both
 image installations and without site packages. Record review effort
 as well as corrected coverage. This work cannot qualify a recognizer
 or choose an acceptance threshold.
+
+## Independent plan review
+
+Three Codex reviewers checked `246e707`. No blocker emerged.
+
+- Fourteen invented observations included eleven spellings and
+  three label boundaries. Extra ink just beyond a labelled number
+  can lie outside its envelope. Inspect a bounded margin for clipped
+  marks. Retain ambiguous and unsupported readings as separate costs.
+- Two reviews reproduced the case of a negative sign attached only
+  to a separate currency word. For example, `−৳ ৫.০০` can normalize
+  to `-5.00` while the number crop shows only `৫.০০`. Keep it
+  inconclusive, along with attached currency and a numeric word
+  containing internal spaces. A separate unsigned currency marker
+  is allowed. Never claim to have verified the currency.
+- In separate small controls and six pilot runs, a numeric word
+  warning withheld the value without covering the whole field.
+  Using the assigned area covered it. Whole bands also withheld
+  correct neighbours. Count excess words, unique marked areas,
+  reviewed pages and complete coverage separately. Deduplicate
+  triggers for the same band within each occurrence.
