@@ -1,0 +1,119 @@
+# Resume after signing in · 17 December 2026
+
+The owner reported upgrading to Pro and paused to sign in again. Account status
+was not verified. Git work survives a sign-out. No background job is scheduled.
+
+## Start here
+
+From `~/comptech-document-reader`, run `git status -sb` and `git log -5 --oneline`.
+Read [AGENTS.md](../AGENTS.md) and this handoff. The [old status note](status.md)
+describes 3706b8a. Later changes supersede its review workflow and test counts.
+
+The owner wants Codex to manage LLM and OCR development across the projects
+and proceed independently on routine work. Use Codex models for planning,
+implementation and independent review. High effort suits engineering and
+Extra High suits critical review. No Fable session is needed. Preserve parallel
+edits. Keep commits local unless the owner requests a push. Never put credentials
+in source, logs, handoffs or chat. Do not assume a fresh sign-in grants SSH access.
+
+## Local repositories
+
+- **Document Reader** on `main` was 12 commits ahead of the local tracking
+  branch before this note. Last implementation commit `7fa15c4`. No push.
+  `docs/downloads.md` already existed untracked and was left untouched.
+- **Bengali AI** at `~/comptech-bengali-ai` is the owner's clean original
+  checkout on `main` at `b48b057`. Work on models in the separate Git worktree
+  `~/comptech-bengali-ai-codex`, branch `codex/llm-evaluation`. See its
+  `docs/MODEL-OPERATIONS.md` at `c94fd8c`. Candidate `2dc7685` is local and
+  unmerged. Keep training data and weights outside Git.
+- **AI Gateway** at `~/comptech-ai-gateway` was inspected read-only at
+  `bd35eb84c6`. No gateway change or live reader integration was made.
+
+## Reader state
+
+[Roadmap](roadmap.md) covers 30 reader and 41 shared features.
+[Integration](integration.md), [design](design.md) and [plan 1](plan-1.md)
+describe the work. digidoc owns quality verdicts, thresholds, verification,
+storage and audit. DataMesh milestone 26 owns governed ingestion, access and
+storage. Both need separate identities, limits and records. The stateless
+reader should send every application model call through Comptech AI Gateway.
+
+The [offline prototype](../README.md) accepts a single bounded greyscale PNG
+on loopback. It uses synthetic identities and a scripted gateway. Optional
+contrast adjustment, caller-supplied quarter turns and local ink regions work.
+There is no general live OCR, automatic orientation, PDF/JPEG or batch service
+yet. Caller disconnect closes the gateway socket. Remote cancellation and
+billing behaviour remain unverified.
+
+- `89a5d1b` added request deadlines, cancellation, evidence validation, stronger
+  isolation tests and held-out scoring.
+- `e6e6170` introduced lab-2. Remove the old threshold parameter. The reader
+  returns raw confidence and numeric overlap with runner-up scores. The
+  historical 50% decision rule runs only in the archived scan experiment.
+- `9642efa` set Codex-only reviews. Independent Codex review of `e6e6170`
+  passed 16 targeted tests and 2,000 overlap checks and found a decimal
+  rounding issue. `7fa15c4` fixed it and added a regression test. A final
+  independent check of this fix and plan closure remain open.
+
+## Evidence and data
+
+- `python3 -B -m unittest discover -s tests -v` passed 38 reader tests with
+  zero failures, errors or skips at `7fa15c4`.
+- `python3 -B -m trials.printed.replay` preserved 26 words on three pages.
+  `python3 -B -m trials.scans.score` reproduced four archived responses.
+  [Printed](../trials/printed/README.md) and [scan](../trials/scans/README.md)
+  trials were seven direct, owner-approved synthetic Anthropic experiments,
+  estimated at about USD 0.07 total. They were separate from the reader.
+  Sonnet 4.6 read 24/26 and 79/90 words respectively. High confidence failed
+  to reveal errors. All 20 form cells were correct but all 24 word boxes missed.
+  Reuse saved responses offline. No need to repeat paid calls.
+- [Benchmark notes](../bench/README.md) cover pinned Bengali AI code,
+  the isolated `.benchmark-env` and local-only inventory. The 1,593 PDFs
+  contained 1,577 distinct file hashes and 36,810 pages after exact file
+  deduplication. All 100 JPGs matched draft labels and CSV entries. Rights,
+  sensitivity, prior training overlap and transcript quality are unresolved.
+  Keep both Desktop collections out of hosted services and training pending
+  clearance. No private pages belong in Git.
+- [Evaluation instructions](../bench/evaluation.md) cover four synthetic
+  holdout pages. Keep them out of training and prompt selection. Score real
+  outputs by Bangla grapheme errors and English word errors. Measure layout
+  separately. The live models have not run on this set.
+- `.benchmark-env/bin/python -B -m bench.grid` compared v3, original v5 and
+  the v5 candidate. Protecting short detached Bangla strokes reduced 40 crops
+  to 32 on both 32-cell grids, with zero repeated centres. From the Codex
+  worktree, `~/comptech-document-reader/.benchmark-env/bin/python -B -m unittest discover -s scan-service -v`
+  passed 4 tests. Test irregular grids, scribbles and handwriting before merging.
+- Evaluate the printed PaddleOCR base separately from handwriting v1
+  (`zeshaq/comptech-paddleocr-bangla`, CC BY-SA 4.0, licence review pending).
+  Evaluate `zeshaq/comptech-gemma-bangla` for interpretation separately.
+  No model weights were installed in this work.
+
+## Infrastructure and next actions
+
+1. **SSH is blocked.** Cloudflare tunnels `gpu-0.zeteq.com` and
+   `gpu-1.zeteq.com` were healthy with SSH routes. The owner approved both
+   ED25519 host fingerprints and they were pinned in local known_hosts.
+   Both servers require public-key login for user `ze`. Five offered keys
+   were rejected. Password login was unavailable. No GPU host was accessed.
+   Arrange authorised public-key installation through the server console.
+   Keep strict host verification. Never send a private key to a server.
+   After provisioning, test each host with the following command, replacing
+   gpu-0 with gpu-1 for the second server.
+
+   ```sh
+   ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=8 -o 'ProxyCommand=cloudflared access ssh --hostname %h' ze@gpu-0.zeteq.com 'hostname; nvidia-smi -L'
+   ```
+
+   Inventory drivers, GPUs, active jobs, CPU, memory, storage and networking
+   read-only first. Two L40S cards per host is an assumption. OpenShift was
+   unavailable at last report. No server configuration was changed.
+2. **While waiting**, review the final reader fix and finish the offline
+   checks. Follow [gateway development](gateway-development.md) for the
+   next integration step. The gateway rejects inline images, metadata and
+   hosted grants. The example configuration is local-only. Coordinate
+   bounded PNG support, authentication, per-feature attribution, gateway
+   call IDs, model revisions and a reachable lab instance. Do not bypass
+   the gateway in application code.
+3. **When infrastructure is ready**, benchmark the approved models under
+   identical conditions. Validate accuracy, cost, latency, concurrency,
+   isolation and rollback before connecting digidoc and DataMesh.
