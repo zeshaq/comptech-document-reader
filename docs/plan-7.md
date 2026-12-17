@@ -26,10 +26,10 @@ decoding the requested raster.
   rounding outwards. Source coordinates refer to the stored pixels.
 - Render both scanned and text PDFs from their visible page. Use the
   displayed crop box with the PDF rotation applied, up to 144 dpi. Bound
-  the physical page size and output dimensions before rendering. Report
+  Poppler's reported page dimensions and the output pixel count before rendering. Report
   the exact raster size and resolution. This displayed raster defines PDF
   source pixels. Do not extract hidden text or infer word evidence from it.
-  Reject protected documents and any input requiring repair.
+  Reject protected documents, invalid envelopes and decoder diagnostics.
 - Use the existing greyscale PNG limits of 4,096 per side, two million
   pixels and 1 MiB per result. Return the source page number, page count,
   source and derived dimensions, transform and conversion version with
@@ -78,3 +78,31 @@ review of this plan and each finished step with revisions, findings and
 test results. Scripted responses demonstrate transport and geometry.
 Real OCR accuracy, general upload safety, product integration and the
 remaining milestone criteria need separate evidence.
+
+## Independent plan reviews
+
+Two Codex reviewers checked `79ae03c`. Ten isolated geometry and layout
+tests passed. Both installed Pillow versions passed 152 orientation and
+44 frame checks each. They disagree on TIFF size before loading. Read
+the stored dimensions and tag from the directory and control when the
+transform takes effect. A TIFF loop can look like a one-page file. A
+second JPEG can be ignored by the first decoder. Check both containers
+independently. A grainy two-million-pixel photo grew to 1,548,207 PNG
+bytes. Make one bounded reduction if needed, then recheck the final
+size and record the actual transform.
+
+All four PDF rotations worked on an offset crop. Poppler silently opened
+four damaged variants in eight inspection and rendering probes. It can
+ignore a nonstandard unit scale, round reported page boxes and produce
+a blank result with a diagnostic. Check the header, final marker, last
+cross-reference pointer, unique page records, rotation, diagnostics and
+actual raster. Bound allocation conservatively for fractional points.
+Use Poppler's addressable pages and nominal resolution. The lab cannot
+detect every silent repair or prove physical measurements from a PDF.
+
+Six page-selection probes showed why the PNG exchange needs its own
+boundary. Validate the single-image reply with a fresh version before
+binding the selected source page to every box. Verify stale replies,
+preparation of whole pages, edge pixels, late failures, deadlines,
+concurrent uploads and cancellation. Preserve the original PNG limit
+and the separate prepared-image limit.
