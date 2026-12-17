@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright");
 const inspectAmounts = require("./check-amounts.js");
+const inspectIssues = require("./check-issues.js");
 
 async function checkPage({documentIndex, pageIndex}) {
   const get = id => document.getElementById(id);
@@ -162,6 +163,8 @@ async function inspect(browser, file, width, height) {
     pages:d.pages.length, title:d.title
   })));
   await page.keyboard.press("Tab");
+  assert.equal(await focused(), "allIssues");
+  await page.keyboard.press("Tab");
   assert.equal(await focused(), "language");
   await click(by("keys"));
   assert.equal(await by("info").isVisible(), true);
@@ -292,6 +295,48 @@ async function inspect(browser, file, width, height) {
   assert.equal(await by("pageCount").textContent(), "2 / 2");
   await click(by("previousPage"));
   assert.equal(await by("pageCount").textContent(), "1 / 2");
+  // Native keyboard cancellation and touch activation complement the shared
+  // DOM checks of every occurrence, including the two owners of the joined word.
+  await page.keyboard.press("/");
+  await by("find").fill("");
+  await page.keyboard.press("i");
+  assert.equal(await by("find").inputValue(), "i");
+  assert.equal(await by("info").isVisible(), false);
+  await by("find").fill("unmatched title");
+  if (await by("drawer").isVisible()) {
+    await click(by("closeLibrary"));
+    // The native close event restores both the drawer contents and focus.
+    await page.locator("main > #library").waitFor({state:"attached"});
+    assert.equal(await focused(), "browse");
+  }
+  const start = await selected();
+  await by("allIssues").focus();
+  await page.keyboard.press("i");
+  assert.equal(await by("info").isVisible(), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await focused(), "allIssues");
+  assert.equal(await selected(), start);
+  assert.equal(await by("find").inputValue(), "unmatched title");
+  assert.equal(await by("pageCount").textContent(), "1 / 2");
+  await click(by("allIssues"));
+  const links = page.locator("#infoBody .issueLink");
+  assert.equal(await links.count(), clean ? 0 : optedIn ? 9 : 8);
+  if (clean) await click(by("dismiss"));
+  else {
+    await click(links.last());
+    assert.equal(await by("find").inputValue(), "");
+    assert.equal(await focused(), "4");
+    assert.equal(await selected(), "4");
+    await page.keyboard.press("i");
+    assert.equal(await links.last().getAttribute("aria-current"), "true");
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Enter");
+    assert.equal(await focused(), "0");
+    assert.equal(await selected(), "0");
+    assert.equal(await by("title").textContent(), docs[0].title.en);
+  }
+  const visits = await page.evaluate(inspectIssues);
+  assert.equal(visits, clean ? 0 : optedIn ? 36 : 32);
   if (width > 1080) {
     await by("find").focus();
     for (const [n, id] of [[1080, "browse"], [1081, "find"]]) {
@@ -306,7 +351,7 @@ async function inspect(browser, file, width, height) {
   assert.equal(checks, clean ? 0 : 12);
   assert.equal(amounts, optedIn ? 88 : 0);
   console.log(width + " × " + height + " · " + positions + " placements, " + checks + " marked suggestions, " +
-    (optedIn ? amounts + " numeric crops, " : "") + "keyboard and privacy passed.");
+    (optedIn ? amounts + " numeric crops, " : "") + visits + " issue jumps, keyboard and privacy passed.");
   await ctx.close();
 }
 

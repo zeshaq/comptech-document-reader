@@ -16,6 +16,7 @@ def check(uri, width, height):
     window.add(browser)
     program = Path(__file__).with_name("check-webkit.js").read_text(encoding="utf-8")
     amounts = Path(__file__).with_name("check-amounts.js").read_text(encoding="utf-8")
+    issues = Path(__file__).with_name("check-issues.js").read_text(encoding="utf-8")
     requests, results = [], []
 
     def capture(view, resource, request):
@@ -35,7 +36,7 @@ def check(uri, width, height):
 
     def loaded(view, event):
         if event == WebKit2.LoadEvent.FINISHED:
-            body = amounts + "\nreturn JSON.stringify(await " + program + ")"
+            body = amounts + "\n" + issues + "\nreturn JSON.stringify(await " + program + ")"
             view.call_async_javascript_function(body, -1, None, None, None, None, finished)
 
     browser.connect("resource-load-started", capture)
@@ -52,11 +53,11 @@ def check(uri, width, height):
     if requests != [True]:
         raise SystemExit(f"Unexpected WebKit resources at {width} × {height}")
     # The script checks selection and suggestion counts against the actual trial variant.
-    if len(results) != 1 or len(results[0]) != 6 or results[0][:3] != [width, height, 24]:
+    if len(results) != 1 or len(results[0]) != 7 or results[0][:3] != [width, height, 24]:
         raise SystemExit(f"WebKit review failed at {width} × {height}")
-    _, _, _, selections, suggestions, crops = results[0]
+    _, _, _, selections, suggestions, crops, visits = results[0]
     print(f"WebKit {width} × {height} · 24 page views, {selections:,} keyboard selections, "
-          f"{suggestions} digit suggestions, {crops} numeric crops and privacy passed")
+          f"{suggestions} digit suggestions, {crops} numeric crops, {visits} issue jumps and privacy passed")
 
 
 if __name__ == "__main__":
