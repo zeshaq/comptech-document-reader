@@ -81,8 +81,21 @@ def _revision(rows):
     return "scripted-v1-" + sha256(encoded).hexdigest()
 
 
-def build(*, faults=True, actions=None):
+def _structure(assessments, layout_metrics):
+    checks = {key: audit.inspect(paper, observed, page) for key, paper, observed, page in assessments}
+    require(len(checks) == len(assessments))
+    combined = Counter()
+    for row in checks.values():
+        combined.update(row)
+    structure = dict(version="layout-audit-v1", total=dict(combined), pages=checks)
+    if layout_metrics:
+        structure["metrics"] = audit.metrics(assessments)
+    return structure
+
+
+def build(*, faults=True, actions=None, layout_metrics=True):
     """Run six new pages. Tests may explicitly refuse or corrupt a peer response."""
+    require(type(layout_metrics) is bool)
     actions = {} if actions is None else dict(actions)
     # Freeze all labels in source coordinates before any observation.
     sources = list(documents())
@@ -120,11 +133,7 @@ def build(*, faults=True, actions=None):
     run = dict(version="pilot-v1", roster_sha256=digest, revision=_revision(results), pages=results)
     report = evaluate(roster, run)
     counts = report["total"]
-    checks = {key: audit.inspect(paper, observed, page) for key, paper, observed, page in assessments}
-    combined = Counter()
-    for row in checks.values():
-        combined.update(row)
-    structure = dict(version="layout-audit-v1", total=dict(combined), pages=checks)
+    structure = _structure(assessments, layout_metrics)
     evidence = dict(version="review-trial-v1", synthetic=True, pages=records)
     pack = None
     if not counts["failed_pages"]:

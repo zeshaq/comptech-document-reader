@@ -79,6 +79,14 @@ def _in(box, region):
     return l <= x and t <= y and r <= u and b <= v
 
 
+def _exact_cell(paper, page, template, printed, cell):
+    words = [w for line in paper.lines for w in line["words"] if _in(w["box"], printed["box"])]
+    kind, conversion = _printed_cell(template, printed)
+    return (cell["status"] == ("observed" if words else "empty")
+            and cell["kind"] == kind and cell["normalized"] == conversion
+            and cell["text"] == printed["text"] and _located(words, cell["words"], page))
+
+
 def inspect(paper, observed, page):
     """Check field assignments, grid topology, blank and merged cells, and value evidence."""
     result = observed["extraction"] if observed else {"fields": [], "tables": []}
@@ -122,13 +130,114 @@ def inspect(paper, observed, page):
                 shape = False
                 continue
             counts["located_cells"] += 1
-            words = [w for line in paper.lines for w in line["words"] if _in(w["box"], printed["box"])]
-            kind, conversion = _printed_cell(grids[key], printed)
-            if (cell["status"] == ("observed" if words else "empty")
-                    and cell["kind"] == kind and cell["normalized"] == conversion
-                    and cell["text"] == printed["text"] and _located(words, cell["words"], page)):
+            if _exact_cell(paper, page, grids[key], printed, cell):
                 counts["exact_cells"] += 1
         counts["extra_cells"] += len(cells)
         counts["exact_tables"] += int(bool(shape))
     counts["extra_cells"] += sum(len(tables[k]["cells"]) for k in tables.keys()-paper.grids.keys())
     return counts
+
+
+def _bounds(item, page):
+    """Only compare rectangles in the same page and copy frame."""
+    box = item["box"]
+    require(type(box) is dict and type(box.get("page")) is int and box["page"] == page["page"]
+            and box.get("copy_version") == page["copy_version"]
+            and box.get("coordinates") == "pixels-top-left")
+    rect = box.get("bounds")
+    require(type(rect) is list and len(rect) == 4 and all(type(n) is int for n in rect)
+            and 0 <= rect[0] < rect[2] and 0 <= rect[1] < rect[3])
+    return rect
+
+
+def _cells(grid):
+    require(type(grid["cells"]) is list)
+    minimum = 1 if grid["cells"] else 0
+    for key in ("rows", "columns"):
+        require(type(grid[key]) is int and grid[key] >= minimum)
+    for cell in grid["cells"]:
+        for key in ("row", "column"):
+            require(type(cell[key]) is int and cell[key] >= 0)
+            span = cell[key + "_span"]
+            require(type(span) is int and span >= 1)
+    return _index(grid["cells"], "row", "column")
+
+
+def _table_counts(paper, observed, page):
+    """Pair tables first. A text match can neither move nor rescue a border."""
+    templates = _index(paper.tables, "id")
+    require(templates.keys() == paper.grids.keys())
+    expected = {key: _cells(grid) for key, grid in paper.grids.items()}
+    counts = Counter(pages=1, failed_pages=int(observed is None),
+                     tables=len(expected), detected_tables=0, unresolved_tables=0,
+                     located_tables=0, exact_tables=0,
+                     cells=sum(map(len, expected.values())), detected_cells=0, unresolved_cells=0,
+                     located_cells=0, raw_text_cells=0, located_text_cells=0, exact_cells=0)
+    found = {}
+    if observed is not None:
+        result = observed["extraction"]
+        require(page["status"] == "success" and type(page["page"]) is int and type(result["page"]) is int
+                and result["page"] == page["page"] and result["copy_version"] == page["copy_version"])
+        found = _index(result["tables"], "id")
+    for key, table in found.items():
+        require(type(key) is str and key)
+        predicted = _cells(table)
+        if not predicted:
+            # An unanswered search is not a predicted grid, even when the
+            # detector retained an outline explaining its refusal.
+            counts["unresolved_tables"] += 1
+            continue
+        counts["detected_tables"] += 1
+        counts["detected_cells"] += len(predicted)
+        for cell in predicted.values():
+            _bounds(cell, page)
+            require(cell["status"] in ("observed", "empty", "missing", "ambiguous", "invalid"))
+            counts["unresolved_cells"] += int(cell["status"] not in ("observed", "empty"))
+        region = _bounds(table, page)
+        if key not in expected or paper.grids[key]["box"] != region:
+            continue
+        counts["located_tables"] += 1
+        grid = paper.grids[key]
+        located = 0
+        for pos in expected[key].keys() & predicted.keys():
+            printed, cell = expected[key][pos], predicted[pos]
+            # Same address, independent of the cell's own span and borders.
+            raw = printed["text"] == cell["text"]
+            counts["raw_text_cells"] += int(raw)
+            if (printed["box"] != cell["box"]["bounds"] or printed["row_span"] != cell["row_span"]
+                    or printed["column_span"] != cell["column_span"]):
+                continue
+            located += 1
+            counts["located_text_cells"] += int(raw)
+            counts["exact_cells"] += int(_exact_cell(paper, page, templates[key], printed, cell))
+        counts["located_cells"] += located
+        counts["exact_tables"] += int(located == len(expected[key]) == len(predicted)
+                                      and all(table[k] == grid[k] for k in ("rows", "columns")))
+    for unit in ("tables", "cells"):
+        counts["missing_" + unit] = counts[unit] - counts["located_" + unit]
+        counts["extra_" + unit] = counts["detected_" + unit] - counts["located_" + unit]
+    return counts
+
+
+def _rates(counts):
+    row = dict(counts)
+    for label, matches, unit in (
+            ("table", "located_tables", "tables"), ("grid", "exact_tables", "tables"),
+            ("structure", "located_cells", "cells"), ("raw_text", "raw_text_cells", "cells"),
+            ("located_text", "located_text_cells", "cells"), ("value", "exact_cells", "cells")):
+        predicted = counts["detected_" + unit]
+        row[label + "_precision"] = counts[matches] / predicted if predicted else None
+        row[label + "_recall"] = counts[matches] / counts[unit] if counts[unit] else None
+    return row
+
+
+def metrics(assessments):
+    """Pool matched and unmatched counts before computing each ratio."""
+    pages, total = {}, Counter()
+    for key, paper, observed, page in assessments:
+        require(type(key) is str and key and key not in pages)
+        counts = _table_counts(paper, observed, page)
+        pages[key] = _rates(counts)
+        total.update(counts)
+    require(pages)
+    return dict(version="table-metrics-v1", total=_rates(total), pages=pages)
