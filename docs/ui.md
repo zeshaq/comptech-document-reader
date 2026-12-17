@@ -209,3 +209,10 @@ view now leaves more room for the transcript. Browser checks at all
 three sizes now require the selected reading to be visible both within
 the transcript and on screen for every input and run. Other browser
 engines, physical phones and screen readers remain to be tested.
+
+Independent follow-up at `a0e48e3` confirmed 112 real pointer clicks on
+all 28 crops in both orientations and both runs at 320 × 568. No page
+scroll was needed. All 4,807 selections stayed inside their transcript
+scrollers across 19 viewport sizes. The 1,064 selected crop readings
+also stayed inside the screen. All nine viewer tests and the three-size
+browser check passed. A fresh build matched the delivered preview.
