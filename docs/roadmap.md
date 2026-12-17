@@ -11,9 +11,9 @@ also needs a test in the calling product before that product can release it.
 | Work | Status | Next evidence |
 | --- | --- | --- |
 | 1. Printed reading | [Scan lab](plan-4.md) added after a [blind comparison](../bench/scans/README.md) | Check more input formats, script identification and independent model evidence |
-| [Reader interface](ui.md) | 15 synthetic examples, including the scan transform and two saved text-only runs | Check accessibility on physical devices and test the caller handoff |
+| [Reader interface](ui.md) | 15 synthetic examples in English and Bangla, including the scan transform and two saved text-only runs | Check accessibility on physical devices and test the [screen handoff](ui-handoff.md) in each product |
 | Gateway | [Signed local trial](plan-5.md) linked both callers to receipts and tested whole pages and 28 crops | Agree limits, verify deployment controls and qualify an approved vision model with native word evidence |
-| 2. Caller integration | Responsibilities assigned | Prove each caller's identity, access and record handling before enabling reads |
+| 2. Caller integration | [Screen examples and acceptance cases](ui-handoff.md) prepared for both teams | Prove each caller's identity, access and record handling before enabling reads |
 | 3–8. Extraction, handwriting, identity, document packs, workflows and evaluation | Planned | Build on measured positions and versioned caller contracts |
 
 The UI work supports the milestones. It adds no product feature IDs.

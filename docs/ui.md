@@ -30,6 +30,10 @@ DataMesh milestone 26 as checked at `6971845`. Keep AIX-003 verdicts and
 AIX-009 public access with digidoc. The local lab never connects to either
 product. It is outside the deployed reader image.
 
+The [product screen handoff](ui-handoff.md) walks through a word on a
+rotated page and gives both teams a checklist for failures, access
+changes, keyboard use and isolated retries.
+
 ## First build
 
 Start at `969632b`. Provide a single local HTML file with the scripts,
@@ -76,10 +80,9 @@ sign-in, installation, a running reader or a network connection.
 - The [printed reading](roadmap.md#1-read-printed-pages) viewer now includes
   measured scan geometry and text-only results. Next, check the bilingual
   interface and its accessibility on more browser engines.
-- For caller integration, give both product teams example response states,
-  keyboard behaviour and a specification for highlighting a word across
-  image changes. Test permission changes, isolation, cancellation and
-  removal in each calling product before release.
+- For caller integration, run the [acceptance cases](ui-handoff.md#interaction-and-acceptance)
+  in each product before release, including permission changes, isolation,
+  cancellation and removal.
 - For fields and tables, link each value to its source, show original and
   normalised values side by side and retain empty cells and spans.
   The receiving workflow controls what its user may see and change.
@@ -285,3 +288,10 @@ and 253 bilingual selections per size. WebKitGTK at 1366 × 820, 390 × 844
 and 320 × 568 passed the language checks. Its offscreen window emitted
 GTK warnings, so the result covers functionality only. Physical devices,
 screen readers and production workflows still need separate tests.
+
+Independent follow-up at `89002c8` passed all 11 viewer tests, the
+four-size Chromium run and a byte-for-byte preview rebuild. In a separate
+12-size sweep all 360 titles fit, 84 Bangla sign-in explanations were
+correct and all 12 script-disabled layouts showed both messages with
+no inactive controls visible. The original library notice still contains
+its reference to an identity document.

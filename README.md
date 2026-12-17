@@ -88,6 +88,7 @@ call. digidoc owns thresholds, review flags and acceptance decisions.
 - [Gateway gaps and development configuration](docs/gateway-development.md)
 - [Signed offline gateway trial, with isolated credentials and scripted results](docs/plan-5.md)
 - [Caller responsibilities](docs/integration.md)
+- [Displaying results in digidoc and DataMesh](docs/ui-handoff.md)
 - [Design study](docs/design.md) and [first build plan](docs/plan-1.md)
 
 The live gateway needs support for images, verified caller context and traceable

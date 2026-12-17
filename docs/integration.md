@@ -10,6 +10,8 @@ The reader can compare coded and printed content on the same identity document. 
 
 DataMesh keeps originals, stores text in governed tables, controls sensitivity and access, and filters search by permission before ranking. Each platform retains its own results. The reader keeps no documents, text or results after answering.
 
+See the [product screen handoff](ui-handoff.md) for an example, coordinate mapping and checks to run in both callers.
+
 ## Request and reply
 
 Version the internal interface alongside AIX-009. A small call returns directly. For batches the proposed caller service issues a job number, runs bounded reading calls and delivers a callback. It owns retry records and storage.
