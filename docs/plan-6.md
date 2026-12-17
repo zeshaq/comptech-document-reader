@@ -176,3 +176,10 @@ for remaining ink against the blank backdrop in colour, derived grey
 and prepared grey. The two dots in “Riverside” and the small detached
 stroke in “শনিবার” are checked separately. Exact band and mark counts
 refer to the local Noto fonts and shaping library.
+
+Independent follow-up at `a9f2b1b` passed the four workshop checks.
+All three views retained 32,382 changed ink pixels inside the 20
+rectangles. An added pixel outside them failed the new check in each
+view. The three detached components contained 14, 14 and 21 pixels
+after preparation. See the [viewer review](ui.md#colour-notice-review)
+for the separate browser and rendering checks.

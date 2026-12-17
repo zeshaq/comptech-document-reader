@@ -323,3 +323,37 @@ scripted words, 232 reconstructed words and 112 crop results across
 both languages. Checks included 12 repeated occurrences, 42 keyboard
 focus changes and 42 simulated clipboard actions. Only the local file
 was requested. Actual speech and product enforcement remain untested.
+
+### Colour notice review
+
+Choose **Paper boat workshop** or **কাগজের নৌকার কর্মশালা**. Press **V**
+to switch between the colour preview and the reading copy. **Run details**
+separates the [white paper conversion](plan-6.md), `original-v1` lab
+input, `contrast-v1` preparation and scripted results. The selected
+word **নৌকা** occupies [332, 415, 491, 475] in both views on this system.
+
+Independent review at `47441fd` matched the delivered 1,736,911-byte file
+with a fresh build. Both local rendering environments preserved their 15
+earlier samples. For each, a separate calculation checked all 668,800
+pixels per stage, the 20 word boxes and three detached marks. The bundle
+contains only the opaque colour preview and prepared grey page for this
+sample. Neither the raw transparent image nor the intermediate input
+is embedded. A darker shadow adds an unlabelled crop, so the viewer
+rejects that variant instead of presenting a sixth line.
+
+The tilted book fair notice renders with slightly different pixels
+under the two font libraries. The system build uses Pillow 10.2.0, RAQM
+0.10.1 and FreeType 2.13.2. Its 36-pixel correction gives 27/31 overlap
+for the selected word. The alternate raster with Pillow 13.0.0, RAQM
+0.11.0 and FreeType 2.14.3 requires 37 pixels and gives 27/29. The test
+binds the latter expectation to the exact source hash. The reviewer
+independently projected all 40 words and 42 regions on each raster.
+
+Both Chromium builds passed at 1440 × 900, 761 × 620, 390 × 844 and
+320 × 568. Each size covered 868 word rectangles, 84 local regions,
+56 crop placements, 13 archived differences and 273 bilingual selections.
+Desktop and narrow-screen accessibility trees each exposed 546 correct
+names and descriptions. WebKitGTK passed at three sizes with the
+offscreen warnings described above. These results cover synthetic
+examples and browser behaviour. Actual speech, physical devices and
+live OCR still need separate checks.
