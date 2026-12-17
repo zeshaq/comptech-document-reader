@@ -230,7 +230,19 @@ class Lab:
         assert delivered == dict(wire, max_tokens=2048)
 
     def check_privacy(self, logs):
-        stored = logs + json.dumps([self.keeper(a).entries for a in api.ACCOUNTS], ensure_ascii=False)
+        def strings(obj):
+            if isinstance(obj, str):
+                yield obj
+            elif isinstance(obj, dict):
+                for k, v in obj.items():
+                    yield from strings(k)
+                    yield from strings(v)
+            elif isinstance(obj, (list, tuple)):
+                for item in obj:
+                    yield from strings(item)
+
+        # Serialising a second time would obscure already escaped Unicode in keeper fields.
+        stored = "\n".join(strings([logs, *(self.keeper(a).entries for a in api.ACCOUNTS)]))
         for marker in ("Transcribe printed", "Blue sky", "private-reading-marker", "iVBORw0", "base64",
                        "Bearer ", self.model_key, *(b.token for b in self.bindings)):
             assert marker not in stored

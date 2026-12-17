@@ -193,6 +193,13 @@ class LineTests(unittest.IsolatedAsyncioTestCase):
             for leaked in ("Bird count পাখি গণনা", json.dumps("নৌকা উৎসব"), "Night garden walk"):
                 with self.assertRaises(AssertionError):
                     lab.check_privacy(leaked)
+                keeper = lab.keeper(api.NORTH)
+                keeper.entries.append({"nested": [{"marker": leaked}]})
+                try:
+                    with self.assertRaises(AssertionError):
+                        lab.check_privacy("")
+                finally:
+                    keeper.entries.pop()
 
     async def test_preflight_and_every_received_line(self):
         from bench.line_pages import check

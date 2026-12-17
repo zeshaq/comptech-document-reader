@@ -280,3 +280,13 @@ stopping the private server after readiness. Both gateway revisions
 returned 502 with an acknowledged ID, no revision and zero daily charge.
 The baseline kept the 4,912-token minute reservation. The newer gateway
 released it. The CLI verifies these distinct outcomes on each revision.
+
+Independent comparison at `e57006e` passed all 12 checks on each gateway
+revision plus the 16 contract and nine TLS client tests. With a 4,912
+token allowance, the second attempt after a failed connection reached
+the newer gateway and returned another 502. On the baseline it returned
+429. Both callers' fourth-crop cancellations charged 4,695 in each window.
+The reviewer found a test gap for escaped Bangla text stored inside a
+record string. Serialising the record twice hid the escape sequences.
+A nested-record test reproduced this. The privacy check now examines the
+individual values before serialisation. Neither run found an actual leak.
