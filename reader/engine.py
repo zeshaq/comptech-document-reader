@@ -1,18 +1,18 @@
-"""One synthetic page in, one local gateway request, no persistence."""
+"""One synthetic page in, local scripted gateway, no persistence."""
 from decimal import Decimal, InvalidOperation
-import http.client
 import json
-import re
-import unicodedata
-import socket
-import threading
+import secrets
 import time
+import unicodedata
 
 from . import layout, png
+from .gateway import Gateway, GatewayError, identifier
 
 VERSION = "lab-2"
+LINE_VERSION = "lab-3"
 COPY = "original-v1"
 MODEL = "scripted-ocr"
+MODEL_VERSION = "fake-1"
 MAX_REPLY = 256 * 1024
 CALLERS = {
     "lab-a": ("north", "digidoc", "AIX-020"),
@@ -20,12 +20,13 @@ CALLERS = {
 }
 IDENTITY = ("installation", "product", "feature")
 TRACE = ("call_id", "correlation_id")
-FIXED = dict(model_policy="offline", sensitivity="synthetic", operation="printed",
-             media_type="image/png")
+FIXED = dict(model_policy="offline", sensitivity="synthetic", media_type="image/png")
 ERRORS = {
     "invalid_request": (400, "Invalid reading request."),
     "identity_conflict": (403, "Caller identity does not match."),
     "invalid_image": (422, "A supported single PNG page is required."),
+    "no_lines": (422, "No printed line crops were found."),
+    "too_many_lines": (422, "The printed line limit was exceeded."),
     "gateway_unavailable": (502, "The test gateway is unavailable."),
     "gateway_refused": (502, "The test gateway refused the request."),
     "invalid_reply": (502, "The test gateway returned invalid evidence."),
@@ -64,16 +65,12 @@ def parse(raw):
     return obj
 
 
-def identifier(value):
-    return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", value)
-
-
 def score(number):
     require(type(number) in (int, float) and 0 <= number <= 1)
 
 
 def validate_request(req):
-    required = {*IDENTITY, *TRACE, *FIXED, "image_base64", "page", "max_pages",
+    required = {*IDENTITY, *TRACE, *FIXED, "operation", "image_base64", "page", "max_pages",
                 "timeout_ms", "idempotency_key", "document_version"}
     require(required <= req.keys() <= required | {"prepare", "clockwise"})
     require(all(req[key] == val for key, val in FIXED.items()))
@@ -82,12 +79,15 @@ def validate_request(req):
         require(type(req[name]) is int and 1 <= req[name] <= 2**31 - 1)
     require(req["page"] == 1)
     require(type(req.get("prepare", False)) is bool)
+    require(req["operation"] in ("printed", "printed-lines"))
+    if req["operation"] == "printed-lines":
+        require(req.get("prepare"))
     if "clockwise" in req:
         require(req.get("prepare") and type(req["clockwise"]) is int
                 and req["clockwise"] in (0, 90, 180, 270))
 
 
-def payload(req, version):
+def payload(req, version, *, line_index=None):
     metadata = {key: req[key] for key in (*IDENTITY, *TRACE, "model_policy", "sensitivity")}
     metadata.update(reader_version=VERSION, copy_version=version)
     instructions = (
@@ -97,6 +97,9 @@ def payload(req, version):
         "confidence from 0 to 1, and bounds [left,top,right,bottom] in top-left "
         "pixels, excluding right and bottom. Preserve uncertain spellings."
     )
+    if line_index is not None:
+        metadata.update(reader_version=LINE_VERSION, line_index=line_index)
+        instructions += " Return exactly one line with all bounds relative to this crop."
     content = [{"type": "text", "text": instructions},
                {"type": "image_url", "image_url": {
                    "url": "data:image/png;base64," + req["image_base64"]}}]
@@ -142,7 +145,7 @@ def evidence(item, width, height, version, *, line=False):
 
 
 def result(reply, size, version):
-    require(reply["model"] == MODEL and reply["model_version"] == "fake-1")
+    require(reply["model"] == MODEL and reply["model_version"] == MODEL_VERSION)
     usage = reply["usage"]
     require(type(usage) is dict and usage.keys() == {"prompt_tokens", "completion_tokens", "total_tokens"})
     require(all(type(value) is int and value >= 0 for value in usage.values()))
@@ -161,78 +164,96 @@ def result(reply, size, version):
     return dict(page, model=MODEL, model_version=reply["model_version"], usage=usage)
 
 
+def exchange(gateway, body, receipt, size, version):
+    reply = parse(gateway.post(body, receipt))
+    gateway.bind_id(receipt, reply["id"])
+    return result(reply, size, version)
+
+
+def place_line(line, top, copy):
+    """Lift validated crop-local boxes to the reading copy and original."""
+    for item in [line, *line["words"]]:
+        box = item["box"]
+        left, y0, right, y1 = box["bounds"]
+        bounds = [left, top + y0, right, top + y1]
+        box.update(bounds=bounds, copy_version=copy["copy_version"])
+        original = layout.original_bounds(bounds, copy["width"], copy["height"], copy["clockwise"])
+        item["original_box"] = dict(box, bounds=original, copy_version=COPY)
+
+
+def read_lines(req, copy, pixels, bands, gateway, trace):
+    width = copy["width"]
+    prefix = f'{copy["copy_version"]}-line-v1-{secrets.token_hex(16)}'
+    trace["gateway_calls"] = []
+    copy["line_crops"] = []
+    lines = []
+    totals = dict(prompt_tokens=0, completion_tokens=0, total_tokens=0)
+    for index, (top, bottom) in enumerate(bands):
+        gateway.remaining_time()
+        version = f"{prefix}-{index}"
+        crop = dict(req, image_base64=layout.line_png(width, pixels, top, bottom))
+        body = payload(crop, version, line_index=index)
+        receipt = dict(line_index=index)
+        try:
+            reply = exchange(gateway, body, receipt, (width, bottom-top), version)
+        finally:
+            if "gateway_call_id" in receipt:
+                trace["gateway_calls"].append(receipt)
+        require(len(reply["lines"]) == 1)
+        require(all(count < 2**31 for count in reply["usage"].values()))
+        receipt["usage"] = reply["usage"]
+        for key, value in reply["usage"].items():
+            totals[key] += value
+        line = reply["lines"][0]
+        place_line(line, top, copy)
+        lines.append(line)
+        copy["line_crops"].append(dict(crop_version=version, bounds=[0, top, width, bottom]))
+    return dict(page=1, copy_version=copy["copy_version"], lines=lines,
+                model=MODEL, model_version=MODEL_VERSION, usage=totals)
+
+
 def read(raw, caller, port, deadline, started, disconnected=lambda: False):
     trace = {"reader_version": VERSION}
     error = "invalid_request"
-    conn = watcher = None
-    done = threading.Event()
     try:
         req = parse(raw)
+        by_line = req.get("operation") == "printed-lines"
+        if by_line:
+            trace["reader_version"] = LINE_VERSION
         require(all(identifier(req.get(key)) for key in TRACE))
         trace.update({key: req[key] for key in TRACE})
         if CALLERS.get(caller) != tuple(req.get(key) for key in IDENTITY):
             return failure("identity_conflict", **trace)
         validate_request(req)
         deadline = min(deadline, started + req["timeout_ms"] / 1000)
-        if time.monotonic() >= deadline or disconnected():
-            return failure("timeout", **trace)
+        gateway = Gateway(port, deadline, disconnected, MAX_REPLY)
+        gateway.remaining_time()
         error = "invalid_image"
         width, height, pixels = png.decode(req["image_base64"])
         version = COPY
         if req.get("prepare"):
-            prepared = layout.prepare(width, height, pixels, req.get("clockwise", 0))
+            prepared, pixels = layout.prepare_with_pixels(width, height, pixels, req.get("clockwise", 0))
             width, height = prepared["width"], prepared["height"]
             req["image_base64"] = prepared["image_base64"]
             version = prepared["copy_version"]
-        body = payload(req, version)
-        remaining = deadline - time.monotonic()
-        if remaining <= 0 or disconnected():
-            return failure("timeout", **trace)
-        error = "gateway_unavailable"
-        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=remaining)
-        conn.connect()
-
-        # Interrupt blocked gateway I/O on caller hangup or absolute expiry.
-        def watch(sock):
-            while time.monotonic() < deadline and not disconnected():
-                if done.wait(min(0.02, deadline - time.monotonic())):
-                    return
-            try:
-                sock.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
-
-        watcher = threading.Thread(target=watch, args=(conn.sock,))
-        watcher.start()
-        conn.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
-        with conn.getresponse() as response:
-            request_id = response.getheader("x-request-id")
-            if identifier(request_id):
-                trace["gateway_call_id"] = request_id
-            if response.status != 200:
-                return failure("gateway_refused", **trace)
-            raw_reply = response.read(MAX_REPLY + 1)
-            error = "invalid_reply"
-            require(len(raw_reply) <= MAX_REPLY and response.length in (None, 0))
-            reply = parse(raw_reply)
-            require(identifier(reply["id"]) and request_id in (None, reply["id"]))
-            trace["gateway_call_id"] = reply["id"]
-            output = result(reply, (width, height), version)
-            if req.get("prepare"):
-                output["reading_copy"] = prepared
-                bounds = [word["box"]["bounds"] for line in output["lines"]
-                          for word in line["words"]]
-                output["alignment"] = layout.compare(prepared["regions"], bounds)
-            if time.monotonic() < deadline:
-                return 200, dict(trace, status="success", **output)
-    except TimeoutError:
-        error = "timeout"
-    except (ValueError, TypeError, KeyError, RecursionError, OSError, http.client.HTTPException):
+        error = "invalid_reply"
+        if by_line:
+            bands = layout.line_bands(width, height, pixels)
+            gateway.remaining_time()
+            if not bands:
+                return failure("too_many_lines" if bands is None else "no_lines", **trace)
+            output = read_lines(req, prepared, pixels, bands, gateway, trace)
+        else:
+            output = exchange(gateway, payload(req, version), trace, (width, height), version)
+        if req.get("prepare"):
+            output["reading_copy"] = prepared
+            bounds = [word["box"]["bounds"] for line in output["lines"]
+                      for word in line["words"]]
+            output["alignment"] = layout.compare(prepared["regions"], bounds)
+        gateway.remaining_time()
+        return 200, dict(trace, status="success", **output)
+    except GatewayError as exc:
+        error = exc.code
+    except (ValueError, TypeError, KeyError, RecursionError, OSError):
         pass
-    finally:
-        if watcher:
-            done.set()
-            watcher.join()
-        if conn:
-            conn.close()
     return failure("timeout" if time.monotonic() >= deadline else error, **trace)

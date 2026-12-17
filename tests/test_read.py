@@ -1,23 +1,18 @@
 import base64
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import chdir, redirect_stderr, redirect_stdout
-import http.client
 import io
 import json
 import logging
 import random
 from pathlib import Path
-import socket
 import struct
 from tempfile import TemporaryDirectory
 from threading import Barrier, Event
-import unittest
-from unittest.mock import patch
 import zlib
 
 from reader import png
-from reader.server import make_server
-from lab import FIXTURES, fixture, gateway, running, success
+from lab import FIXTURES, ReadCase, fixture, success
 
 
 def encode(data):
@@ -28,58 +23,7 @@ def chunk(tag, data):
     return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
 
 
-class ReadTests(unittest.TestCase):
-    def setUp(self):
-        self.fake = self.enterContext(running(gateway()))
-        self.server = self.enterContext(running(make_server(self.fake.server_port)))
-        self.req = fixture("request")
-        self.destinations = []
-        self.denied = []
-        connect = socket.socket.connect
-        allowed = {self.server.server_address, self.fake.server_address}
-
-        def guarded(sock, address):
-            if address not in allowed:
-                self.denied.append(address)
-                raise OSError("Unexpected connection")
-            self.destinations.append(address)
-            return connect(sock, address)
-
-        self.enterContext(patch.object(socket.socket, "connect", guarded))
-        self.enterContext(patch.object(socket.socket, "connect_ex", guarded))
-        self.enterContext(patch.dict("os.environ", {
-            "HTTP_PROXY": "http://127.0.0.1:1", "NO_PROXY": "",
-            "http_proxy": "http://127.0.0.1:1", "no_proxy": "",
-        }))
-
-    def tearDown(self):
-        self.assertEqual(self.denied, [])
-
-    def post(self, req=None, caller="lab-a", disconnect=False):
-        conn = http.client.HTTPConnection(*self.server.server_address, timeout=4)
-        try:
-            data = json.dumps(self.req if req is None else req)
-            conn.request("POST", "/v1/read", data,
-                         {"Content-Type": "application/json", "X-Test-Caller": caller})
-            if disconnect:
-                self.assertTrue(self.fake.received.wait(1))
-                return
-            response = conn.getresponse()
-            return response.status, json.loads(response.read())
-        finally:
-            conn.close()
-
-    def check_error(self, status, code, message, **kwargs):
-        actual, reply = self.post(**kwargs)
-        self.assertEqual(actual, status)
-        self.assertEqual(reply["status"], "failure")
-        self.assertEqual(reply["error"], {"code": code, "message": message})
-        self.assertNotIn("lines", reply)
-        return reply
-
-    def invalid_reply(self):
-        return self.check_error(502, "invalid_reply", "The test gateway returned invalid evidence.")
-
+class ReadTests(ReadCase):
     def check_image(self, index, name):
         path, outgoing = self.fake.calls[index]
         self.assertEqual(path, "/v1/chat/completions")

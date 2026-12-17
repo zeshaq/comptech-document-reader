@@ -1,9 +1,9 @@
 # Comptech Document Reader
 
 A shared Bangla and English reading engine for digidoc and DataMesh.
-The first build is an offline HTTP prototype. It validates one synthetic
-page, passes it to a simulated gateway and checks the returned word evidence.
-It cannot yet recognise a new document.
+The offline HTTP prototype validates a synthetic page, sends either a
+whole page or individual line crops to a simulated gateway and checks the
+returned word evidence. Live OCR remains separate from the reader.
 
 ## Try it locally
 
@@ -40,6 +40,7 @@ call. digidoc owns thresholds, review flags and acceptance decisions.
 
 ## Next milestones
 
+- [Printed line plan](docs/plan-2.md) and [results on six new pages](bench/line_pages/README.md)
 - [Roadmap for all 71 reader and shared features](docs/roadmap.md)
 - [Gateway gaps and development configuration](docs/gateway-development.md)
 - [Caller responsibilities](docs/integration.md)
@@ -94,7 +95,54 @@ For example, a weak overlap remains available to the caller.
 If regions overflow or the comparison would exceed 250,000 pairs,
 `alignment.status` is `unavailable`. See the [four-page trial](trials/scans/README.md).
 
-### Lab limits and evaluation
+## Reading one line at a time
+
+For the `lab-3` experiment, change these fields in the
+[lab request](tests/fixtures/request.json) and keep the other fields.
+The usual `printed` operation remains a single `lab-2` call.
+
+```json
+{"operation":"printed-lines","prepare":true,"clockwise":0}
+```
+
+Use upright, single-column print on light paper. Supply the quarter turn
+needed to make it upright. After contrast adjustment the reader marks rows
+with any pixel below 128, bridges up to four empty rows and pads each band
+by up to ten rows. Padding stops at the page edge or the midpoint of a
+gap. Full-width crops never overlap. Skew, borders, columns, noise and
+tightly spaced lines can give extra or merged crops. A crop is a candidate
+region. It says nothing about the correctness of the text.
+
+- No bands, including a contrast range below 16, returns `no_lines`.
+  More than 32 returns `too_many_lines`. Both are HTTP 422 before any
+  gateway call. Omitting `prepare: true` returns HTTP 400.
+- The lab sends crops in order. Each request carries the same reader call
+  and correlation IDs, a zero-based `line_index` and a unique crop version.
+  The version includes a random value to reject replies from another page.
+  Each reply must echo that version and contain just one line with
+  crop-relative boxes, positioned words and unrounded confidences.
+- On success, index `i` identifies the same line in `lines`,
+  `reading_copy.line_crops` and `gateway_calls`. Each crop includes its
+  `crop_version` and padded `bounds` on the reading copy. Line and word
+  `box` values refer to that full copy. Their `original_box` values refer to
+  the uploaded PNG before rotation. Alignment uses the copy.
+- `gateway_calls` replaces the single `gateway_call_id`. It lists each
+  `line_index`, distinct `gateway_call_id` and accepted `usage`. The top-level
+  `usage` is the sum. A malformed response, refusal, duplicate ID, timeout
+  or disconnect stops further calls. Failure replies retain available IDs
+  and usage from accepted crops. They omit partial text, geometry and images.
+- All exchanges share the request deadline and a 256 KiB total gateway reply
+  body limit. Each token count is an integer from 0 to 2,147,483,647.
+  No retries or whole-page fallback occur.
+
+Run `python3 -B -m unittest discover -s tests -p test_line_read.py -v` to
+exercise the wire contract. Run `python3 -B -m bench.line_pages.check`
+to verify real crop pixels on the six new synthetic pages, without a model.
+The separate [model comparison](bench/line_pages/README.md#results--17-december-2026)
+measures transcription only. A text-only result cannot pass as positioned
+word evidence.
+
+## Lab limits and evaluation
 
 The two-second service deadline includes headers, upload and the gateway
 exchange. A shorter caller budget is checked from the start of the request

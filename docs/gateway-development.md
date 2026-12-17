@@ -84,3 +84,27 @@ For each live run report Bangla grapheme and English word errors separately,
 check boxes against the original pixels, and report missing or invalid evidence.
 Reject absent positions or scores. Treat self-reported confidence as uncalibrated.
 Keep scripted results separate from both trials.
+
+## Printed line coordination · 17 December 2026
+
+The [second reader lab](plan-2.md) keeps the local simulated protocol.
+Each crop carries the page's unchanged call ID, correlation ID, identity,
+policy and sensitivity, plus a zero-based `line_index` and a distinct
+`copy_version`. A rotated page uses a version of the form
+`contrast-v1-cw90-line-v1-<32 random hex digits>-0`. The model must echo
+the supplied version. The gateway must distinguish every billed attempt.
+
+The proposed authenticated profile uses a gateway-owned
+`X-Comptech-Call-ID` on recorded attempts and a verified
+`X-Comptech-Model-Revision` on success. Keep these separate from the
+completion ID and `x-request-id`. A proposed `X-Comptech-Deadline-Ms`
+carries an absolute Unix millisecond deadline, bounded locally. Those
+headers do not exist in the current reader exchange.
+
+The six new pages need four or five calls each. The proposed test grant of
+three calls per minute would interrupt every one. Check aggregate request
+and token budgets, including inline base64, before admitting a live page.
+Coordinate an authenticated test grant or a different batching contract
+before running this experiment. No grant or deployment is enabled here.
+A real endpoint still needs approved weights, reliable word positions and
+scores. Text-only benchmark results do not meet that contract.
