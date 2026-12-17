@@ -44,3 +44,20 @@ assigning a physical cause. Do not combine the two renderers, select
 new settings, adapt the recognizer or make an acceptance rule. This
 tests one synthetic compression setting and supplied positions. It
 cannot measure a live OCR service or characterize all JPEG files.
+
+## Independent plan review
+
+At `f83322a` Codex checked the issue rules and found that leaving
+the attached taka sign on old numeric tokens could miss 144 prior
+magnitudes while preserving the total number of keys. Remove this
+prefix before computing keys. Verify the exclusion independently with
+absolute decimal values. Include the actual transcript call order in
+the fingerprint and count unusable comparisons separately from saved
+warnings. Export only known reasons or a fixed fallback.
+
+The [six stand-in checks](../tests/test_amount_captures.py) verify
+2,587 excluded and 862 new magnitudes, 36 sources in each capture order
+per edit, image provenance, all four execution orders, paired counts,
+failed reads, links, limited reason categories and both digest checks.
+All six passed on both installations. Five passed without site packages,
+with one rendering test skipped.
