@@ -74,3 +74,14 @@ sign-in, installation, a running reader or a network connection.
 - For fields and tables, link each value to its source, show original and
   normalised values side by side and retain empty cells and spans.
   The receiving workflow controls what its user may see and change.
+
+## Review log
+
+Independent Codex review of `3c1b032` checked all 71 feature assignments,
+116 archived word pairs and four prepared scan hashes. All boxes were
+in bounds. The reviewer checked the rotated source by pixel equality.
+For example, the first reported rectangle [74,44,196,84] on the 800 × 480
+copy maps to [44,604,84,726] on the original. Use the upright dimensions
+to undo the turn. Select by sample and index, since text repeats. Clearly
+label reconstructed rows, later preparation and scripted scores. Test
+empty search, clipboard denial and selections after changing the image.

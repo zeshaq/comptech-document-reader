@@ -1,0 +1,22 @@
+{
+  "printed": {
+    "reference.json": "e49eb9c739ae72a0369a11bb0b3a2e1d2fc8bc2af29ca5247f900c4ec38cb2a6",
+    "bangla.png": "2364a72083b277d033af2d50a8a45f3a4f7edcc1e550a961661fad50eafca401",
+    "bangla.result.json": "28e6460c8f10694d0c5a53d2c60fe28c589ab0fe9e790715d0ed245abc7c55df",
+    "english.png": "eb2e17cf0dd6b9cd794f4e0391a453cb34a3873a586af3bdd0cebeee755ee0ec",
+    "english.result.json": "207e3a88df1591cfe21f19ed225fd49752e574fe6e542605339240588c98ef13",
+    "mixed.png": "64395286c539f237b72fd07fa2c2cc34917a027eaeba41cae9dd99f969c1f003",
+    "mixed.result.json": "6f1e5cdc8ecfed7a024e8e8f03648874ed6a5c8061c90026675556e0c7436aa5"
+  },
+  "scans": {
+    "reference.json": "1c9f445cdff838195846d9a6066541836fc4be262c8b30a3abbd5f1705f58fc1",
+    "rotated.png": "86e477eb4e691250f4673936c375a979655c09cd6a5323b3e7a646cbe11c63c2",
+    "rotated.result.json": "0ced9069363a220b935315877d8cdf62df5b8a9294b021622009a8cf3a74c37f",
+    "faded.png": "3292166d9abe33f4a7c4ed1bd2258db305a7735aaa5e219d8670952d5c74e391",
+    "faded.result.json": "14dc7b0aa7a32583f44fceb4144a3435cdab81cce39b7e0c37132f7a8d29aab0",
+    "dense.png": "3061741bebe76df9aeda86bfdc14ac664df31f6fd4825a56c65d82d0a85028b6",
+    "dense.result.json": "eb04bffe803290ba9905d4e07528dee2fdc533be89bca2ac9632df7fb1cb6f3a",
+    "form.png": "9d9e151956653d5af645cde8b0babd2809f642e9dd580bbc2088a67ff7849c54",
+    "form.result.json": "16e656dd801e9abc21ce8929c1e8c517ddcf2cb5866c1f65b49bb95435309b49"
+  }
+}
