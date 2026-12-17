@@ -92,5 +92,10 @@ class FormatExamples(unittest.TestCase):
                 self.assertEqual(raised.exception.code, 2)
                 self.assertIn("already exists", err.getvalue())
                 self.assertNotIn("Traceback", err.getvalue())
+                with patch.object(Path, "exists", side_effect=OSError), redirect_stderr(StringIO()) as err, \
+                        self.assertRaises(SystemExit) as raised:
+                    trial.main()
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("Cannot access the preview path", err.getvalue())
                 self.assertEqual(target.read_text(encoding="utf-8"), data)
                 self.assertEqual(list(Path(directory).iterdir()), [target])

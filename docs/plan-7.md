@@ -243,3 +243,21 @@ byte-for-byte. Chromium passed the four existing viewport checks and
 WebKit passed the three language checks on 16 samples and 273 selections
 each. The offscreen WebKit run emitted GTK window warnings and returned
 success. The five-page comparison also rebuilt byte-for-byte.
+
+### Final correction review
+
+The independent recheck at `0fc6a14` detected 48 of 48 deliberate shifts
+and size changes across 12 boxes. Both Pillow configurations passed the
+trial tests. The browser checks passed again. Existing paths, an incorrect
+suffix, a missing parent and missing Pillow produced brief usage errors
+and left the preview intact. Review found one further case where checking
+an overlong path could itself raise an operating system error. The CLI
+now handles that condition as a usage error. A 264-character name and a
+mocked filesystem error both returned status 2. The two trial tests passed
+on both Pillow versions after this change.
+
+A clean export of `0fc6a14` repeated the three suite results above.
+The one benchmark skip requires exact system font rendering versions.
+The original printed replay preserved all 26 archived words and the six
+line fixtures verified all 28 crops and both coordinate spaces. No new
+model was used or qualified in this work.

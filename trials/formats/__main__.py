@@ -81,10 +81,13 @@ def main():
     if args.preview is not None:
         if args.preview.suffix.lower() != ".html":
             cli.error("Choose an .html file.")
-        if args.preview.exists():
-            cli.error("The preview already exists. Choose a new file.")
-        if not args.preview.parent.is_dir():
-            cli.error("Create the preview directory first.")
+        try:
+            if args.preview.exists():
+                cli.error("The preview already exists. Choose a new file.")
+            if not args.preview.parent.is_dir():
+                cli.error("Create the preview directory first.")
+        except OSError:
+            cli.error("Cannot access the preview path. Choose a different file.")
     try:
         figures = render_samples()
     except (ImportError, OSError, RuntimeError, documents.DocumentError):
