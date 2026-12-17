@@ -70,6 +70,19 @@ class ScanTests(unittest.TestCase):
         self.assertLess(result.pixels[16*w+85], 235)  # faint mark
         self.assertGreater(result.pixels[16*w+85], result.pixels[33*w+85])
 
+    def test_faint_broad_stroke_is_not_paper(self):
+        for grey in (223, 239):
+            w = h = 96
+            raw = bytearray([255])*(w*h)
+            for y in range(24, 72):
+                raw[y*w+24:y*w+72] = bytes([grey])*48
+            result = scan.prepare(w, h, bytes(raw))
+            self.assertEqual(result.regions, [[24, 24, 72, 72]])
+            self.assertEqual(len(result.bands), 1)
+            self.assertLess(result.pixels[48*w+48], grey)
+        with self.assertRaisesRegex(ScanLimit, "foreground"):
+            scan.prepare(2, 2, bytes([0, 0, 0, 255]))
+
     def test_refuse_overflows_before_encoding(self):
         for count in (32, 33):
             w, h = 72, count*12

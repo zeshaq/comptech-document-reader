@@ -23,6 +23,16 @@ class Preparation:
 _DIFFERENCE = tuple(bytes(range(p, 0, -1)) + bytes(256-p) for p in range(256))
 
 
+def _fill_troughs(row):
+    # If brighter paper is visible on both sides of a broad stroke,
+    # avoid interpreting its relatively flat interior as the background.
+    for i, value in enumerate(row):
+        before = max(row[max(0, i-4):i+1])
+        after = max(row[i:i+5])
+        paper = min(before, after)
+        yield paper if paper-value >= layout.MIN_CONTRAST else value
+
+
 def _paper_nodes(w, h, pixels, check):
     """Sample a local paper level on a 16-pixel grid, including edge nodes."""
     nodes = []
@@ -34,7 +44,10 @@ def _paper_nodes(w, h, pixels, check):
             y0, y1 = max(0, min(h-1, y)-10), min(h, y+11)
             sample = b"".join(pixels[j*w+x0:j*w+x1] for j in range(y0, y1))
             row.append(sorted(sample)[len(sample)*4//5])
-        nodes.append(row)
+        nodes.append(list(_fill_troughs(row)))
+    for x, column in enumerate(zip(*nodes)):
+        for y, value in enumerate(_fill_troughs(column)):
+            nodes[y][x] = value
     # A broad stroke can cover a sample window. Paper can darken by at
     # most 16 levels per grid cell. Fill isolated troughs in both axes.
     for row in nodes:
@@ -101,10 +114,10 @@ def _masks(w, h, dark, check):
         supported = rows[y+1] & (cores[y] | cores[y+1] | cores[y+2])
         ink[y*w:(y+1)*w] = supported.to_bytes(w, "little")
     total = ink.count(1)
-    if total < 8:
-        return bytes(w*h), bytes(w*h), 0
     if total * 2 > w*h:
         raise ScanLimit("foreground")
+    if total < 8:
+        return bytes(w*h), bytes(w*h), 0
     # Estimate a strong ink level from foreground alone, keeping sparse
     # dark defects from defining the page contrast.
     hist = [0]*256
