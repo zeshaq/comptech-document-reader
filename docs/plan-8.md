@@ -142,3 +142,17 @@ score 0.91 and decimal string `123` with an inconclusive visual check.
 The full suite passed 233 tests on the primary installation, 232 with
 one exact regeneration skip on Pillow 13, and 182 with 51 optional
 skips under `python3 -B -S`.
+
+At `39e99b8` the independent reviewer passed all 31 digit checks,
+18 with 13 optional skips without installed packages. The guide,
+score table, prior reports, exact seven crops, positions, candidate
+links, script differences and file regeneration all checked out.
+Both languages passed six widths and three touch sizes. The unchanged
+format viewer passed four widths. Three generated samples in the
+existing Reader viewer passed 808 overlay checks.
+
+The fixed captions describe specific outcomes. Simulating a different
+valid decision for the second code left the preceding example's
+explanation visible. Before writing the example, require all seven
+outcomes, alternatives, indices and links to match the captions.
+Seven deliberate changes must fail. The verified HTML stayed byte-identical.

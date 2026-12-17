@@ -18,6 +18,29 @@ EXAMPLES = (
     ("Ticket", "টিকিট", "০৫৩২", "০৫৩২", 0.845),
     ("Book order", "বইয়ের অর্ডার", "৭৭০৯", "৭০৯", 0.956),
 )
+# Every explanation in the fixed bilingual demonstration refers to one
+# of these exact outcomes. Fail before publication if rendering drifts.
+EXPECTED = (
+    ("differs", "value_and_script", [2]),
+    ("differs", "script", [0, 1, 2]),
+    ("agrees", None, None),
+    ("differs", "non_digit", [2]),
+    ("inconclusive", "ambiguous", None),
+    ("inconclusive", "low_contrast", None),
+    ("inconclusive", "segmentation", None),
+)
+
+
+def validate(data):
+    for index, (item, example, expected) in enumerate(zip(data["items"], EXAMPLES, EXPECTED, strict=True)):
+        check = item["check"]
+        actual = (check["status"], check.get("change", check.get("reason")), check.get("indices"))
+        printed, raw = example[2:4]
+        candidate = dict(text=printed, **digits.describe(printed)) if expected[0] == "differs" else None
+        if (actual != expected or check.get("candidate") != candidate or item["word"]["text"] != raw
+                or check["line_index"] != index or check["word_index"] != 0
+                or check.get("observed") != digits.describe(raw)):
+            raise ValueError("The example no longer matches its explanation.")
 
 
 def example():
@@ -80,12 +103,13 @@ def example():
         area = sheet.crop((left-9, top-9, right+9, bottom+9))
         items.append(dict(title=example[:2], word=word, check=check,
                           crop=png.encode(*area.size, area.tobytes()), size=area.size))
-    if any(i["check"].get("reason") == "unavailable" for i in items):
-        raise RuntimeError("Missing references")
-    return dict(method=report["method"], page=png.encode(*sheet.size, pixels), size=sheet.size, items=items)
+    data = dict(method=report["method"], page=png.encode(*sheet.size, pixels), size=sheet.size, items=items)
+    validate(data)
+    return data
 
 
 def build(data):
+    validate(data)
     script = (HERE/"viewer.js").read_text(encoding="utf-8")
     source = (HERE/"preview.html").read_text(encoding="utf-8")
     encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")

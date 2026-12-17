@@ -1,5 +1,6 @@
 """Check the seven illustrated examples against their actual reading pixels."""
 from base64 import b64encode
+from copy import deepcopy
 from hashlib import sha256
 import importlib.util
 import json
@@ -64,7 +65,17 @@ class DigitPreviewTests(unittest.TestCase):
         self.assertIn("connect-src 'none'", html)
         raw, = re.findall(r'application/json">(.*?)</script>', html, re.DOTALL)
         self.assertEqual(json.loads(raw), json.loads(json.dumps(self.data)))
-        self.assertNotIn("</script><script>bad", trial.build({"x": "</script><script>bad"}))
+        self.assertNotIn("</script><script>bad", trial.build(dict(self.data, x="</script><script>bad")))
+
+    def test_explanations_cannot_drift_from_generated_results(self):
+        for i, changes in [(1, dict(status="inconclusive", reason="geometry")),
+                           (1, dict(indices=[1])), (0, dict(change="script")),
+                           (2, dict(line_index=1)), (3, dict(candidate={"text": "111"})),
+                           (4, dict(reason="segmentation")), (5, dict(reason="unavailable"))]:
+            data = deepcopy(self.data)
+            data["items"][i]["check"].update(changes)
+            with self.assertRaises(ValueError):
+                trial.build(data)
 
     def test_cli_refuses_overwrite_and_bad_paths(self):
         with TemporaryDirectory() as tmp:
