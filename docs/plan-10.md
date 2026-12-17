@@ -1,0 +1,81 @@
+# Does an explicit field boundary prevent number splits?
+
+The [ten frozen numeral runs](plan-9.md) shared 1,432 split images out
+of 4,096. A reader must distinguish a single code from neighbouring
+fields. Test one limited case, where a caller already knows a rectangle
+contains **one printed value**. Use new invented pages and the same ten
+frozen checkpoints. This offline study changes no model or application.
+Do not use the results for model selection, training or threshold fitting.
+Do not join word outputs, synthesize scores or give the observer reference
+ink locations.
+
+## 1. Freeze new fields and the scoring rules
+
+- Reader builds 256 independent base values across eight families
+  (plain, leading zero, repeated digits, grouped number, decimal amount,
+  date, time, reference code), four Noto styles, four sizes (22, 27,
+  32 and 38 px) and two values per cell. Retain punctuation and letters.
+  Exclude previous decimal strings by SHA-256, preserving leading zeroes.
+  Use prior keys only to prevent overlap. No prior image or reading
+  may enter generation. No example filtering by predictions.
+- For each base value render ASCII, Bengali and two complementary
+  mixed spellings with multiple switches. Cross ordinary advances and
+  three extra pixels of tracking with greyscale PNG and JPEG quality 76
+  capture. These are **4,096** positive occurrences from 256 groups.
+  Add 128 unfilled fields with slight background variation and 128 fields
+  deliberately spanning two separate codes. The latter violate the
+  one-value assumption and expose possible merges.
+- Each invented source page has eight caller rectangles at fixed
+  coordinates, with labels and borders outside. Use the Reader renderer
+  for JPEG. Crop the same 480 × 96 rectangle per placement in both
+  paths, without threshold-based adjustment. Verify exact crop content,
+  margins, control composition, box transforms, digest uniqueness, page
+  provenance and reproducibility. Keep the staging folder owner-only
+  outside Git. Reject overwrites and changed inputs.
+- Use the five-field `ink.manifest` schema in digest order. The entire
+  blind folder contains just `manifest.jsonl` and 4,352 single-frame
+  greyscale PNGs. Every row gives `id`, `img`, `image_sha256`, `width`
+  and `height`. Both IDs equal the byte digest and the filename is
+  that digest plus `.png`. Keep script, field type, length, grouping,
+  labels, positions, source documents and reference ink boxes private.
+- Commit the generator, evaluation rules and synthetic tests before
+  predictions. Pin and independently review the actual inputs. Use
+  no pilot or development fixture as a test input.
+
+## 2. Compare paired offline results
+
+Bengali AI owns the isolated observer and existing approved lab
+resources. Reader runs no model. Compare all ten original checkpoints
+from the same model lock used by plan 9. For every image in every run
+use both paths with the unchanged recognizer, preprocessing and greedy
+decoding. The ordinary path uses the learned gaps. The field path uses
+the observed ink with all internal cuts disabled before recognition.
+An observed blank has no word. No labels, fallback, retries based on
+content, known character counts or concatenated predictions.
+
+- Before scoring verify independent pins for the run records, hashes,
+  model and path identities, ordering, inputs, complete word lists and
+  bounds. Require the field box to equal the measured extent and
+  verify shared geometry across the frozen checkpoints. Keep raw
+  sequence scores separate from any confidence or quality decision.
+- The primary measure per checkpoint is the **paired change in exact,
+  positioned whole fields out of 4,096**, with separate gains and losses.
+  Require exactly one word, IoU ≥ 0.5 and exact NFC including script,
+  leading zeroes, letters and punctuation. Keep splits, no word, wrong
+  location and wrong spelling in the denominator. Compare the ordered
+  digit strings and decimal values separately. Count restored split
+  fields, harmful changes to formerly exact cases and wrong located
+  results with raw sequence probability at least 0.99.
+- Report every checkpoint. Separate scripts, capture, spacing, family
+  and font styles. Keep all 16 versions of a value together. Distinguish
+  256 base groups from repeated renderings and training seeds. Count
+  false ink on blanks. On two-code controls require exactly two words
+  with both locations and texts correct in order. Count one-word
+  replies explicitly even if the transcript resembles two codes.
+- Publish aggregate evidence and remaining limits. The one-field
+  assumption needs a reliable caller template. It cannot be applied
+  indiscriminately to text lines. No service, grant, production change,
+  caller verdict or user document is involved.
+
+Record independent Codex review of this plan and both completed steps,
+with revisions, results and any changes.
