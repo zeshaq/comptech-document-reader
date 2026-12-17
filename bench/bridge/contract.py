@@ -154,6 +154,8 @@ def prepare(raw, account, limits=Limits()):
 
 def accept_headers(status, headers, receipt, seen):
     """Only gateway-owned headers can acknowledge a call. An early refusal may have no ID."""
+    if type(status) is not int or receipt.keys() - {"line_index"}:
+        raise GatewayError("invalid_reply")
     if not isinstance(headers, (list, tuple)) or not all(
         isinstance(pair, (tuple, list)) and len(pair) == 2 and all(type(i) is str for i in pair)
         for pair in headers

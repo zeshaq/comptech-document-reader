@@ -123,3 +123,46 @@ the signature and audience separately at each hop. Test same-key leaf
 replacement, cancellation before and after dispatch, and valid usage with
 invalid content. Use a temporary in-memory keeper in place of the declared
 file keeper only inside the isolated test.
+
+## Whole-page checks
+
+At `500b2b5`, nine contract tests passed. Independent review caught an
+internal mix-up. The evidence validator could take another page's part
+and transform those coordinates with the current page's turn. It also
+handled line breaks differently on originals and copies. The regression
+tests failed before the fixes. At `98e81e1`, all 11 tests passed. Independent
+review verified both caller profiles and every turn against the gateway's
+parser and response formatter. All 90 boxes mapped back exactly. All 90
+foreign parts and 104 changes to generated requests were refused. Further
+tests covered 14,280 receipt header combinations and rejected 84 replays.
+Each attempt gets a new receipt. A valid usage report survives rejection
+of the reading. This does not establish the final ledger charge.
+
+| Input | digidoc bytes | DataMesh bytes | Reserved tokens per call |
+| --- | ---: | ---: | ---: |
+| Original | 5,727 | 5,728 | 4,912 |
+| Contrast | 5,727 | 5,728 | 4,912 |
+| 90° clockwise | 5,797 | 5,798 | 4,947 |
+| 180° | 5,599 | 5,600 | 4,848 |
+| 270° clockwise | 5,951 | 5,952 | 5,024 |
+
+## Run the isolated checks
+
+The [contract](../bench/bridge/contract.py) uses the standard library.
+The [optional client](../bench/bridge/client.py) and its local fixtures
+use Python 3.12, PyJWT 2.15.0, cryptography 50.0.0 and h11 0.16.0 in the
+test environment. Run these commands at the repository root with those
+packages already available. The normal Reader service imports none of them.
+
+```sh
+python3 -B -m unittest discover -s tests -p test_bridge.py
+python3 -B -m unittest bench.bridge.test_client
+```
+
+The [test issuers](../bench/bridge/lab.py) use separate temporary keys
+for the Reader and gateway audiences for each account. Their tokens live
+for two minutes. Only the test harness holds the private signing keys.
+Each TLS identity uses a new leaf certificate. Its temporary key file
+is removed before the listener opens. The client trusts only the supplied
+certificate and checks its fingerprint before the first HTTP byte. The
+trial expects HTTP/1.1 with an explicit length and connection close.
