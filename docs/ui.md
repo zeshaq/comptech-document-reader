@@ -295,3 +295,15 @@ four-size Chromium run and a byte-for-byte preview rebuild. In a separate
 correct and all 12 script-disabled layouts showed both messages with
 no inactive controls visible. The original library notice still contains
 its reference to an identity document.
+
+### Product handoff review
+
+Independent review of `d6f3735` passed 63 targeted tests, 13 local
+links and the four-size Chromium run. A loopback replay confirmed the
+word, score, CSS position, 36 line and word box mappings over all four
+turns, and rejection of wrong pages, unknown copies and missing scores.
+Refusal on crop four preserved four IDs and three usage records without
+content. The reviewer identified a gap in the text-only access example.
+The [handoff](ui-handoff.md) now requires removing all restricted image
+derivatives on the product server and checking both the response and
+the visible screen. These are acceptance criteria for the product teams.

@@ -18,6 +18,12 @@ gateway credentials or trust a browser-supplied caller identity. The lab
 selector `X-Test-Caller` has no authority. Keep the original in the
 product and render the reading copy separately.
 
+For text-only permission, filter the response **on the product server**
+before delivery. Omit original pixels, `reading_copy.image_base64`,
+thumbnails, rendered crops, image URLs and download links. Check access
+again on any image or export endpoint. Hiding a control cannot remove
+bytes already sent to a browser.
+
 ## Bind the response before drawing
 
 1. On a new attempt, clear the preceding reading, selections, overlays,
@@ -107,4 +113,5 @@ Run this minimum set in **each product** with synthetic data.
 | Missing score, wrong page, unknown copy, fourth-crop refusal and timeout | No stale or partial content, separate authorised accounting |
 | Complete A after B, reopen A, switch accounts, revoke access during image load or copy | No data from the previous view, including dialogs and announcements |
 | Two installations use the same identifiers, then retry twice | Separate permissions and records, one saved result per logical submission |
+| Permit text but restrict images | Inspect the browser response and the screen. Neither contains original or derived pixels, image links or downloads. Direct retrieval is denied. |
 | Restrict a search hit or a work item | No disallowed counts, snippets, source pixels or actions. Decisions remain in the owning product. |
