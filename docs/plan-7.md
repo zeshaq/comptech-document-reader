@@ -106,3 +106,29 @@ binding the selected source page to every box. Verify stale replies,
 preparation of whole pages, edge pixels, late failures, deadlines,
 concurrent uploads and cancellation. Preserve the original PNG limit
 and the separate prepared-image limit.
+
+## Step 1 results and review
+
+The two independent checks of `90a5b9c` each passed 24 decoder tests.
+Probes covered 16 strip and tile variants, 3,728 mapped rectangles and
+eight rotated PDF pages with a nonzero crop origin. With 32 cancelled or
+timed-out requests, 21 children started and all were reaped. All 63 pipes
+closed with no file descriptor growth. The largest successful image
+controls contained 24 million pixels.
+
+Review found that a valid eight-frame TIFF could exhaust the three-second
+worker CPU quota. Both four-frame selections rendered correctly. Review
+also found inverted 16-bit WhiteIsZero samples, ambiguous fourth channels
+and JPEG scans that Pillow silently padded with grey. In `0b9e251`,
+CPU exhaustion is a timeout. Other abnormal worker terminations have a
+separate error. The TIFF decoder now handles polarity explicitly, checks
+the sample type and requires declared alpha. The JPEG parser rejects
+impossibly short DC scans. It cannot detect every damaged entropy stream
+with an intact end marker. All 28 tests passed with system Pillow and
+the benchmark Pillow. With site packages disabled, 17 passed and 11
+Pillow-dependent tests skipped.
+
+A local Pango/Cairo visual check rendered an invented two-page PDF. The
+selectable text page retained the two leading zeroes in `০০৭`, the vowel
+marks and English label. The second page showed a scanned Bangla and
+English fixture. Both pages rendered in 0.17 seconds in this run.
