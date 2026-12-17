@@ -31,6 +31,8 @@ def _settings(settings, fields):
 
 
 def _issue(code, box, refs, field_id=None, cell_id=None):
+    if box is not None:
+        box = dict(box, bounds=list(box["bounds"]))
     return dict(code=code, box=box, refs=[list(pair) for pair in refs],
                 field_id=field_id, cell_id=cell_id)
 
@@ -54,13 +56,30 @@ def _field_reason(item, rule):
         if all(codes):
             if all(len(w["text"]) == length for w in words):
                 return "multiple"
-            return "split"
+            if (sum(len(w["text"]) for w in words) == length
+                    and all(_ref(w) == (words[0]["line_index"], words[0]["word_index"] + j)
+                            for j, w in enumerate(words))):
+                return "split"
         return "unexpected"
     if not codes[0]:
         return "unexpected"
     if len(words[0]["text"]) != length:
         return "length"
     return None
+
+
+def _report_field(item, code, refs):
+    """Keep duplicate labels from claiming the space between occurrences."""
+    key = item["id"]
+    if code == "fused_label":
+        for anchor in item["anchors"]:
+            if any(mark in anchor["text"][:-1] for mark in ":ঃ："):
+                yield _issue(code, anchor["box"], [_ref(anchor)], field_id=key)
+    elif ("duplicate_label" in item["issues"] or "unlinked_word" in item["issues"]):
+        for word in item["words"] or item["anchors"]:
+            yield _issue(code, word["box"], [_ref(word)], field_id=key)
+    else:
+        yield _issue(code, item["box"], refs, field_id=key)
 
 
 def _targets(result, settings, issues, check):
@@ -74,10 +93,10 @@ def _targets(result, settings, issues, check):
             owners[ref].append((key, None, item))
         for code in item["issues"]:
             if code != "line_conflict":
-                issues.append(_issue(code, item["box"], refs, field_id=key))
+                issues.extend(_report_field(item, code, refs))
         reason = _field_reason(item, settings.get(key, {}))
         if reason:
-            issues.append(_issue(reason, item["box"], refs, field_id=key))
+            issues.extend(_report_field(item, reason, refs))
     for table in result["tables"]:
         check()
         for code in table["issues"]:
@@ -113,7 +132,7 @@ def _line_disputes(i, line):
         while end < min(len(a), len(b))-left and a[-end-1] == b[-end-1]:
             end += 1
         indexes = range(left, len(a)-end)
-    if not indexes:
+    if len(b) > len(a):
         yield dict(_issue("line_conflict", None, []), line_index=i)
     for j in dict.fromkeys(tokens[k][1] for k in indexes):
         yield _issue("line_conflict", line["words"][j]["box"], [(i, j)])

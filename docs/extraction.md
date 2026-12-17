@@ -60,6 +60,9 @@ existing [source transform](formats.md) to display the original.
   label and its entire value. Keep other fields outside. Read only
   the words following the label on that line and stop at another
   recognised label. Never borrow the next line or slice an OCR word.
+  A token like `Other:123` in a name can hide an unknown field.
+  Keep the token and withhold conversion. Allow common Bangla
+  abbreviations, an internal visarga and numeric times or ratios.
   Automatic detection uses a small [English and Bangla dictionary](../reader/extraction/_fields.py)
   with a required separator. It skips labels in detected tables.
 
@@ -122,6 +125,10 @@ and `column`, positive `row_span` and `column_span`, and interior boxes
 excluding the borders. Each cell carries the same value evidence as
 a field except for the ID and anchors. A crossing word appears once in
 the table's `unassigned_words`. Affected cells withhold conversion.
+If a fixed field and a table cell claim the same word, both keep
+the original text with `shared_word` and withhold conversion.
+To read only a known area inside a grid, disable table detection for
+that pass with `tables: []`.
 
 ## Limits and checks
 

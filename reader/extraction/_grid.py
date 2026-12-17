@@ -147,7 +147,8 @@ def _edges(page, area, component, xs, ys):
         for j, (x, right) in enumerate(xs):
             incident = ((j and horizontal[i][j-1]) or (j < len(xs)-1 and horizontal[i][j])
                         or (i and vertical[i-1][j]) or (i < len(ys)-1 and vertical[i][j]))
-            _expect(bool(count(x, y, right, bottom)) == bool(incident))
+            junction = (right-x)*(bottom-y) if incident else 0
+            _expect(count(x, y, right, bottom) == junction)
             if i < len(ys)-1 and j < len(xs)-1:
                 # Ink attached to a rule but protruding into a cell can be
                 # text touching the border or the stub of a failed divider.

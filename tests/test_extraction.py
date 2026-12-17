@@ -82,6 +82,18 @@ class ExtractionTests(unittest.TestCase):
         fields["id"]["words"][0]["box"]["bounds"][0] = -1
         self.assertEqual(s.page, before)
 
+    def test_unrecognised_inline_label_is_not_part_of_the_name(self):
+        for token in ("Alt:123", "Alt：note", "অন্যঃ১", "Alt:"):
+            sheet = Sheet()
+            sheet.line(5, (4, 42, "Name:"), (49, 90, "Mira"), (100, 175, token))
+            name = sheet.read()["fields"][0]
+            self.assertIn("unexpected_label", name["issues"])
+            self.assertIsNone(name["normalized"])
+        for token in ("09:18", "দুঃখ", "মোঃ"):
+            sheet = Sheet()
+            sheet.line(5, (4, 42, "Name:"), (49, 90, token))
+            self.assertEqual(sheet.read()["fields"][0]["status"], "observed")
+
     def test_fixed_and_label_rules_keep_only_requested_data(self):
         s = Sheet()
         s.line(5, (4, 42, "Owner:"), (49, 90, "Mina"), (130, 173, "Date:"), (190, 275, "2000-02-29"))
@@ -282,6 +294,30 @@ def partitions(free):
 
 
 class ExtractionTableTests(unittest.TestCase):
+    def test_a_field_and_a_cell_claiming_one_word_withhold_both_conversions(self):
+        for text in ("০০২৪", "Mira"):
+            s = Sheet()
+            s.table([10, 100, 200], [10, 50, 90])
+            s.line(18, (25, 78, text))
+            field = dict(id="copy", kind="text", bounds=[20, 12, 86, 38])
+            result = s.read(dict(version="v1", fields=[field]))
+            for item in (result["fields"][0], result["tables"][0]["cells"][0]):
+                self.assertEqual(item["status"], "ambiguous")
+                self.assertEqual(item["text"], text)
+                self.assertIsNone(item["normalized"])
+                self.assertIn("shared_word", item["issues"])
+            projected = s.read(dict(version="v1", fields=[field], tables=[]))
+            self.assertEqual(projected["fields"][0]["normalized"], text)
+
+    def test_partial_rule_intersections_cannot_establish_spans(self):
+        for stroke in (2, 3, 4):
+            s = Sheet()
+            s.table([10, 100, 200], [10, 50, 90], stroke)
+            s.paint(100, 50, 100+stroke, 50+stroke, 255)
+            s.paint(100, 50, 101, 51)
+            report = s.read()
+            self.assertEqual((report["tables"], report["warnings"]), ([], ["irregular_grid"]))
+
     def test_all_recoverable_three_by_three_partitions(self):
         # Draw only each expected cell's border. Skip covers which leave
         # an entire axis invisible to anyone looking at the image.

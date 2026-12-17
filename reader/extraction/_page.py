@@ -113,6 +113,8 @@ class Page:
             words = []
             pieces = []
             for j, item in enumerate(items):
+                if j % 16 == 0:
+                    self.check()
                 bounds = self._evidence(item)
                 require(contains(area, bounds))
                 x, y, r, b = bounds

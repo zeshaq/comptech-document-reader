@@ -101,6 +101,20 @@ def _matches(words, labels, bare):
             start += 1
 
 
+def _unexpected(text):
+    """A previously unknown label may have its value in the same OCR token."""
+    for i, c in enumerate(text):
+        if c not in _DELIMITERS or (i <= 4 and text[:i] in ("মো", "মোছা", "ডা", "ড")):
+            continue
+        if i+1 < len(text):
+            if i and text[i-1].isdecimal() and text[i+1].isdecimal():
+                continue  # clock or ratio
+            if c == "ঃ" and "\u0980" <= text[i+1] <= "\u09ff" and not text[i+1].isdecimal():
+                continue  # a visarga inside a Bengali word
+        return True
+    return False
+
+
 def _labelled(page, rules, excluded):
     hits = {rule.id: [] for rule in rules}
     by_key = {}
@@ -138,8 +152,7 @@ def _labelled(page, rules, excluded):
                     if (word.bounds[0] < label[2] or word.bounds[3] <= label[1]
                             or word.bounds[1] >= label[3]):
                         issues.append("label_geometry")
-                    if (word.text.endswith(tuple(_DELIMITERS))
-                            and word.text[:-1] not in ("মো", "মোছা", "ডা", "ড")):
+                    if _unexpected(word.text):
                         issues.append("unexpected_label")
                 hits[rule.id].append((anchors, words, issues))
     return hits
