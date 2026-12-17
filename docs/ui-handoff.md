@@ -94,6 +94,8 @@ If a line and its words disagree, preserve the discrepancy.
 Keep any suggestion out of the original-text copy action and out of
 automatic replacement in governed search text. The product controls
 who can see each value, its image and a recorded correction.
+Use the [offline example](digits.md#link-one-fixed-length-code) to
+exercise word lookup in a known, fixed-length code area.
 
 ## What to show when a read stops
 

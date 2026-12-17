@@ -109,6 +109,86 @@ score onto a suggestion. Never infer a complete field from a fragment.
 The [screen examples](ui-handoff.md#reviewing-a-printed-number) cover
 identifiers with mixed scripts, split readings and ambiguous boundaries.
 
+## Link one fixed-length code
+
+When a form gives the location and expected length of a printed code,
+the [local caller helper](../trials/digits/fields.py) can link that area
+to a word comparison. This is an offline example. It performs no new
+reading, uploads nothing and leaves every word and score intact.
+
+Run this example from the repository root with the same lab fonts and
+Pillow. The fixture supplies an invented three-character code and a
+scripted loopback response. The first area contains the whole code.
+The second cuts into it. The third illustrates an incorrect length
+in the form definition.
+
+```sh
+PYTHONPATH=tests python3 -B - <<'PY'
+from dataclasses import replace
+from lab import ReadCase
+from test_digit_read import DigitReads
+from reader import png
+from trials.digits.fields import CodeArea, inspect_code
+
+case = ReadCase()
+try:
+    case.setUp()
+    image = DigitReads.canvas()
+    case.fake.page = DigitReads.script
+    request = dict(case.req, check_digits=True,
+                   image_base64=png.encode(*image.size, image.tobytes()))
+    code, result = case.post(request)
+    assert code == 200
+    area = CodeArea(request["call_id"], request["correlation_id"], 1,
+                    "original-v1", image.size, (65, 24, 201, 90), 3)
+    for selected in (area, replace(area, bounds=(110, 24, 201, 90)),
+                     replace(area, length=4)):
+        link = inspect_code(result, selected)
+        print(link.state, link.words, link.check_index)
+        if link.check_index is not None:
+            print(result["digit_checks"]["items"][link.check_index]["status"])
+finally:
+    case.doCleanups()
+PY
+```
+
+The first selection should return `word_link`, word `(0, 0)`, comparison
+index `0` and status `differs`. Index zero is valid. The next two return
+`crossing` and `length_conflict`, each with no comparison link.
+
+**Use an intact, validated, permitted response for the current view.**
+A caller binds the signed-in session, document, version, operation,
+settings and accepted layout. Use a fresh call ID per attempt. Keep
+the original PNG dimensions with its request. A lab PNG response
+alone cannot identify the original bytes or dimensions. For documents
+supply `document_version` in the area as well. Bind to the expected
+`reading_copy` when present, otherwise the document `raster` or original
+PNG. The area uses this grid's size, copy version and four integer
+bounds, excluding the right and bottom edges. A source image after a
+quarter turn may have a different grid.
+
+A mismatched context, frame or index raises `ValueError`. Otherwise
+`words` contains the intersecting zero-based line and word indices in
+reading order. The first applicable state below explains the result.
+
+| State | Meaning |
+| --- | --- |
+| `crossing` | At least one word extends outside the area. Edge contact alone does not count. |
+| `multiple_words` | More than one word lies in the area. Even a label or a second matching piece matters. |
+| `line_conflict` | An intersecting line and its list of words differ after splitting on whitespace. This also checks words without digits. |
+| `no_word` | No word overlaps the area. OCR might have missed it. |
+| `length_conflict` | The one word has a different character count from the declared code length of 1–24. |
+| `no_check` | There is no digit comparison for that word. |
+| `inconclusive` | The comparison could not resolve the word. |
+| `word_link` | The existing word comparison can be inspected at `check_index`. It can either agree or suggest an alternative. |
+
+Never transfer a comparison between results. Two mixed-script words
+can have the same decimal sequence and script label. The link cannot
+detect a lost second value, an incorrect template with plausible text,
+or evidence spliced into another reply using the same metadata.
+It supplies no field score, correction, approval or proof of completeness.
+See [the checks and limits](plan-12.md).
+
 ## What the comparison measures
 
 The comparison runs only after the complete evidence and its positions

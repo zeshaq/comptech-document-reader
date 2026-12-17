@@ -43,3 +43,25 @@ Use only new invented controls and the existing lab fixtures.
 
 Record independent Codex reviews of the plan and completed helper,
 including revision, findings and tests.
+
+## Plan review
+
+The independent reviewer at `154ba7e` checked four synthetic reading
+grids and eight evidence cases. Use the word's reading-copy box, also
+when source coordinates differ. Give a crossing precedence over multiple
+words and retain every overlapping position. Compare the intersecting
+line's entire token sequence independently of the capped numeric
+conflicts. Never reconstruct a particular mixed spelling from the
+decimal value and script label alone. Keep a valid letter alternative
+with no observed decimal transcription.
+
+## Implementation
+
+The [local example](digits.md#link-one-fixed-length-code) uses the
+existing lab fixtures on loopback. The whole selection linked word
+(0, 0) to comparison 0. The clipped selection and wrong declared length
+both withheld the link. All eight tests passed in both image environments.
+Seven passed with one optional image skip under the standard library.
+The integration test exercised both callers, original and prepared PNG,
+and the second TIFF page with and without preparation. Eight scripted
+reads made eight Gateway calls in total. The helper made none.
