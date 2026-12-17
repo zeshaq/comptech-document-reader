@@ -1,6 +1,6 @@
 # First build · Printed Bangla and English
 
-**Proposed for owner and Fable review.** Prove that a printed page can travel through the reader and a local test gateway and come back as positioned words with confidences. The stand-in gives scripted answers. Real recognition accuracy remains unmeasured until an approved gateway and model are available.
+**Offline prototype under Codex review.** Prove that a printed page can travel through the reader and a local test gateway and come back as positioned words with confidences. The stand-in gives scripted answers. Real recognition accuracy remains unmeasured until an approved gateway and model are available.
 
 Start with one made-up PNG image per synchronous call. Use the original pixels by default and test the optional contrast-adjusted reading copy. Defer further enhancement, other formats, job orchestration, normalisation, fields, tables and handwriting. The [study](design.md) covers the wider service.
 
@@ -42,7 +42,7 @@ Run the suite in task 5. These named tests are starting points for reviewing eac
 3. Implement bounded input validation and trusted test identity lookup. Send the inline image and instructions to the configured gateway only. Validate the response and map boxes, text and confidences for points 1–3, 5–6 and 8. Verify the reading copy and overlap measurements for point 9.
 4. Restrict logs to approved measurements and fixed outcomes. Exercise cleanup through cancellation and error paths for point 4.
 5. Add the scoring tests for point 7. Run the full suite with `python3 -m unittest discover -s tests -v`. Report the command and pass, failure, error and skip counts. Keep the fake results separate from any later model report.
-6. Have the owner start Fable for the finished step. Resolve findings and repeat affected tests before claiming completion. Live integration needs a separate check of identity, limits, call records and model output.
+6. Run an independent Codex review of the plan and the finished step. Resolve findings and repeat affected tests before claiming completion. Live integration needs a separate check of identity, limits, call records and model output.
 
 ## Assumptions and risks
 

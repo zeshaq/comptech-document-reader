@@ -1,5 +1,11 @@
 # Reader status
 
+**Review update.** Codex handles planning, implementation and independent
+review. See [the current plan](plan-1.md) for lab-2. The following note
+records the earlier review at 3706b8a. Its proposed workflow is historical.
+
+## Historical snapshot
+
 Lead session's note for the owner, 17 December 2026, at commit 3706b8a.
 It covers what exists, what the tests show, what blocks the first real
 reading, the next steps and the decisions I need from you.
@@ -12,8 +18,7 @@ brief (46335ab) and five Codex commits (4906780 to 3706b8a).
 - **Pages.** The [scope](../CLAUDE.md), the [contract](integration.md), a
   [design study](design.md), the [first build plan](plan-1.md), a
   [roadmap](roadmap.md) and a [gateway study](gateway-development.md).
-  Plan-1 still says "proposed for owner and Fable review", but its code is
-  built, and Codex has gone past it.
+  At that revision, implementation had already gone beyond the proposed plan.
 - **An offline prototype** (`reader/`). `POST /v1/read` takes one small
   8-bit greyscale PNG and sends it to a stand-in gateway on 127.0.0.1. It
   checks the reply and returns words with boxes and confidences. It stores
@@ -121,9 +126,9 @@ myself.
 ## Suggested next three steps
 
 1. **Close plan-1.** Codex pauses new features. It fixes items 1–4 above on
-   one pinned commit and reruns the tests. Fable checks the fixes. I rewrite
-   plan-1 and roadmap milestone 1 with numbered "done when" points, each tied
-   to a named test. The reading copy becomes an explicit point.
+   one pinned commit and reruns the tests. The original proposal called for
+   independent review and numbered completion criteria tied to named tests,
+   including checks on the reading copy.
 2. **Ask the gateway session for what the reader needs.**
    - one bounded inline PNG;
    - the reader's trace fields outside the prompt;
