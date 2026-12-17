@@ -17,7 +17,7 @@ scripts in every reading.
 
 ## Check the amount on a receipt
 
-To include the [printed number comparison](plan-15.md), build a
+To include the [printed number comparison](amounts.md), build a
 second file. This leaves the original example available for comparison.
 
 ```sh
@@ -130,7 +130,8 @@ second rotation.
 The six-page example has 226 observed words against 227 reference words.
 The page-level issues group observations at the same location. A single
 error can affect several fields and a missing warning does not establish
-correctness. Keep measured errors separate from counts in the Issues
+correctness. An error without a warning, or with only partial coverage,
+counts as silent. Keep measured errors separate from counts in the Issues
 tab. The bundle contains no reference transcripts, per-item answers or
 approval rules.
 
@@ -181,6 +182,7 @@ checks enabled, both compare all 22 crops pixel by pixel against each
 displayed image in both languages, giving 88 checks per size. They
 follow each comparison to the word and back to its owner. The amount
 example adds one issue, bringing the placement count to 1,580 per size.
+Both clean variants have 1,548 placements and zero digit suggestions.
 WebKitGTK may print GTK offscreen window warnings.
 Physical devices, native key input in WebKit and screen-reader speech
 still need separate testing.

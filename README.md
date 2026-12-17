@@ -28,10 +28,23 @@ Open `preview/review.html` locally. The six pages and OCR responses
 are scripted. Seven of eight deliberately wrong numeric fields received
 a complete warning. The payment receipt shows the one that escaped.
 
+Try the [optional printed amount check](docs/amounts.md) on the same
+receipt. It flagged all eight numeric errors in this example. It keeps
+the original **২৮০.০০** beside the ink and the proposed **২৩০.০০**.
+The [independent comparison](bench/amounts/results.md) also measures
+how often a correct reading needs inspection.
+
+```sh
+python3 -B -m trials.review --check-amounts --preview preview/amounts.html
+```
+
+Open `preview/amounts.html` and select the number to enlarge it.
+
 - [Read the results and find the JSON files](docs/review-trial.md)
 - [Extract fixed and labelled fields and ruled tables](docs/extraction.md)
 - [Measure complete readings and numeric errors](bench/pilot/)
 - [Compare saved model output across four encodings](bench/pilot/formats.md)
+- [Compare word and line warning areas](bench/pilot/contexts.md)
 
 ## Compare printed digits
 

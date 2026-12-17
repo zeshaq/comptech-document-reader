@@ -161,6 +161,7 @@ code or a crossing the extraction may already withhold conversion.
 | `crossing`, `merged`, `shared_word` | A word crosses a boundary, a numeric reading is claimed by separate disjoint areas, or areas share evidence. Inspect the original. |
 | `digit_difference`, `possible_swap` | A visual suggestion differs. A swap needs unique reciprocal suggestions in different assigned areas with disjoint word boxes. Neither is a correction. |
 | `line_conflict`, `unconfirmed` | Line text and words disagree, or a comparison was unavailable or exceeded a limit. A line-only addition can lack a box. |
+| `amount_difference`, `amount_unconfirmed` | With `check_amounts=True`, a printed number suggests another spelling or needs inspection. Both link the full assigned area. |
 
 Each issue has a `code`, optional position and zero-based `refs` into
 the line and word lists. Check `field_id` or `cell_id` when present.
@@ -172,8 +173,10 @@ and rejects a conflicting supplied `digit_checks` report.
 
 These are review clues. The [independent evaluator](../bench/pilot/)
 uses a labelled roster to measure actual missing and misassigned
-numbers. The [six-page example](review-trial.md) shows an incorrect
-amount that produces no warning.
+numbers. In the [six-page example](review-trial.md) a formatted amount
+produces no warning by default. The separate [printed amount check](amounts.md)
+exposes the discrepancy. Pass `check_amounts=True` to `review_page`
+to include the optional `amount_checks` object in local observations.
 
 ## Limits and checks
 

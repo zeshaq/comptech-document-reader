@@ -14,7 +14,7 @@ also needs a test in the calling product before that product can release it.
 | Reader interface | [Bilingual document review](review-ui.md) with page navigation, linked words, fields, cells and warnings. The [first viewer](ui.md) retains 16 separate examples. | Check accessibility on physical devices and test the [screen handoff](ui-handoff.md) in each product |
 | Gateway | [Signed local trial](plan-5.md) and [dedicated budget check](#test-the-gateway-budget) with both scripted callers | Verify a private vision service, its true costs and a batching contract for long pages |
 | 2. Caller integration | [Screen examples and acceptance cases](ui-handoff.md) prepared for both teams | Prove each caller's identity, access and record handling before enabling reads |
-| 3. Extraction | [Fixed and labelled fields and ruled tables](extraction.md) work offline | Check new templates, damaged borders and unruled layouts. Evaluate field and cell confidence separately. |
+| 3. Extraction | [Fixed and labelled fields and ruled tables](extraction.md) and [printed amounts](amounts.md) work offline | Check new templates, damaged borders and unruled layouts. Evaluate field and cell confidence separately. |
 | 4–7. Handwriting, identity, document packs and workflows | Planned | Build on measured positions and versioned caller contracts |
 | 8. Evaluation | [Positioned words, transcripts and numeric errors](../bench/pilot/) with a [field and grid trial](review-trial.md) | Agree on a release protocol, reserve independent pages and measure a qualified model through the Gateway |
 
@@ -69,10 +69,19 @@ still depends on the gateway and verified model evidence.
   the printed routes and four local tools together. The correct script
   yielded all 25 fields and 49 cells. With deliberate faults, seven of
   eight numeric errors had a complete warning. One plausible amount
-  escaped. The [archived comparison](../bench/pilot/formats.md) found
-  11 wrong numbers across 128 renderings of 32 invented notices. Ten
-  received useful suggestions, but only three warnings fully covered
-  the printed and observed positions. Preserve the surrounding context.
+  escaped. The [optional local check](amounts.md) exposed that payment
+  error without changing any reading. A [fresh paired test](../bench/amounts/results.md)
+  yielded 647 exact suggestions on 1,152 altered values in the reference
+  build. The other 505 needed inspection even with correct text.
+  Evaluate workload and failures on fresh layouts and independent
+  degraded captures before considering any acceptance rule.
+- **Warning area.** The [archived comparison](../bench/pilot/formats.md)
+  found 11 wrong numbers across 128 renderings of 32 invented notices.
+  Replaying the same ten differences with [full line warnings](../bench/pilot/contexts.md)
+  raised complete coverage from three to ten, holding 20 additional
+  correct words. Including inconclusive lines covered all 11 and held
+  160 correct words in total. Let each product weigh missed errors
+  against review effort.
 
 **Hosted application calls are blocked.** Every model used by the reader,
 including custom models, must go through Comptech AI Gateway. The local

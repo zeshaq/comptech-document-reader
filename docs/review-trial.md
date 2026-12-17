@@ -53,7 +53,7 @@ outline. No score is assigned to a whole field, cell or suggested word.
 
 ## What happened
 
-The script sent the same four documents through the Reader twice.
+The default trial sent the same four documents through the Reader twice.
 The clean control supplies the correct words and positions. The other
 script omits a code, splits a code, swaps two, joins two and changes
 two more. No table readings are altered in these runs. A separate
@@ -100,6 +100,22 @@ The faulty run returned 226 words. Six were withheld under the example
 review rule. Of the 220 remaining, 219 were correct. The receipt shows
 why a high score, plausible conversion or absence of warnings cannot
 establish correctness.
+
+## Inspect formatted numbers
+
+Run the [opt-in amount trial](amounts.md#try-the-bilingual-example)
+with `--check-amounts` to inspect the same completed readings locally.
+The 22 eligible values include one discrepancy on the receipt.
+The separate suggestion **২৩০.০০** carries no confidence score.
+The example's nine marked areas fully covered all eight numeric
+errors. It held seven returned words, leaving 219 exact words.
+All 22 eligible readings matched in the clean control.
+
+The [independent challenge](../bench/amounts/results.md) measures the
+cost of requesting inspection when the reader was correct. The
+[warning area study](../bench/pilot/contexts.md) separately measures
+what a wider warning can cover on archived model output. Neither
+study changes the default trial or a caller's decision rules.
 
 ## How the pieces connect
 
