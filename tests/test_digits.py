@@ -90,6 +90,22 @@ class DigitTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 shapes._font_bytes("test")
 
+    def test_cancel_while_waiting_for_another_callers_reference(self):
+        checks = 0
+
+        def cancel():
+            nonlocal checks
+            checks += 1
+            if checks == 2:
+                raise TimeoutError
+
+        with shapes._BUILD, patch.object(shapes, "_samples") as samples:
+            with self.assertRaises(TimeoutError):
+                shapes._get_samples("NotoSans-Regular", 20, cancel)
+            self.assertTrue(shapes._BUILD.locked())
+            samples.assert_not_called()
+        self.assertFalse(shapes._BUILD.locked())
+
 
 @unittest.skipUnless(FONTS, "needs the lab's Pillow and Noto fonts")
 class PrintedDigitTests(unittest.TestCase):

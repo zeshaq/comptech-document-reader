@@ -4,6 +4,7 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 import re
+from threading import Lock
 
 ASCII = "0123456789"
 BENGALI = "০১২৩৪৫৬৭৮৯"
@@ -24,6 +25,7 @@ _GRID = (16, 24)
 # levels of ink across the entire tile.
 _LEVELS = bytes((1 << ((i+16)//32))-1 for i in range(256))
 _AREA = _GRID[0] * _GRID[1] * 8
+_BUILD = Lock()
 
 
 def _signature(ink, box):
@@ -62,16 +64,34 @@ def _samples(name, size):
     return tuple(samples), tiles
 
 
+def _get_samples(name, size, check):
+    # lru_cache permits duplicate work on simultaneous misses. Hold the
+    # lock for one fixed sample set only. A waiting request can still stop.
+    check()
+    waited = not _BUILD.acquire(blocking=False)
+    if waited:
+        while not _BUILD.acquire(timeout=0.01):
+            check()
+    try:
+        if waited:
+            check()
+        try:
+            return _samples(name, size)
+        except (ImportError, OSError, AttributeError, ValueError):
+            return None
+    finally:
+        _BUILD.release()
+
+
 def _references(check, height):
     refs, faces = [], []
     for name in FONTS:
         for size in SIZES:
             if min(50, height*5//4 - 2) <= size <= 2*height + 4:
-                check()
-                try:
-                    samples, tiles = _samples(name, size)
-                except (ImportError, OSError, AttributeError, ValueError):
+                group = _get_samples(name, size, check)
+                if group is None:
                     return [], []
+                samples, tiles = group
                 refs.extend(samples)
                 faces.append(tiles)
     return refs, faces

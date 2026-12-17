@@ -108,3 +108,15 @@ standard library passed 12 with five optional image checks skipped.
   Ten of 11 errors had an exact suggestion. One remained inconclusive.
   There were no numeric regressions, suggestions on 2,304 other words
   or extra words. See the [retrospective results](../bench/digits/).
+
+## Step 2 review
+
+At `b2cbaa1` the independent reviewer passed 103 targeted tests,
+32 signed-option rejection checks and 36 pixel and position checks.
+With no optional packages 17 passed and nine skipped in the digit
+suite. Concurrent first reads could render the same reference twice
+and approach the two-second limit. At the 64-word ceiling both initial
+pages timed out with receipts and no text. A local synchronization
+experiment avoided the duplicate builds. Guard one fixed reference
+set at a time and check cancellation before, during and after waiting.
+This changes scheduling only. Preserve the frozen samples and decisions.

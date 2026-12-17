@@ -7,7 +7,7 @@ from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Event
+from threading import Barrier, Event
 import time
 import unittest
 from unittest.mock import patch
@@ -247,6 +247,31 @@ class DigitReads(ReadCase):
                     self.assertEqual(reply["usage"]["total_tokens"], 32 if caller == "lab-a" else 33)
         self.assertEqual(len(self.fake.calls), 2*len(sources))
         self.assertNotIn("check_digits", json.dumps(self.fake.calls))
+
+    @unittest.skipUnless(FONTS, "needs local Pillow and pinned Noto files")
+    def test_simultaneous_cold_requests_build_each_sample_once(self):
+        ready = Barrier(2, timeout=1.5)
+
+        def together(request):
+            ready.wait()
+            return self.script(request)
+
+        self.fake.page = together
+        page = self.canvas()
+        req = dict(self.req, check_digits=True, image_base64=png.encode(*page.size, page.tobytes()))
+        digit_shapes._samples.cache_clear()
+        digit_shapes._font_bytes.cache_clear()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            tasks = [pool.submit(self.post, q, caller) for q, caller in ((req, "lab-a"), (south(req), "lab-b"))]
+            for task, receipt in zip(tasks, ("gw-first", "gw-second")):
+                code, out = task.result()
+                self.assertEqual(code, 200)
+                self.assertEqual(out["gateway_call_id"], receipt)
+                self.verify(out, 1)
+        info = digit_shapes._samples.cache_info()
+        self.assertGreater(info.currsize, 0)
+        self.assertEqual(info.misses, info.currsize)
+        self.assertEqual(info.hits, info.currsize)
 
     @unittest.skipUnless(FONTS, "needs local Pillow and pinned Noto files")
     def test_private_parallel_replies_and_missing_samples(self):
