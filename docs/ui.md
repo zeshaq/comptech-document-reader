@@ -70,9 +70,9 @@ sign-in, installation, a running reader or a network connection.
 
 ## Later milestones
 
-- For [printed reading](roadmap.md#1-read-printed-pages), add measured scan
-  geometry once the reader can describe its inverse mapping. Show missing
-  word positions explicitly on text-only runs.
+- The [printed reading](roadmap.md#1-read-printed-pages) viewer now includes
+  measured scan geometry and text-only results. Next, check the bilingual
+  interface and its accessibility on more browser engines.
 - For caller integration, give both product teams example response states,
   keyboard behaviour and a specification for highlighting a word across
   image changes. Test permission changes, isolation, cancellation and
@@ -216,3 +216,35 @@ scroll was needed. All 4,807 selections stayed inside their transcript
 scrollers across 19 viewport sizes. The 1,064 selected crop readings
 also stayed inside the screen. All nine viewer tests and the three-size
 browser check passed. A fresh build matched the delivered preview.
+
+## Bangla interface and caller handoff plan
+
+Start at `4aa4064`. Give a bilingual team one offline file that can be
+demonstrated in either language. Keep English as the initial interface,
+with a visible **বাংলা** button. In Bangla, label the same control
+**English**. The choice lasts only until the file is closed or reloaded.
+
+1. Translate interface text, accessible names, sample titles, search,
+   instructions, dialogs, evidence labels and error messages. Set the
+   document language and the target language of the switch. Keep the
+   brand, protocol identifiers, keyboard shortcuts, numeric measurements
+   and model revisions stable. Describe synthetic scores, original-image
+   envelopes and crop-only results accurately in both languages.
+2. Never translate or reformat a reading, reference, extracted digit,
+   screenshot, model identifier or copied result. Bind interface labels
+   separately from data. Test a reading identical to an interface label.
+   Search sample titles in English and Bangla in either mode. Switching
+   keeps the query, empty state, filter, current sample, tab, model, crop
+   or word, zoom, layer and orientation. Preserve focus and cancel stale
+   notices or clipboard fallbacks.
+3. Check keyboard navigation, contrast, label clipping, dialog layout,
+   copy denial and empty results at desktop and phone sizes. Compare all
+   readings and coordinates before and after a round trip. Repeat the
+   offline browser checks. Verify the language tools in a second browser
+   engine if locally available. Record the exact coverage and limitations.
+4. Document a small integration example for digidoc and DataMesh showing
+   how to handle a verified result, partial evidence, unavailable or
+   invalid readings, revoked access and stale asynchronous completions.
+   Include keyboard behaviour, coordinate mapping, permitted clipboard
+   actions and a minimum test matrix. Keep review, authorisation and
+   storage in the respective products. No product changes in this step.
