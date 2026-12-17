@@ -115,3 +115,37 @@ visibility for 1,570 word and image changes at five sizes, including the
 reported focus failures. Only the local file was requested. The full
 suite with the roadmap test passed 81 tests at `f92c094`. Other browser
 engines, screen readers and physical touch devices remain untested.
+
+## Text-only evaluation plan
+
+Start at `a1b66ff`. Add an offline way to inspect the [six frozen printed
+pages](../bench/line_pages/README.md) and the two actual saved OCR runs
+without implying the models were integrated. The comparison belongs to
+the lab. Keep the evaluation data out of product requests and tuning.
+
+1. Recheck both complete prediction file hashes, pinned model identities,
+   all 68 page or crop hashes, the reference manifest and the absence of
+   duplicate, missing or truncated answers. Extract only the literal
+   generated text and necessary input and version identifiers. Exclude
+   paths, environment, run logs, weights and credentials. Pin the small
+   extract and verify it on every build. Build from the repository alone.
+2. In a separate sample group, show the output on the whole page, the
+   output on each crop and the reference. Switch between the printed
+   base and handwriting v1 runs without moving to another crop or changing
+   image orientation. Preserve raw Unicode, spacing and digit scripts.
+   A literal difference can be shown. The experiment's official scoring
+   uses its separate pinned normalisation rules.
+3. Only highlight the actual full-width **input crop** in this view.
+   Reconstruct its original coordinates using the stored turn. No word
+   boxes, local word estimates, overlap indicators, confidence, fabricated
+   omissions or acceptance decisions. Explain that these are benchmark
+   outputs. Display separate evidence for the page and crops even when the
+   page output stops at the title. Link selected crop and output in both
+   directions. Clearly distinguish copying the crop transcript from copying
+   the whole-page answer.
+4. Verify labels, keyboard navigation, long lines, mobile and desktop
+   layouts, zoom and selection across image and run switches, clearing
+   search, clipboard fallback, and transitions back to positioned words.
+   Test the bird count's digit-script changes. Check every visible crop
+   and underlying reading against the pinned files. Keep all existing
+   offline controls and restrictions. Record independent reviews and tests.
