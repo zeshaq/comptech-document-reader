@@ -1,0 +1,130 @@
+# Review an invented document
+
+Build one local HTML file from the [printed review trial](plan-13.md).
+Use a new output path. The builder runs the synthetic Reader and a
+scripted gateway on loopback. Opening the result requires only a browser.
+
+```sh
+mkdir -p preview
+python3 -B -m trials.review --preview preview/review.html
+```
+
+Open `preview/review.html` directly. **বাংলা** changes the interface to
+Bangla. **English** switches back. Search by either document title.
+A change of language keeps the page, selected item, image, zoom and
+search. The interface preserves spelling, combining signs and digit
+scripts in every reading.
+
+## Follow an invoice number
+
+1. On **Sales invoice**, the first field reads **০০৮৭২**. The normalized
+   identifier is `00872`. Both preserve the two leading zeroes. The
+   field outline is `[643, 204, 940, 273]` on the reading copy. Blue
+   dashes enclose the actual word at `[659, 224, 789, 253]`.
+2. Choose the word under **Source words**. Its scripted score is `0.97`.
+   The digit comparison suggests **০০৪৭২**, or `00472`. The differing
+   third character is marked in each string. The suggestion has no
+   score and the image has only a word box. The original reading and
+   its normalized value remain unchanged.
+3. Choose **View line 7** for the separate line text and score. In
+   **Text**, selecting a line number shows its supplied text even if
+   its spacing or spelling differs from the individual words. Select
+   a word on the image to return to its position in the text.
+4. Choose **Tables** and inspect the subtotal spanning three columns.
+   Open the second page to see a package spanning two rows. Spans
+   occupy one cell each. Each source word remains individually selectable.
+
+## More cases
+
+| Document | What to inspect |
+| --- | --- |
+| Bank application | The account number has two pieces. Inspect each word separately. The branch code has ink but no word. Its location remains available. |
+| Payment receipt | Switch from **Reading copy** to **Original** to inspect a sideways JPEG. The amount illustrates how an error can survive without a warning. |
+| Account statement, page 1 | Select one of the three empty transaction cells, then inspect a separate balance table. A cell can have a location without a reading. |
+| Account statement, page 2 | Two words have suggestions consistent with a swap. One other reading crosses two field areas. Check both outlines and the shared word. |
+
+The page controls move through the current document. On small screens
+use **Browse documents** to open the document list and page thumbnails.
+Narrow layouts start at page width. **Fit page** shows the entire image.
+The percentage button returns to actual pixel size. Zoom and pan for
+small marks. **Show outlines** toggles the active layer.
+
+**Fields**, **Tables**, **Text** and **Issues** each control which items
+can be selected on the page. Select either the outline or the corresponding
+entry. A field, cell or issue can point to several separate words. Use
+the links under **Source words** to see the individual scores. Field and
+cell scores are unavailable. An empty cell, missing word, invalid value
+and ambiguous assignment remain distinct. The caller owns review and
+acceptance decisions.
+
+### Keyboard
+
+Tab to a tab heading. Left and right change tabs. Tab again to reach
+the current entry. Arrow keys select adjacent entries in reading order.
+Home and End move to the first and last entries. Enter and Space activate
+buttons. The keyboard button opens the shortcut list.
+
+| Keys | Action |
+| --- | --- |
+| `/` | Find a document. Enter opens the first result. |
+| Page Up, Page Down | Previous or next page |
+| `V` | Switch between original and reading copy |
+| `B` | Show or hide outlines |
+| `−`, `+`, `0` | Zoom out, zoom in, fit page |
+| Escape | Close a dialog |
+
+## Evidence and scope
+
+**Run details** identifies the current reader, model, scripted usage,
+call and image versions. All coordinates are pixels from the top left
+of the selected image, excluding the right and bottom edges. A PDF uses
+its display raster. For JPEG and TIFF the original uses stored pixels.
+The viewer uses the supplied coordinates in each frame and applies no
+second rotation.
+
+**Test results** shows optional aggregate counts from the evaluator.
+The six-page example has 226 observed words against 227 reference words.
+The page-level issues group observations at the same location. A single
+error can affect several fields and a missing warning does not establish
+correctness. Keep measured errors separate from counts in the Issues
+tab. The bundle contains no reference transcripts, per-item answers or
+approval rules.
+
+The [builder](../ui/review/) accepts the synthetic `review-v1` projection
+of a completed local trial. It validates the display schema, PNG sizes,
+page and occurrence links, bounds, digit comparisons and the coverage
+of every table position. The [trial](../trials/review/) binds the
+source document, request, version, receipt and usage before projection.
+Do not use the HTML builder to authenticate a response or expose
+restricted material. All bundled pages are accessible to anyone who
+has the file. There are no uploads, remote fonts, network calls,
+browser storage writes, corrections or live model calls.
+
+## Check the preview
+
+Run the Python checks with the standard library. The browser checks
+use locally installed Node, Playwright and Chromium.
+
+```sh
+python3 -BS -m unittest discover -s tests -p 'test_review_ui*.py' -v
+node ui/review/check.cjs preview/review.html
+```
+
+The [offline Chromium check](../ui/review/check.cjs) exercises the
+six-page example at 1440 × 900, 761 × 620, 390 × 844 and 320 × 568.
+It matches all 25 fields, 49 cells, 86 lines, 226 words and eight
+issue positions in both languages and both images. This gives 1,576
+placements and 12 marked suggestions per size. The tests include
+scripted touch input, accessibility-tree labels, keyboard navigation,
+selection after zoom, table spans, empty cells and network isolation.
+They also check the bilingual fallback when JavaScript is disabled.
+Actual screen-reader speech, physical devices and other browser engines
+still need separate testing.
+
+During the [plan](plan-13.md) implementation, visual and browser checks
+caught a minimum height stretching small word boxes, adjacent score
+labels running together and small initial images on phones. Keyboard
+tests found that Enter could reactivate the previous dialog after a
+search and the document drawer could lose focus at its breakpoint.
+The fixes keep outline geometry separate from button sizing, preserve
+the image selection and restore focus between the list and drawer.

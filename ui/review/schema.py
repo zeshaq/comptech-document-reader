@@ -1,0 +1,214 @@
+"""Only the synthetic display contract may enter the local HTML bundle."""
+from reader import digits, png
+
+VERSION = "review-v1"
+_FRAME = "width height image_base64 copy_version"
+_VALUE = "id label kind status text normalized score box source_box refs issues"
+_KINDS = {"text", "name", "address", "date", "id", "number", "amount"}
+_STATUS = {"observed", "empty", "missing", "ambiguous", "invalid"}
+
+
+def _require(valid):
+    if not valid:
+        raise ValueError("Invalid synthetic review evidence")
+
+
+def _keys(obj, names):
+    _require(type(obj) is dict and obj.keys() == set(names.split()))
+
+
+def _list(items):
+    _require(type(items) is list)
+    return items
+
+
+def _name(s):
+    _require(type(s) is str and s.strip())
+
+
+def _label(label):
+    _keys(label, "en bn")
+    for text in label.values():
+        _name(text)
+
+
+def _count(n, minimum=0):
+    _require(type(n) is int and minimum <= n <= 2**53 - 1)
+
+
+def _unique(ids, key):
+    _name(key)
+    _require(key not in ids)
+    ids.add(key)
+
+
+def _image(frame):
+    _name(frame["copy_version"])
+    w, h = frame["width"], frame["height"]
+    _count(w, 1)
+    _count(h, 1)
+    _require(png.validate(frame["image_base64"]) == (w, h))
+
+
+def _inside(box, outer):
+    _require(len(_list(box)) == 4 and all(type(n) is int for n in box))
+    l, t, r, b = box
+    x, y, u, v = outer
+    _require(x <= l < r <= u and y <= t < b <= v)
+
+
+def _bounds(item, page, outer=None, optional=False):
+    if optional and item["box"] is None and item["source_box"] is None:
+        return
+    for key, frame in (("box", page), ("source_box", page["source"])):
+        _inside(item[key], outer[key] if outer else (0, 0, frame["width"], frame["height"]))
+
+
+def _comparison(check, text, line, word):
+    if check is None:
+        return
+    for key, i in (("line_index", line), ("word_index", word)):
+        _count(check[key])
+        _require(check[key] == i)
+    common = "line_index word_index status"
+    state = check["status"]
+    if len(text) > digits.MAX_LENGTH:
+        _keys(check, common + " reason")
+        _require(state == "inconclusive" and check["reason"] == "length_limit")
+        return
+    common += " observed"
+    _require(check["observed"] == digits.describe(text))
+    if state == "inconclusive":
+        _keys(check, common + " reason")
+        _name(check["reason"])
+    elif state == "agrees":
+        _keys(check, common)
+        _require(check["observed"] is not None)
+    else:
+        _keys(check, common + " candidate indices change")
+        alt = check["candidate"]["text"]
+        _require(state == "differs" and type(alt) is str and len(alt) == len(text) and alt != text)
+        decimal = digits.describe(alt)
+        _require(decimal and check["candidate"] == dict(text=alt, **decimal))
+        _require(all(type(i) is int for i in _list(check["indices"])))
+        _require(check["indices"] == [i for i, (a, b) in enumerate(zip(text, alt)) if a != b])
+        _require(check["change"] == digits.change(text, alt))
+
+
+def _lines(page):
+    positions = set()
+    for i, line in enumerate(_list(page["lines"])):
+        _keys(line, "text score box source_box words")
+        _bounds(line, page)
+        for j, word in enumerate(_list(line["words"])):
+            _keys(word, "text script score box source_box check")
+            _bounds(word, page, line)
+            _name(word["script"])
+            _comparison(word["check"], word["text"], i, j)
+            positions.add((i, j))
+        for item in (line, *line["words"]):
+            _require(type(item["text"]) is str)
+            _require(type(item["score"]) in (int, float) and 0 <= item["score"] <= 1)
+    return positions
+
+
+def _links(item, positions):
+    _label(item["label"])
+    seen = set()
+    for pair in _list(item["refs"]):
+        _require(len(_list(pair)) == 2 and all(type(n) is int for n in pair))
+        _require(tuple(pair) in positions and tuple(pair) not in seen)
+        seen.add(tuple(pair))
+
+
+def _value(item, page, ids, positions, table=None):
+    extra = " row column row_span column_span" if table else ""
+    _keys(item, _VALUE + extra)
+    _unique(ids, item["id"])
+    _links(item, positions)
+    _bounds(item, page, table, optional=not table and item["status"] == "missing")
+    _require(item["kind"] in _KINDS and item["status"] in _STATUS)
+    _require(type(item["text"]) is str and item["score"] is None)
+    _require(item["normalized"] is None or type(item["normalized"]) is str)
+    for code in _list(item["issues"]):
+        _name(code)
+
+
+def _grid(table, page, cells, positions):
+    _keys(table, "id label box source_box rows columns cells")
+    _label(table["label"])
+    _bounds(table, page)
+    rows, columns = table["rows"], table["columns"]
+    _count(rows, 1)
+    _count(columns, 1)
+    _require(rows * columns <= 65534)
+    used = set()
+    for cell in _list(table["cells"]):
+        _value(cell, page, cells, positions, table)
+        for key in ("row", "column"):
+            _count(cell[key])
+            _count(cell[key + "_span"], 1)
+        r, c = cell["row"], cell["column"]
+        stop_r, stop_c = r + cell["row_span"], c + cell["column_span"]
+        _require(stop_r <= rows and stop_c <= columns and cell["column_span"] <= 1000)
+        for i in range(r, stop_r):
+            for j in range(c, stop_c):
+                _require((i, j) not in used)
+                used.add((i, j))
+    _require(len(used) == rows * columns)
+
+
+def _page(page):
+    _keys(page, _FRAME + " id number source lines fields tables issues model model_version reader_version call_id usage")
+    _keys(page["source"], _FRAME)
+    _image(page)
+    _image(page["source"])
+    for key in ("model", "model_version", "reader_version", "call_id"):
+        _name(page[key])
+    usage = page["usage"]
+    _keys(usage, "prompt_tokens completion_tokens total_tokens")
+    for n in usage.values():
+        _count(n)
+    _require(usage["prompt_tokens"] + usage["completion_tokens"] == usage["total_tokens"])
+    positions = _lines(page)
+    fields, tables, cells = set(), set(), set()
+    for field in _list(page["fields"]):
+        _value(field, page, fields, positions)
+    for table in _list(page["tables"]):
+        _unique(tables, table["id"])
+        _grid(table, page, cells, positions)
+    for issue in _list(page["issues"]):
+        _keys(issue, "code label refs box source_box field_id cell_id")
+        _name(issue["code"])
+        _links(issue, positions)
+        _bounds(issue, page, optional=True)
+        _require(issue["field_id"] is None or issue["field_id"] in fields)
+        _require(issue["cell_id"] is None or issue["cell_id"] in cells)
+
+
+def validate(pack):
+    """Reject broken occurrence links, excess metadata and ambiguous grids."""
+    try:
+        _keys(pack, "version documents metrics" if "metrics" in pack else "version documents")
+        _require(pack["version"] == VERSION and _list(pack["documents"]))
+        docs = set()
+        for doc in pack["documents"]:
+            _keys(doc, "id title format pages")
+            _unique(docs, doc["id"])
+            _label(doc["title"])
+            _require(doc["format"] in ("PDF", "TIFF", "PNG", "JPEG") and _list(doc["pages"]))
+            ids, last = set(), 0
+            for page in doc["pages"]:
+                _unique(ids, page["id"])
+                _count(page["number"], last + 1)
+                last = page["number"]
+                _page(page)
+        metrics = pack.get("metrics")
+        if metrics is not None:
+            _keys(metrics, "pages exact_pages words exact_words numeric_errors silent_numeric_errors")
+            for n in metrics.values():
+                _count(n)
+            _require(metrics["exact_pages"] <= metrics["pages"] and metrics["exact_words"] <= metrics["words"])
+            _require(metrics["silent_numeric_errors"] <= metrics["numeric_errors"])
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise ValueError("Invalid synthetic review pack") from None
