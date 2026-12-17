@@ -104,3 +104,22 @@ for fresh-window success tests. No lab-4 or change to shared policies.
 Collect independent Codex reviews of this plan and each finished step.
 Record revisions, checks and unresolved limitations here. Keep the
 [gateway development notes](gateway-development.md) and roadmap current.
+
+## Independent plan review
+
+At `f0e79b6`, the reviewer verified 26 gateway files at `de75435d9a`,
+66 valid bodies, 396 rejections, six deadline and header cases, 36 limit
+scenarios and 36 coordinate round trips offline. All 26 ordered swaps
+between approved crops sharing a rotation and index passed the gateway's
+per-call filter. The Reader must bind each approved crop to the **source
+page** as well as its rotation and index. Test those swaps locally.
+
+The original and unrotated contrast images also have identical PNG bytes.
+Check the version and instruction alongside each digest. Rotated evidence
+can fit inside the image even when the transform is wrong. Compare every
+coordinate against an independent rotation. Use the gateway's explicit
+2,048-token cap and allow for an early denial without a receipt. Check
+the signature and audience separately at each hop. Test same-key leaf
+replacement, cancellation before and after dispatch, and valid usage with
+invalid content. Use a temporary in-memory keeper in place of the declared
+file keeper only inside the isolated test.
