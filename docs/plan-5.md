@@ -166,3 +166,39 @@ Each TLS identity uses a new leaf certificate. Its temporary key file
 is removed before the listener opens. The client trusts only the supplied
 certificate and checks its fingerprint before the first HTTP byte. The
 trial expects HTTP/1.1 with an explicit length and connection close.
+
+## Signed client and transport review
+
+Independent review of `c97102d` passed all 11 contract tests and seven
+optional client tests. An independent loopback harness with the pinned
+gateway verified all ten combinations of caller and image, plus 90
+source boxes. Neither product token worked as a gateway credential.
+All 508 malformed credentials were refused. Untrusted certificates, a
+wrong address and a changed certificate using the same key received
+zero HTTP bytes. The 25 response probes included exact and excess
+16 KiB header and 256 KiB body limits. A slowly streamed reply stopped
+at 122 ms for a 120 ms budget with only the receipt. Cancellation
+and timeout during the TLS handshake both closed the socket. Synchronous
+image and evidence checks can finish after a deadline. The checks then
+block dispatch or withhold the reading. They cannot interrupt CPU work.
+
+## Run both HTTPS hops
+
+With the same packages, httpx 0.28.1 and Starlette 1.3.1, use a **local**
+gateway repository that already has the specified commit.
+
+```sh
+python3 -B -m bench.bridge.drill /path/to/comptech-ai-gateway
+```
+
+The [drill](../bench/bridge/drill.py) exports only the named revision
+to a temporary directory and verifies the 24 Python files before import.
+It blocks non-loopback socket connections, binds and name lookups in
+the Python process. The [harness](../bench/bridge/gateway_lab.py) sends
+the TLS request through the gateway's ASGI filter, signed identity
+checks, grant, rate limiter, ledger and private TLS model adapter. It
+injects in-memory keepers and sets the filter ready explicitly. It skips
+normal gateway startup, the ingress server, disk durability and deployment
+controls. The private server rotates the prewritten fixture boxes and
+reports 12 scripted tokens. No model, operator credentials or network
+service outside the process is needed.
