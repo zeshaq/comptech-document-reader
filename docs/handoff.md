@@ -19,7 +19,7 @@ in source, logs, handoffs or chat. Do not assume a fresh sign-in grants SSH acce
 ## Local repositories
 
 - **Document Reader** on `main` has local commits only since the last push.
-  The lab-3 fix is at `281e573` and the offline spacing study at `e1332c4`.
+  The bilingual viewer is at `47441fd` and the stored ink tests at `55a6f28`.
   `docs/downloads.md` already existed untracked and was left untouched.
 - **Bengali AI** at `~/comptech-bengali-ai` is the owner's clean original
   checkout on `main` at `b48b057`. Work on models in the separate Git worktree
@@ -30,6 +30,16 @@ in source, logs, handoffs or chat. Do not assume a fresh sign-in grants SSH acce
   `bd35eb84c6`. No gateway change or live reader integration was made.
 
 ## Reader state
+
+**Latest local build, 17 December.** Open `preview/reader.html` in a
+browser or [build the file](../README.md#explore-the-offline-viewer)
+in a new location. The [UI plan](ui.md) now includes 16 invented pages,
+Bangla and English controls, and original and prepared views. Search
+**কাগজের নৌকা** and press **V** to compare colour and greyscale.
+The preview includes scripted examples and saved experiments only.
+It cannot accept uploads. Generated previews are local, outside Git.
+The [screen handoff](ui-handoff.md) lists the checks still needed
+in the two products, including access changes and image restrictions.
 
 [Roadmap](roadmap.md) covers 30 reader and 41 shared features.
 [Integration](integration.md), [design](design.md) and [plan 1](plan-1.md)
@@ -58,11 +68,33 @@ billing behaviour remain unverified.
   up to 32 sequential calls with a shared time and response budget. A
   malformed reply stops the page and returns no partial content. Lab-2
   remains the default whole-page protocol for `printed`.
+- [Lab-4](plan-4.md) adds optional `scan-lines` for tilted, uneven pages.
+  The [blind study](../bench/scans/README.md) found all 432 lines and
+  paired 1,897 of 2,028 word regions across 78 synthetic variants.
+  These measure image geometry. Keep the study and earlier sets frozen.
+- The separate [colour PNG converter](plan-6.md) preserves pixel
+  locations and handles transparency on white before greyscale reading.
+  A dark illustration shadow produced a spurious line. No general
+  colour uploads or new formats are enabled on the HTTP service.
+- The [signed loopback gateway trial](plan-5.md) checked both callers,
+  whole pages and all 28 line crops against gateway revisions
+  `de75435d9a` and `b4fc4563b1`. This supersedes the initial local
+  single-page task. Three calls per minute cannot fit any of the six
+  pages. Five were allowed only in the isolated test. Keep hosted calls
+  disabled until model evidence, identity, deployment, quota, cancellation
+  and accounting have been verified with approval.
 
 ## Evidence and data
 
-- `python3 -B -m unittest discover -s tests -v` passed 75 tests with zero
-  failures, errors or skips at `e1332c4`.
+- `python3 -B -m unittest discover -s tests -v` passed 156 tests with
+  zero failures, errors or skips at `55a6f28`. The benchmark environment
+  passed 155 with one skip for the [original font toolchain](plan-5.md#check-the-stored-ink-without-rebuilding-fonts).
+  The standard library alone passed 138 with 18 optional tests skipped.
+  The optional TLS client passed nine tests and each pinned gateway
+  revision passed 12 checks. No hosted services were contacted.
+- The [viewer checks](ui.md#colour-notice-review) passed four Chromium
+  and three WebKitGTK sizes. Screen-reader speech and physical devices
+  still need testing. The product teams own integration and permissions.
 - The [six-page trial](../bench/line_pages/) preserved all 28 lines and
   their source coordinates. On the separate GPU benchmark the printed base
   made zero scored errors on line crops. Handwriting v1 changed four
