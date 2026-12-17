@@ -19,8 +19,8 @@ python3 -B -m trials.review --check-amounts --clean --export preview/amounts-cle
 python3 -BS -m bench.pilot preview/amounts-data/roster.json preview/amounts-data/run.json
 ```
 
-Open `preview/amounts.html` locally. Select the enlarged number for a
-closer look. Switch to **Original** for the stored JPEG, or **বাংলা**
+Open `preview/amounts.html` locally. Select the small image of the
+number to enlarge it. Switch to **Original** for the stored JPEG, or **বাংলা**
 for Bangla labels. In **Issues**, follow the warning back to **Amount
 paid**. The numeric word links to its line and original score. The
 inspector also works on a ruled cell. In **Sales invoice**, try the

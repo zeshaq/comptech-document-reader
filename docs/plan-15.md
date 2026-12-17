@@ -123,3 +123,122 @@ Three Codex reviewers checked `246e707`. No blocker emerged.
   correct neighbours. Count excess words, unique marked areas,
   reviewed pages and complete coverage separately. Deduplicate
   triggers for the same band within each occurrence.
+
+## Implementation and independent reviews
+
+### 1. Amount comparison
+
+Codex reviewed `3510767` using new printed controls outside the panel.
+It reproduced false agreement with an omitted faint minus and a narrow
+fragment at a crop edge. At `ba950a3`, checking pale clusters, the
+actual ink next to a fringe and a wider margin resolved those examples.
+The reviewer also found distinct dashes resembling minus signs and
+showed that short OCR tokens could generate longer suggestions than
+the page character budget. Revision `f5d6da6` vetoed distinct dashes
+and charged the longer spelling.
+
+The independent recheck passed all 20 focused tests with each image
+installation and 13 without site packages, with seven optional skips.
+On 560 invented clean controls, 516 were exact and 44 inconclusive
+with no wrong readings. Additional checks included 3,600 individual
+glyphs, 1,920 punctuation cases, 192 JPEG controls, 18 stale inputs,
+20 cancellations and simultaneous cold-cache runs. Eight distinct
+dash confusions were resolved. Some hyphens are pixel-identical.
+Five modifier minus signs also resembled a hyphen-minus. Very pale
+or distant signs can escape a bounded crop. In the independent quality
+75 JPEG comparison exact results fell from 43 to 31 of 48 after the
+faint-mark guard. Keep these [limits](amounts.md#what-the-pixels-can-support)
+visible. The method was frozen before the paired study.
+
+### 2. Linked warnings and bilingual review
+
+An independent review of `5993b90` reproduced all four local trial
+variants, both original coordinate systems, the per-word scores and
+the 22 comparison links. All 21 focused tests passed without site
+packages. It rejected 132 malformed evidence changes. The opt-in
+warning for the receipt brought complete coverage from 7/8 to 8/8,
+holding one additional incorrect word and no further correct words.
+The [example](amounts.md#try-the-bilingual-example) shows all counts.
+
+The first browser review found that the WebKit test omitted the clean
+default and that both languages needed to explain partial coverage.
+At `6255654` both browser tests check the variant's own counts. The
+reviewer reproduced the clean default at 320 × 568, rejected inconsistent
+counts and confirmed the text in both languages. Thirteen focused UI
+tests passed. A separate review of the [guides](review-ui.md) at
+`28ec6e8` checked 136 links and 28 fragments. The guide now distinguishes
+the one new warning from combined coverage and the clickable image
+from its text link.
+
+### 3. Independent amount challenge
+
+Codex reviewed `c8309ee` with stand-ins only, before the comparison.
+It reproduced both input digests and all 46 groups across the eight
+possible outcomes. It checked 75 malformed evidence and geometry cases
+and nine paired controls on each build. The synthetic page identifier
+is fixed. A purely structural check cannot detect substituted readings
+with identical owner geometry. A valid rectangle can earn geometric
+coverage without a valid amount link. Report both measures separately.
+
+An independent counter then evaluated the frozen export at `5993b90`
+without the scoring module. It reproduced 1,584 distinct rasters,
+2,587 magnitudes, all 3,168 calls, expected issue links, immutable inputs
+and all 2,392 counters in 46 groups on each installation. Nine focused
+tests passed on both. Eight passed with one skip under `-S`.
+The [report](../bench/amounts/results.md) records 647/1,152 decisive
+pairs on the reference installation and 650/1,152 on the system build.
+The 432 control pairs stay separate. No settings were selected from
+these outcomes.
+
+### 4. Archived warning areas
+
+At `9940267`, independent review rebuilt the anonymous warning plan
+before opening the ledger. It matched the saved decision and result
+digests in both image environments. All six new tests and the full
+45-test pilot group passed in both. Without site packages the pilot
+group passed 44 with one skip. An independent integer-geometry and
+text recount confirmed every count, per-format difference and
+distinct-source result. Edge contact alone never holds a word.
+The [comparison](../bench/pilot/contexts.md) reports 3, 10, 3 and 11
+completely covered errors for the four rules with 0, 20, 40 and 160
+correct words held, respectively.
+
+An independent review of both reports at `7869267` and `28ec6e8`
+matched all four CLI outputs, checked 159 relative links and 29 section
+anchors, and clarified the distinction between notices and renderings.
+
+## Verification on the lab machine
+
+The complete suite at `5993b90` collected 424 tests in each environment.
+The alternate installation skipped one older image regeneration test
+pinned to the primary build. The minimal run omitted optional image
+and other dependency checks.
+
+| Environment | Passed | Skipped | Seconds |
+| --- | ---: | ---: | ---: |
+| System Python, Pillow 10.2.0 | 424 | 0 | 97.581 |
+| Benchmark Python, Pillow 13.0.0 | 423 | 1 | 80.429 |
+| System Python with `-S` | 346 | 78 | 29.302 |
+
+At the browser fix, Chromium and WebKitGTK passed the four variants
+at four and three viewport sizes respectively. Per size the default
+had 1,576 selections, the opt-in example 1,580 and either clean control
+1,548. Each checked pack compared 88 crops against the source pixels
+per size, with both languages and both frames. All 1,232 comparisons
+matched. Separate controls detected two deliberate three-pixel shifts.
+The WebKit offscreen window emitted GDK warnings. Physical devices,
+native WebKit keystrokes and screen-reader speech remain untested.
+
+Eight fresh exports covered all four trial variants in both image
+installations. There were 48 distinct call IDs and 48 distinct
+receipts. File modes, 48 payload hashes, eight complete re-scores
+with pinned revisions and all 16 incorrect-pin refusals passed.
+Every HTML file reproduced byte for byte from its own review JSON.
+All word, line, warning, field and grid regions were recut and compared
+after accounting for contrast and JPEG rotation. The default and clean
+roster, run, report and structure files matched the earlier system
+exports byte for byte. The alternative renderer gave the same scores,
+events and structure on a different raster digest.
+
+The [local example](amounts.md) is opt-in. No product rule, live
+endpoint, approval, model, training data or archived decision changed.

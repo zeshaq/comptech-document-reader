@@ -82,8 +82,8 @@ python3 -B -m bench.pilot.contexts "$STAGE" "$RUN"
 At `9940267`, all four rules retained **2,677 of 2,688** exact words,
 **373 of 384** exact numeric fields and **117 of 128** exact pages
 before review. Every arm saw the same 11 numeric errors. There were
-768 line placements from 336 unique crops. The numbers in the next
-table count page occurrences unless the column names a source.
+768 line placements from 336 unique crops. The page columns count
+renderings. The source column counts distinct notices.
 
 | Rule | Flags | Full errors | Partial | Untouched | Pages reviewed | Source notices reviewed | Correct words held | Of those, numbers | Exact pages held |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

@@ -29,8 +29,9 @@ are scripted. Seven of eight deliberately wrong numeric fields received
 a complete warning. The payment receipt shows the one that escaped.
 
 Try the [optional printed amount check](docs/amounts.md) on the same
-receipt. It flagged all eight numeric errors in this example. It keeps
-the original **২৮০.০০** beside the ink and the proposed **২৩০.০০**.
+receipt. It flagged the missed payment, bringing combined coverage
+to eight of eight numeric errors. It keeps the original **২৮০.০০**
+beside the ink and the proposed **২৩০.০০**.
 The [independent comparison](bench/amounts/results.md) also measures
 how often a correct reading needs inspection.
 
@@ -38,7 +39,8 @@ how often a correct reading needs inspection.
 python3 -B -m trials.review --check-amounts --preview preview/amounts.html
 ```
 
-Open `preview/amounts.html` and select the number to enlarge it.
+Open `preview/amounts.html` and select the small image of the number
+to enlarge it.
 
 - [Read the results and find the JSON files](docs/review-trial.md)
 - [Extract fixed and labelled fields and ruled tables](docs/extraction.md)
