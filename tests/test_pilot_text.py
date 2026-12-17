@@ -159,6 +159,13 @@ class TranscriptTests(unittest.TestCase):
             bad = subprocess.run([*cmd, "--bn-clusters"], env=env, capture_output=True)
             self.assertNotEqual(bad.returncode, 0)
             self.assertEqual((bad.stdout, bad.stderr), (b"", b"Cannot verify the pilot inputs.\n"))
+            # A present but unusable sibling must not print Git diagnostics
+            # with the path to the private checkout.
+            (Path(root)/"comptech-bengali-ai").mkdir()
+            env = dict(os.environ, HOME=root, GIT_DIR=str(Path(root)/"private-repository"))
+            bad = subprocess.run([*cmd, "--bn-clusters"], env=env, capture_output=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertEqual((bad.stdout, bad.stderr), (b"", b"Cannot verify the pilot inputs.\n"))
 
 
 @unittest.skipUnless((Path.home()/"comptech-bengali-ai").is_dir(), "Local pinned Bengali AI checkout required")

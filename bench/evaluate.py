@@ -17,7 +17,7 @@ def load_gcer():
     # Same pin as compare.py, without importing the vision stack.
     blob = f"{REVISION}:eval/gcer.py"
     source = subprocess.check_output(["git", "--no-replace-objects", "-C", str(SOURCE),
-                                      "cat-file", "blob", blob])
+                                      "cat-file", "blob", blob], stderr=subprocess.DEVNULL)
     if sha256(source).hexdigest() != "f66f744e2987b738f0628bdec4e56ad9d571787872e162253626c025e039933e":
         raise ValueError("Unexpected gcer.py contents")
     module = ModuleType("gcer")
