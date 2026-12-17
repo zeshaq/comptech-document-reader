@@ -51,3 +51,16 @@ repeated observations from unique values and keep control failures
 visible. State what a product may infer from a single word, a split,
 a merge or a missing check. Do not substitute the suggested text or
 claim an accuracy gain from a hypothetical replacement.
+
+## Plan review
+
+An independent Codex reviewer checked `7eb44ff` with 18 passing tests,
+15 passing and three optional skips under the standard library alone.
+Eight invented two-code cases covered two correct placements, two
+wrong placements, two merges, one omission and one extra-word case.
+On one positioned pair a helpful and a harmful alternative occurred
+together. Count each outcome by word and by field. Include the raw
+score group for false agreements. Bind the decision digest to the run
+index and ordered mode and checkpoint names. Use the new script labels
+and defer the original scorer until after the digest. Count agreement
+only on an explicit answer, never on an empty collection.

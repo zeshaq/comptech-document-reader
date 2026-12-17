@@ -123,3 +123,11 @@ with missing or duplicate runs, changed scripts, model, mode, settings
 and prediction bytes. All eleven tests passed with both installed
 Pillow versions. Nine passed without site packages and two skipped.
 The frozen inputs, observer and scoring code remained unchanged.
+
+At `456ae35` an independent reviewer repeated these tests and verified
+the summary contract, 120 invented records across 20 runs, 20 changed
+summaries and four invalid file fixtures. The pinned writer emits
+unique keys and integer dimensions. The general JSON parser would
+also accept duplicate keys or equivalent floating-point dimensions.
+The [secondary audit](plan-11.md) additionally requires the observer's
+exact byte encoding for each row. Keep the primary scorer pinned.
