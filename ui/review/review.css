@@ -57,7 +57,12 @@ h1 {font-weight:600;font-size:16px;margin-left:5px;padding-left:16px;border-left
 .actions button:focus-visible {outline-color:#87ffe8}
 .offline {gap:7px;color:#bde6df;margin-right:10px}
 .offline svg {width:15px}
-#language,#about {border:1px solid #466374;height:33px;padding:0 11px}
+#language,#about,#allIssues {border:1px solid #466374;height:33px;padding:0 11px}
+#allIssues {gap:7px}
+#allIssues svg {width:16px}
+#allIssueCount {line-height:19px;min-width:19px;padding:0 4px;font-size:12px;font-weight:700;border-radius:5px;background:#395362}
+#allIssues.hasIssues svg {color:#ffd499}
+#allIssues.hasIssues #allIssueCount {background:var(--cream);color:var(--amber)}
 #language {min-width:67px;font-weight:700}
 #language:lang(bn) {font-size:15px}
 #about svg {width:16px}
@@ -255,6 +260,30 @@ dialog::backdrop {background:#0f283c75}
 #infoBody dd {text-align:right;font-weight:bold}
 #infoBody dd kbd {margin-left:4px}
 #infoBody .shortcutList {grid-template-columns:1.75fr 1fr}
+#info[open]:has(.issueList) {display:flex;flex-direction:column;width:554px;overflow:hidden}
+#info:has(.issueList) .bar {flex:none}
+#infoBody:has(.issueList) {min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:6px;padding:0 20px 15px}
+.issueSummary {padding:14px 3px;font-size:13px}
+.issueSummary p {color:var(--muted);margin-top:3px}
+#infoBody .issueGroup h3 {display:flex;align-items:center;gap:9px;font-size:14px;margin:4px 0;padding:8px 10px;background:var(--soft);border-radius:6px}
+.issueGroup h3 small {flex:none;font-size:12px;color:#466071;font-weight:600}
+.issueGroup h3 span {flex:1;min-width:0;border-left:1px solid #cad7de;padding-left:9px}
+.issueGroup+.issueGroup {margin-top:12px}
+.issueLink {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:11px;width:100%;padding:9px 10px;text-align:left}
+.issueLink+.issueLink {border-top:1px solid #edf2f5}
+.issueNumber {border-radius:6px;background:var(--cream);color:var(--amber);font-size:12px;font-weight:700;min-width:24px;line-height:24px;padding:0 4px;text-align:center}
+.issueOwner,.issueTitle {display:block}
+.issueOwner {color:var(--muted);font-size:12px;margin-bottom:1px}
+.issueTitle {font-weight:600}
+.issueLink svg {color:var(--muted);width:16px}
+.issueLink[aria-current=true] {box-shadow:inset 3px 0 var(--teal);background:var(--mint)}
+.issueLink:focus-visible {outline-offset:-2px}
+@media (min-width:681px) {
+  .issueSummary {padding:10px 3px}
+  #infoBody .issueGroup h3 {padding:7px 10px}
+  .issueGroup+.issueGroup {margin-top:8px}
+  .issueLink {padding:7px 10px}
+}
 @media (max-width:1200px) {
   :root {--space:15px;--panel:358px}
   #pageBar {gap:7px}
@@ -270,6 +299,8 @@ dialog::backdrop {background:#0f283c75}
   :root {--space:12px;--panel:336px}
   #tabs button {font-size:13px}
   #tabs .count {margin-left:1px}
+  #allIssues .caption {display:none}
+  #allIssues {padding:0 7px;gap:5px}
 }
 @media (max-width:680px) {
   :root {--space:16px;--bar:48px}
@@ -315,6 +346,10 @@ dialog::backdrop {background:#0f283c75}
   .miniLabel {display:block;font-size:11px;font-weight:500;color:#bde6df;letter-spacing:normal;margin-top:2px}
   header {padding:0 12px}
   .actions {gap:6px}
+  #infoBody:has(.issueList) {padding:0 12px 10px}
+  #infoBody .issueGroup h3 {font-size:13px;gap:6px;padding:7px 8px}
+  .issueGroup h3 span {padding-left:6px}
+  .issueLink {padding:8px;gap:8px}
   #pageBar {gap:4px}
   #pageBar h2 {font-size:14px}
   .versions {padding:2px}
@@ -337,6 +372,13 @@ dialog::backdrop {background:#0f283c75}
   .controls {gap:6px}
   #tabs button {font-size:13px}
   .valueLabel {font-size:12px}
+}
+@media (max-width:380px) {
+  header {padding:0 8px}
+  header .brand {font-size:16px}
+  .brand .logo {display:none}
+  .actions {gap:4px}
+  #allIssues {padding:0 5px;gap:3px}
 }
 @media (max-width:350px) {
   :root {--space:9px}

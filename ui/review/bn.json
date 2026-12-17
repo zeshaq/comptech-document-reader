@@ -1,5 +1,10 @@
 {
   "1 page": "1 পৃষ্ঠা",
+  "All issues": "সব সতর্কতা",
+  "All documents. Several issues can refer to the same reading.": "সব নথির সতর্কতা এখানে দেখানো হয়েছে। একই পাঠ নিয়ে একাধিক সতর্কতা থাকতে পারে।",
+  "Pages with issues": "সতর্কতাসহ পৃষ্ঠা",
+  "Document {0}": "নথি {0}",
+  "Issue {0} of {1}": "{1}টি সতর্কতার মধ্যে {0} নম্বর সতর্কতা",
   "{0} pages": "{0} পৃষ্ঠা",
   "A silent error has no warning or only partial coverage. Scripted results cannot establish live accuracy.": "সতর্কতা না থাকলে বা ভুলের পুরো এলাকা চিহ্নিত না হলে ভুলটি অধরা হিসেবে গণনা করা হয়। এই সাজানো পরীক্ষায় আসল ব্যবহারের নির্ভুলতা জানা যায় না।",
   "A solid outline follows the selection. Blue dashes show linked word boxes. A field or cell can extend beyond its words.": "নির্বাচিত অংশে টানা রেখা থাকে। নীল ভাঙা রেখায় সংশ্লিষ্ট শব্দের সীমানা দেখা যায়। ঘর বা তথ্যের এলাকা শব্দের চেয়ে বড় হতে পারে।",

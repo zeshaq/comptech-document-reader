@@ -141,14 +141,17 @@
   }
 
   // Library and navigation. Search both titles without changing the open page.
+  const fold = s => s.normalize("NFC").toLowerCase();
+  function matchesTitle(entry, query) {
+    return Object.values(entry.title).some(name => fold(name).includes(query));
+  }
   function documents() {
     const list = get("documents");
     list.replaceChildren();
-    const fold = s => s.normalize("NFC").toLowerCase();
     const query = fold(get("find").value.trim());
     let count = 0;
     for (const entry of pack.documents) {
-      if (!Object.values(entry.title).some(name => fold(name).includes(query))) continue;
+      if (!matchesTitle(entry, query)) continue;
       const button = action("doc", () => {
         openPage(entry, 0);
         if (drawer.open) drawer.close();
@@ -232,14 +235,15 @@
     documents();
     get("find").focus();
   };
-  function openPage(entry, index) {
+  function openPage(entry, index, issueIndex) {
     if (!entry.pages[index]) return;
     doc = entry;
     page = doc.pages[index];
     indexPage();
     const difference = [...groups.fields, ...groups.tables].find(x => x.data.amount_check?.status === "differs");
-    state.tab = difference?.tab || tabs.find(tab => groups[tab].length) || "fields";
-    selected = difference || entries().find(x => x.links?.some(w => w.data.check?.status === "differs")) || entries()[0];
+    const issue = groups.issues[issueIndex];
+    state.tab = issue?.tab || difference?.tab || tabs.find(tab => groups[tab].length) || "fields";
+    selected = issue || difference || entries().find(x => x.links?.some(w => w.data.check?.status === "differs")) || entries()[0];
     state.zoom = "auto";
     viewport.scrollTo(0, 0);
     documents();
@@ -783,6 +787,96 @@
   info.addEventListener("close", () => {
     if (!info.open) get("infoBody").replaceChildren();
   });
+  // The list uses the displayed issues in document order. Neither the
+  // evaluator nor the title filter determines its counts or destinations.
+  const allPages = pack.documents.flatMap((entry, d) => entry.pages.map((p, i) => ({entry, d, p, i})));
+  const flagged = allPages.filter(({p}) => p.issues.length);
+  const issueCount = flagged.reduce((n, {p}) => n + p.issues.length, 0);
+  get("allIssueCount").textContent = issueCount;
+  get("allIssues").classList.toggle("hasIssues", issueCount > 0);
+
+  function goToIssue({entry, p, i}, index) {
+    info.close();
+    const search = get("find");
+    if (!matchesTitle(entry, fold(search.value.trim()))) search.value = "";
+    if (p === page) {
+      documents();
+      show("issues", groups.issues[index]);
+    } else {
+      openPage(entry, i, index);
+      selected.button.focus({preventScroll:true});
+    }
+    announce([label(doc.title), t("Page {0}", page.number),
+      t("Issue {0} of {1}", index + 1, page.issues.length), description(selected)].join(" · "));
+  }
+  function issueList() {
+    const buttons = [];
+    explain(t("All issues") + " · " + issueCount, out => {
+      if (!issueCount) {
+        out.append(make("p", "empty", t("No issues reported. A reading may still be wrong.")));
+        return;
+      }
+      const body = make("div", "issueList");
+      const summary = make("div", "issueSummary");
+      summary.append(make("b", "", t("Pages with issues") + " · " + flagged.length + " / " + allPages.length),
+        make("p", "", t("All documents. Several issues can refer to the same reading.")));
+      body.append(summary);
+      for (const group of flagged) {
+        const {entry, d, p} = group;
+        const section = make("section", "issueGroup");
+        const heading = make("h3");
+        const title = [t("Document {0}", d+1), label(entry.title), t("Page {0}", p.number)];
+        heading.append(make("small", "", title[0]), make("span", "", title[1]), make("small", "", title[2]));
+        section.append(heading);
+        const fields = new Map(p.fields.map(f => [f.id, label(f.label)]));
+        const cells = new Map();
+        for (const table of p.tables) {
+          for (const c of table.cells) {
+            const pos = t("Row {0}, column {1}", c.row+1, c.column+1);
+            const name = label(c.label);
+            cells.set(c.id, [label(table.label), name, ...(name === pos ? [] : [pos])].join(" · "));
+          }
+        }
+        p.issues.forEach((record, index) => {
+          const link = action("issueLink", () => goToIssue(group, index));
+          const text = make("span");
+          const line = record.refs[0]?.[0];
+          const owner = fields.get(record.field_id) || cells.get(record.cell_id) ||
+            (line !== undefined && record.refs.every(pair => pair[0] === line) ? t("Line {0}", line+1) : title[2]);
+          const where = record.box ? owner : owner + " · " + t("No position supplied");
+          const what = label(record.label);
+          text.append(make("span", "issueOwner", where), make("span", "issueTitle", what));
+          const number = buttons.length + 1;
+          link.append(make("span", "issueNumber", number), text, icon("right"));
+          link.setAttribute("aria-label",
+            [t("Issue {0} of {1}", number, issueCount), ...title, where, what].join(" · "));
+          if (selected?.data === record) link.setAttribute("aria-current", "true");
+          section.append(link);
+          buttons.push(link);
+        });
+        body.append(section);
+      }
+      out.append(body);
+      body.onkeydown = event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+        const at = buttons.indexOf(event.target);
+        const next = {ArrowUp:at-1, ArrowDown:at+1, Home:0, End:buttons.length-1}[event.key];
+        if (typeof next !== "number") return;
+        event.preventDefault();
+        buttons[Math.max(0, Math.min(buttons.length-1, next))].focus();
+      };
+    });
+    // The shared dialog can reopen before its previous close event.
+    // A previous issue near the end must not leave the first row offscreen.
+    get("infoBody").scrollTop = 0;
+    const active = buttons.find(row => row.hasAttribute("aria-current"));
+    (active || buttons[0])?.focus({preventScroll:true});
+    if (active) reveal(active, get("infoBody"));
+  }
+  get("allIssues").onclick = () => {
+    get("allIssues").focus({preventScroll:true});
+    issueList();
+  };
   get("about").onclick = () => explain(t("Run details"), out => {
     out.append(make("p", "note", t("Invented pages and scripted readings. No live model or uploads.")));
     facts(out, [["Document", label(doc.title)], ["Page", page.number], ["Reader", page.reader_version],
@@ -807,7 +901,7 @@
   get("keys").onclick = () => explain(t("Keyboard shortcuts"), out => {
     const rows = make("dl", "shortcutList");
     for (const [key, ...shortcuts] of [
-      ["Find a document","/"], ["Previous or next item","←","→"], ["First or last item","Home","End"],
+      ["Find a document","/"], ["All issues","I"], ["Previous or next item","←","→"], ["First or last item","Home","End"],
       ["Previous or next page","PgUp","PgDn"], ["Switch image","V"], ["Show outlines","B"],
       ["Zoom out or in","−","+"], ["Fit page","0"], ["Close","Esc"]]) {
       const dd = make("dd");
@@ -820,7 +914,7 @@
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
         event.isComposing || info.open || drawer.open || event.target === get("find")) return;
     const action = {
-      "/":browse, "0":() => zoom(null), "+":() => stepZoom(1.25), "=":() => stepZoom(1.25),
+      "/":browse, "i":issueList, "0":() => zoom(null), "+":() => stepZoom(1.25), "=":() => stepZoom(1.25),
       "-":() => stepZoom(.8), "v":() => switchImage(state.version === "copy" ? "source" : "copy"),
       "b":() => get("boxes").click(), "pagedown":() => stepPage(1), "pageup":() => stepPage(-1)
     }[event.key.toLowerCase()];
@@ -847,6 +941,8 @@
       if (el.dataset.hint) el.title = name;
     }
     get("find").placeholder = t("Find a document");
+    get("allIssues").setAttribute("aria-label", t("All issues") + " · " + issueCount);
+    get("allIssues").title = t("All issues") + " (I)";
     announce("");
   }
   get("language").onclick = () => {
