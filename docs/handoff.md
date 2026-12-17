@@ -52,8 +52,8 @@ billing behaviour remain unverified.
   historical 50% decision rule runs only in the archived scan experiment.
 - `9642efa` set Codex-only reviews. Independent Codex review of `e6e6170`
   passed 16 targeted tests and 2,000 overlap checks and found a decimal
-  rounding issue. `7fa15c4` fixed it and added a regression test. A final
-  independent check of this fix and plan closure remain open.
+  rounding issue. `7fa15c4` fixed it and added a regression test. Independent Codex
+  review cleared the fix and [closed the offline plan](plan-1.md#closure--17-december-2026).
 
 ## Evidence and data
 
@@ -107,8 +107,8 @@ billing behaviour remain unverified.
    Inventory drivers, GPUs, active jobs, CPU, memory, storage and networking
    read-only first. Two L40S cards per host is an assumption. OpenShift was
    unavailable at last report. No server configuration was changed.
-2. **While waiting**, review the final reader fix and finish the offline
-   checks. Follow [gateway development](gateway-development.md) for the
+2. **While waiting**, the reader review and offline checks are complete.
+   Follow [gateway development](gateway-development.md) for the
    next integration step. The gateway rejects inline images, metadata and
    hosted grants. The example configuration is local-only. Coordinate
    bounded PNG support, authentication, per-feature attribution, gateway

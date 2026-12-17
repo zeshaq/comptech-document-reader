@@ -23,6 +23,17 @@ The [lab reader](../reader/engine.py) sends no bearer token. It expects
 `x-request-id` when present. Live use needs an authenticated client and an
 agreed response contract. Changing the endpoint alone would fail.
 
+### Offline compatibility check · 17 December 2026
+
+With reader `7fa15c4` and gateway `bd35eb84c6`, we passed the decoded
+`reader.engine.payload` for `tests/fixtures/request.json` and the original
+copy version to `body_rules.check_body("chat", body)`. The full request
+failed on `metadata`. Removing that field in memory exposed the rejection
+of the inline PNG. Removing the image too left a text control that passed.
+These controls isolate two independent blockers. Keep both fields in the
+reader request. This check used no network and did not exercise authentication,
+model grants or call records.
+
 ## Lab configuration
 
 Mount the example read-only and set `COMPTECH_GW_SIGNIN_FILE` to its path.

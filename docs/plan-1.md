@@ -1,6 +1,6 @@
 # First build · Printed Bangla and English
 
-**Offline prototype under Codex review.** Prove that a printed page can travel through the reader and a local test gateway and come back as positioned words with confidences. The stand-in gives scripted answers. Real recognition accuracy remains unmeasured until an approved gateway and model are available.
+**Offline prototype complete.** Tests show that a printed page can travel through the reader and a local test gateway and come back as positioned words with confidences. The stand-in gives scripted answers. Real recognition accuracy remains unmeasured until an approved gateway and model are available.
 
 Start with one made-up PNG image per synchronous call. Use the original pixels by default and test the optional contrast-adjusted reading copy. Defer further enhancement, other formats, job orchestration, normalisation, fields, tables and handwriting. The [study](design.md) covers the wider service.
 
@@ -43,6 +43,22 @@ Run the suite in task 5. These named tests are starting points for reviewing eac
 4. Restrict logs to approved measurements and fixed outcomes. Exercise cleanup through cancellation and error paths for point 4.
 5. Add the scoring tests for point 7. Run the full suite with `python3 -m unittest discover -s tests -v`. Report the command and pass, failure, error and skip counts. Keep the fake results separate from any later model report.
 6. Run an independent Codex review of the plan and the finished step. Resolve findings and repeat affected tests before claiming completion. Live integration needs a separate check of identity, limits, call records and model output.
+
+## Closure · 17 December 2026
+
+Independent Codex review of the plan and implementation at `7fa15c4`
+(checked out at `cc77e00` with only handoff changes) found coverage for
+all nine criteria and no remaining blocker. The earlier review of `e6e6170`
+found that decimal rounding could move a score across a caller threshold.
+The fix rejects lossy conversions on lines and words and accepts equivalent
+decimal spellings.
+
+Both the implementation and independent review runs of
+`python3 -B -m unittest discover -s tests -v` passed 38 tests each with
+0 failures, 0 errors and 0 skips. The gateway answers were scripted.
+Separately, offline replay preserved 26 archived words across three printed
+pages and scan scoring reproduced 79 correct words out of 90 across four
+saved responses. Neither exercise measured live gateway performance.
 
 ## Assumptions and risks
 
