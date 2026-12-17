@@ -1,9 +1,26 @@
 # Comptech Document Reader
 
 A shared Bangla and English reading engine for digidoc and DataMesh.
-The offline HTTP prototype validates a synthetic page, sends either a
-whole page or individual line crops to a simulated gateway and checks the
-returned word evidence. Live OCR remains separate from the reader.
+The offline Reader can select a page from a text or scanned PDF, a JPEG
+photo or a multi-page TIFF. It also accepts a single greyscale PNG. The
+HTTP lab sends only a derived page or individual line crops to a simulated
+gateway and checks the returned word evidence. Live OCR remains separate.
+
+## Try PDF, JPEG and TIFF
+
+On the Linux lab machine, build the [five-page format comparison](docs/formats.md)
+with the installed Pillow, fonts and Poppler tools.
+
+```sh
+mkdir -p preview
+python3 -B -m trials.formats --preview preview/formats.html
+```
+
+Open `preview/formats.html` in a browser. Choose **JPEG** to compare the
+stored and upright positions of `০০৭`. Choose **PDF** or **TIFF** to see
+both pages in order. Use a new output path for each build. Omit the
+preview option to run the example entirely in memory. All pages are
+invented and the reference boxes come from the layouts.
 
 ## Explore the offline viewer
 
@@ -62,7 +79,7 @@ python3 trials/printed/score.py
 python3 -m trials.printed.replay
 ```
 
-The engine and printed scorer use the standard library. Viewer tests run
+The PNG engine and printed scorer use the standard library. Viewer tests run
 when the build dependencies above are present. Replay also needs Pillow.
 It starts a local reader and a stand-in gateway, submits three synthetic
 pages and closes both servers. It needs no API key. The numbers printed by
@@ -77,7 +94,7 @@ and [error](tests/fixtures/error.json) examples. The lab sends JSON to
 `POST /v1/read` with a fixture selector in `X-Test-Caller`. The selector
 is public test data and provides no authentication. Use loopback only.
 
-The lab accepts a metadata-free 8-bit greyscale PNG with one unfiltered image
+The PNG route accepts a metadata-free 8-bit greyscale PNG with one unfiltered image
 data chunk, up to 1 MiB and two million pixels. The deadline is at most two
 seconds. The simulated response supplies word text, position and confidence.
 The lab-2 reader preserves raw scores. Confidence values must be in [0, 1]
@@ -86,12 +103,18 @@ their decimal value. The reader rejects a reply that would lose precision. Remov
 before calling it. That field now triggers HTTP 400 before any gateway
 call. digidoc owns thresholds, review flags and acceptance decisions.
 
+The separate [document route](docs/formats.md#read-one-page-over-loopback)
+uses `POST /v1/read-document` for PDF, JPEG and TIFF. It selects one page
+and reports source boxes for each line and word. The Python interface also
+renders inclusive page ranges without a gateway.
+
 ## Next milestones
 
 - [Printed line plan](docs/plan-2.md) and [results on six new pages](bench/line_pages/README.md)
 - [Word positions on 12 unseen printed pages and sensitivity to uneven paper](docs/word-spacing.md)
 - [Roadmap for all 71 reader and shared features](docs/roadmap.md)
 - [Colour PNG conversion and workshop checks](docs/plan-6.md)
+- [Document rendering and source mapping checks](docs/plan-7.md)
 - [Gateway gaps and development configuration](docs/gateway-development.md)
 - [Signed offline gateway trial, with isolated credentials and scripted results](docs/plan-5.md)
 - [Caller responsibilities](docs/integration.md)
@@ -250,8 +273,9 @@ The two-second service deadline includes headers, upload and the gateway
 exchange. A shorter caller budget is checked from the start of the request
 once the body is available. On caller disconnect, including a TCP half-close,
 the reader closes its gateway connection. Only a real gateway and model
-server can confirm whether work and charges stop. The 1 MiB upload limit
-remains in force. A turned or contrast-adjusted PNG can compress less well,
+server can confirm whether work and charges stop. The 1 MiB limit applies to
+the PNG upload and to each rendered document page. A turned or
+contrast-adjusted PNG can compress less well,
 so its separate output limit is 2,008,192 bytes before base64 encoding.
 
 See the [offline evaluation guide](bench/evaluation.md) for separate

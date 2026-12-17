@@ -26,8 +26,8 @@ decoding the requested raster.
   rounding outwards. Source coordinates refer to the stored pixels.
 - Render both scanned and text PDFs from their visible page. Use the
   displayed crop box with the PDF rotation applied, up to 144 dpi. Bound
-  Poppler's reported page dimensions and the output pixel count before rendering. Report
-  the exact raster size and resolution. This displayed raster defines PDF
+  Poppler's reported page dimensions and the output pixel count before
+  rendering. Report the exact raster size and resolution. The display defines PDF
   source pixels. Do not extract hidden text or infer word evidence from it.
   Reject protected documents, invalid envelopes and decoder diagnostics.
 - Use the existing greyscale PNG limits of 4,096 per side, two million
@@ -174,3 +174,48 @@ before reading the body. Drop the upload before releasing its slot. The
 test gateway now bounds its own receipt when a 78–80 character caller
 ID would otherwise exceed the 80-character receipt limit. The Reader's
 ID rules stay unchanged.
+
+### Independent route correction check
+
+At `3982030` all 84 targeted tests passed. Six header cases were rejected
+before decoding. Call IDs of 77–80 characters worked and 81 was rejected.
+Five reads of page two produced three distinct PDF grids. All 34 line
+and word source boxes named the right page, accepted version and grid.
+The full system Python suite at this step passed 200 tests.
+
+## Step 3 example and measurements
+
+Run the [five-page comparison](formats.md#see-the-five-sample-pages).
+The fixtures are public development examples. Keep them separate from
+unseen OCR evaluation. The two TIFF frames matched both binary pages
+pixel for pixel. On the moon notice, 370 dark reference pixels in the
+chandrabindu above `চাঁদ` gave 370 matches for TIFF, 369 for JPEG and
+363 for scanned PDF. The comparison counted greyscale values below 128
+in the area [55, 119, 106, 142]. The PDF had 377 dark pixels in the union
+with the original. These observations use the system fonts, Pillow
+10.2 and Poppler 24.02 on the lab machine.
+
+The following are single synthetic observations during step 2.
+The Reader times include the scripted calls. The memory column is peak
+resident memory reported for the Python test process, which includes the
+fixture generator, HTTP client and both test servers. Child peak uses the operating system's
+maximum resident set size for children. This can include the parent's
+footprint at process creation. Results vary with data and host load.
+
+| Source | Reader time | Test process peak | Child peak | Scripted calls |
+| --- | ---: | ---: | ---: | ---: |
+| 16 MiB TIFF, 4,096 × 4,095 | 383 ms | 152,720 KiB | 152,720 KiB | 1 |
+| 24 million pixel JPEG, 6,000 × 4,000 | 380 ms | 126,800 KiB | 147,224 KiB | 1 |
+| PDF, page 32 of 32 | 85 ms | 40,240 KiB | 32,672 KiB | 1 |
+| Tilted TIFF with reserved padding | 633 ms | 59,568 KiB | 36,184 KiB | 19 |
+
+Run the optional browser check with installed Node, Playwright and Chromium.
+
+```sh
+node trials/formats/check.cjs preview/formats.html
+```
+
+The check exercised three formats at viewport widths of 320, 390, 820
+and 1,320 pixels, keyboard navigation and toggling the reference boxes.
+The HTML made no external requests. The two examples in the integration
+guide agreed on group `০০৮` at [651, 371, 742, 403] on TIFF page two.

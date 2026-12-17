@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Page formats · Comptech Document Reader</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f6;color:#192b2c;font:16px/1.55 "Segoe UI",Lato,Arial,"Noto Sans Bengali",sans-serif}
+header{border-bottom:1px solid #dae4e1;background:white}
+.brand,main{max-width:1230px;margin:auto;padding:0 clamp(16px,4vw,52px)}
+.brand{display:flex;align-items:center;gap:12px;height:72px;font-size:19px;letter-spacing:-.02em}
+.brand span{padding-left:16px;border-left:1px solid #ccd7d3;color:#465a57;font-size:16px}
+.brand small{margin-left:auto;font-size:14px;color:#116452;display:flex;align-items:center;gap:8px}
+.brand small:before{content:"";display:block;border-radius:50%;background:#198263;width:8px;height:8px}
+main{padding-block:clamp(26px,5vh,65px)}
+h1{font-size:clamp(30px,4vw,43px);line-height:1.18;letter-spacing:-.036em;margin:0}
+p{margin:.6em 0;color:#526864;max-width:75ch}
+fieldset{padding:0;margin:28px 0 0;border:none;min-width:0}
+legend,[type=radio]{position:absolute;clip-path:inset(100%);width:1px;height:1px;margin:0;overflow:hidden}
+label{cursor:pointer}
+[type=radio]+label{display:inline-block;background:white;padding:9px 22px;border:1px solid #c5d4cf;border-radius:8px;font-weight:650;color:#355651}
+[type=radio]:checked+label{background:#0b6756;border-color:#0b6756;color:white}
+[type=radio]:focus-visible+label,[type=checkbox]:focus-visible{outline:3px solid #3579b4;outline-offset:3px}
+.switch{display:flex;align-items:center;gap:8px;float:right;min-height:45px;font-size:15px}
+[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#0b6756;cursor:pointer}
+section{display:none;clear:both}
+#pdf:checked~.pdf,#jpeg:checked~.jpeg,#tiff:checked~.tiff{display:block}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:20px 0 6px}
+figure{border-radius:14px;overflow:hidden;border:1px solid #dce5e2;background:white;margin:0;box-shadow:0 3px 6px #15393206}
+figcaption,footer{display:flex;justify-content:space-between;align-items:center;padding:16px 19px;gap:6px;flex-wrap:wrap}
+strong{font-size:18px;letter-spacing:-.015em}
+figcaption span,footer{font-size:14px;color:#506661}
+footer{padding-block:12px;font-variant-numeric:tabular-nums}
+.mat{background:#e3ebe9;padding:4%;display:flex;align-items:center;justify-content:center}
+.sheet{width:100%;position:relative;box-shadow:0 3px 9px #17343218}
+.side{width:32.6531%}
+img{width:100%;height:auto;display:block}
+fieldset:has(#areas:checked) .sheet i{position:absolute;outline:2px solid #b66102;outline-offset:3px;background:#ffb94822}
+.note{font-size:14px;margin-top:24px;padding-top:16px;border-top:1px solid #d4e0db;max-width:none}
+@media(max-width:700px){
+ .brand{height:61px;font-size:17px;gap:8px}.brand small{font-size:13px}.brand span{display:none}
+ .pair{grid-template-columns:1fr;gap:14px;padding-top:12px}
+ [type=radio]+label{padding:9px 19px}.switch{float:none;margin-top:8px;min-height:34px}
+ fieldset{margin-top:22px}figcaption{padding:11px 14px}footer{padding:8px 14px}strong{font-size:16px}
+}
+</style>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+   <rect width="36" height="36" rx="10" fill="#106251"/>
+   <path d="M8 13V9q0-1 1-1h4m10 0h4q1 0 1 1v4M8 23v4q0 1 1 1h4m10 0h4q1 0 1-1v-4" fill="none" stroke="#aaf1c7" stroke-width="2.2" stroke-linecap="round"/>
+   <path d="M13 13h10m-10 5h10m-10 5h6" stroke="white" stroke-width="2.3" stroke-linecap="round"/>
+  </svg>
+  <b>Comptech</b><span>Document Reader</span><small>Offline lab</small>
+ </div>
+</header>
+<main>
+ <h1>Page rendering</h1>
+ <p>Follow the Moon watch notice through three file formats. Look for the mark above
+ <span lang="bn">চাঁদ</span> and both leading zeroes in <span lang="bn">০০৭</span>.</p>
+ <fieldset>
+  <legend>Choose a document format</legend>
+  <input type="radio" name="format" id="pdf" checked><label for="pdf">PDF</label>
+  <input type="radio" name="format" id="jpeg"><label for="jpeg">JPEG</label>
+  <input type="radio" name="format" id="tiff"><label for="tiff">TIFF</label>
+  <label class="switch"><input type="checkbox" id="areas" checked> Show reference boxes</label>
+  <section class="pdf" aria-label="Text and scanned PDF">
+   <div class="pair">$pdf</div>
+   <p>Reader rendered both PDF pages at 144 dpi. The second page contains a scan and an invisible text layer. Only visible marks appear here.</p>
+  </section>
+  <section class="jpeg" aria-label="Photo orientation">
+   <div class="pair">$jpeg</div>
+   <p>The camera tag calls for a 90° clockwise turn. The same two areas are marked on the stored photo and on the upright greyscale page.</p>
+  </section>
+  <section class="tiff" aria-label="Multi-page TIFF">
+   <div class="pair">$tiff</div>
+   <p>The two black and white scans use Group 4 fax compression. Reader preserved the order of groups <span lang="bn">০০৭</span> and <span lang="bn">০০৮</span>.</p>
+  </section>
+ </fieldset>
+ <p class="note">All pages are synthetic. The boxes come from the sample layouts. This check measures rendering and coordinate mapping without running OCR.</p>
+</main>
+</html>

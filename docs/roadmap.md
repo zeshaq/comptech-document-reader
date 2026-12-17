@@ -10,7 +10,7 @@ also needs a test in the calling product before that product can release it.
 
 | Work | Status | Next evidence |
 | --- | --- | --- |
-| 1. Printed reading | [Scan lab](plan-4.md) and [colour PNG conversion](plan-6.md) checked offline | [Compare Qwen and Tesseract](#qualify-the-models), [verify each word](#verify-each-word) and extend format coverage |
+| 1. Printed reading | [Scan lab](plan-4.md), [colour PNG](plan-6.md) and [PDF, JPEG and multi-page TIFF](formats.md) checked offline | [Compare Qwen and Tesseract](#qualify-the-models), [verify each word](#verify-each-word) and measure accuracy by format on unseen layouts |
 | [Reader interface](ui.md) | 16 synthetic examples in English and Bangla, including colour conversion, scan correction and two saved text-only runs | Check accessibility on physical devices and test the [screen handoff](ui-handoff.md) in each product |
 | Gateway | [Signed local trial](plan-5.md) linked both callers to receipts and tested whole pages and 28 crops | Test a [dedicated Reader budget](#test-the-gateway-budget) and verify a separate private vision service |
 | 2. Caller integration | [Screen examples and acceptance cases](ui-handoff.md) prepared for both teams | Prove each caller's identity, access and record handling before enabling reads |
@@ -42,6 +42,12 @@ still depends on the gateway and verified model evidence.
   It preserved 587 of 648 labelled marks in the corresponding word
   regions. These are image measurements. Check real model readings and
   positions independently.
+- **Document formats.** The [document lab](plan-7.md) renders text and
+  scanned PDFs, corrects JPEG orientation and selects TIFF pages in
+  order. It maps line and word evidence to source pixels. The
+  [five-page comparison](formats.md) shows one small Bangla mark across
+  three formats. This tests the renderer. The gateway replies in the
+  transport tests are scripted.
 
 **Hosted application calls are blocked.** Every model used by the reader,
 including custom models, must go through Comptech AI Gateway. The local
@@ -124,8 +130,9 @@ alone cannot satisfy this contract.
 Match words one to one. Count a word only if both its text and position
 are correct. Divide by all reference words, including those on failed
 pages. Report extra words, missing pages and changes to scripts, digits,
-dates and amounts separately. Extend image decoding and script detection
-to JPEG photos, multi-page TIFF and scanned and text PDFs in parallel.
+dates and amounts separately. Run the [format checks](formats.md) before
+scoring. Measure script detection on unseen JPEG photos, multi-page TIFFs
+and scanned and text PDFs. Keep the published examples out of the holdout.
 
 ### Test the gateway budget
 

@@ -11,6 +11,9 @@ The reader can compare coded and printed content on the same identity document. 
 DataMesh keeps originals, stores text in governed tables, controls sensitivity and access, and filters search by permission before ranking. Each platform retains its own results. The reader keeps no documents, text or results after answering.
 
 See the [product screen handoff](ui-handoff.md) for an example, coordinate mapping and checks to run in both callers.
+The [offline document lab](formats.md) demonstrates how to select a page
+and trace each word through preparation to stored image pixels or the
+displayed PDF page. Its test caller selector provides no authentication.
 
 ## Request and reply
 
