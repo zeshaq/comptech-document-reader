@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from bench.fields import score, stage
 from reader import png
@@ -21,6 +22,75 @@ if IMAGES:
 
 def prediction(text, l=0, r=10, probability=.99):
     return dict(text=text, score=probability, box=[l, 0, r, 10])
+
+
+def fixture_file(path, record):
+    data = json.dumps(record, sort_keys=True).encode()+b"\n"
+    path.write_bytes(data)
+    return sha256(data).hexdigest()
+
+
+class FieldReceiptTests(unittest.TestCase):
+    """Exercise the file contract with small independent test doubles."""
+
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        lock = self.root/"numbers42"
+        lock.mkdir()
+        models = {tag: dict(model_sha256=sha256(tag.encode()).hexdigest(), stage="test", training_scripts={})
+                  for tag in score.TAGS}
+        pin = fixture_file(lock/"models.lock", dict(models=models))
+        self.enterContext(patch.object(score, "LOCK", pin))
+        self.folder = self.root/(stage.STAGE+"-runs")
+        self.folder.mkdir(mode=0o700)
+        self.index = dict(version="reader-fields43-v1", lock_sha256=pin, input_sha256="invented",
+                          script_sha256=score.SCRIPTS["read_fields.py"], runs=[])
+        for mode, tag in score.PAIRS:
+            path = self.folder/mode/tag
+            path.mkdir(mode=0o700, parents=True)
+            raw = fixture_file(path/"predictions.jsonl", {"words": []})
+            summary = dict(mode=mode, tag=tag, score_kind="ctc", input_sha256="invented",
+                           script_sha256=self.index["script_sha256"], scripts=score.SCRIPTS,
+                           predictions_sha256=raw, seed=1217, batch=32, n=stage.COUNT, rgb=0,
+                           matmul_tf32=False, cudnn_tf32=True, cudnn_benchmark=False,
+                           torch="2.8.0+cu128", cuda="12.8", gpu_name="NVIDIA L40S", **models[tag])
+            pin = fixture_file(path/"summary.json", summary)
+            self.index["runs"].append(dict(mode=mode, tag=tag, predictions_sha256=raw, summary_sha256=pin))
+
+    def collect(self, **changes):
+        digest = fixture_file(self.folder/"index.json", dict(self.index, **changes))
+        return score.runs(self.root, "invented", digest)
+
+    def test_missing_duplicate_unknown_and_wrong_input(self):
+        rows = self.index["runs"]
+        self.assertEqual(set(self.collect(runs=rows[::-1])[0]), set(score.PAIRS))
+        for altered in (rows[1:], rows+[rows[0]], [dict(rows[0], tag="other"), *rows[1:]],
+                        [dict(rows[0], mode="field"), *rows[1:]]):
+            with self.assertRaises(ValueError):
+                self.collect(runs=altered)
+        for key in ("input_sha256", "lock_sha256", "script_sha256", "version"):
+            with self.assertRaises(ValueError):
+                self.collect(**{key: "different"})
+        with self.assertRaises(ValueError):
+            score.runs(self.root, "invented", "0"*64)
+
+    def test_swapped_summaries_changed_engine_and_changed_predictions(self):
+        row = self.index["runs"][0]
+        path = self.folder/row["mode"]/row["tag"]
+        summary = json.loads((path/"summary.json").read_bytes())
+        for changes in (dict(mode="field"), dict(tag=score.TAGS[1]), dict(model_sha256="changed"),
+                        dict(scripts={}), dict(score_kind="test"), dict(cudnn_benchmark=0),
+                        dict(n=stage.COUNT-1), dict(rgb=1), dict(input_sha256="changed")):
+            row["summary_sha256"] = fixture_file(path/"summary.json", dict(summary, **changes))
+            with self.assertRaises(ValueError):
+                self.collect()
+        row["summary_sha256"] = fixture_file(path/"summary.json", summary)
+        self.collect()
+        fixture_file(path/"predictions.jsonl", {"words": [prediction("17")]})
+        with self.assertRaises(ValueError):
+            self.collect()
 
 
 class FieldScoreTests(unittest.TestCase):

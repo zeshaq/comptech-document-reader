@@ -97,3 +97,29 @@ symbols. Distinguish a compressed region from a recognition error.
 Sample from decimal keys whose first digest byte is at least 192.
 Exclude the earlier labels, training keys and generator smoke example
 before admission. Keep the single-field and two-code counts separate.
+
+## Step 1 review and input freeze
+
+The independent reviewer examined `eed69f5` in a clean archive.
+All nine targeted tests passed, or seven with two optional image
+tests skipped under the standard library alone. The reviewer reproduced
+the complete [study and manifest hashes](../bench/fields/#reproduce)
+and all 4,352 images byte for byte. They verified 384 fresh decimal
+keys, 128 family and style combinations, 256 groups of 16 single-value
+fields, 544 page hashes and 2,176 pixel-identical pairs of full-page
+and separate-tile JPEG captures. Both script orders occur in the
+two-code controls but vary with size. Do not compare order effects.
+
+The second geometry implementation agreed in 3,600 cases. All 3,590
+changed right edges on nonempty regions failed validation. Every one
+of the 46,080 possible region sizes gave the expected frame count.
+Across the 4,096 positive whole extents, 225 required compression,
+309 used 64 frames and even the shortest margin left 25 spare frames.
+These are geometric properties of the inputs. Only the observer can
+establish recognition accuracy.
+
+Two further fixture tests challenge the run receipt and summaries
+with missing or duplicate runs, changed scripts, model, mode, settings
+and prediction bytes. All eleven tests passed with both installed
+Pillow versions. Nine passed without site packages and two skipped.
+The frozen inputs, observer and scoring code remained unchanged.

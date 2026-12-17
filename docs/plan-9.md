@@ -83,7 +83,9 @@ An independent documentation audit at `df1a91b` reproduced the
 decision digest and verified 270 table entries, 210 statements and
 denominators and 2,250 internal aggregate checks. Eight tests passed.
 The earlier review's distinct inputs and split-box overlaps were
-outside this aggregate replay. The reviewer also checked the
-Gateway test code. Clarify the rate limits, preserved receipts,
-dispatch record counts, revocation timing and separate response-size
-test in the [Gateway notes](gateway-development.md#isolated-budget-and-recovery-check).
+outside this aggregate replay. The reviewer checked the Gateway test
+code and confirmed the corrections at `3054748`. The
+[Gateway notes](gateway-development.md#isolated-budget-and-recovery-check)
+now distinguish limits from usage, preserved receipts from refusals
+and dispatch records from events. They record the revocation timing
+and identify the separate response-size test. The patch check passed.
