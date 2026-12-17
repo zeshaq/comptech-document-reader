@@ -71,3 +71,22 @@ subset of static non-interlaced images.
    including revisions, tests and limitations. Keep the existing viewport
    and engine checks passing. General uploads, colour management, JPEG,
    TIFF and PDF each need further work before deployment.
+
+## Independent plan review
+
+At `09635fb` seven layout tests passed. An independent probe covered
+600 synthetic PNGs, 26,640 pixels, six compressed-stream cases and
+both sides of the output limit. Pillow 10.2.0 disagreed on 90 low-bit
+greyscale transparency cases. Check those by hand, including keys
+before scaling. Test the single rounding step with RGBA (0, 0, 5, 128)
+which must give 127. Limit physical pixel densities to positive integers
+through 2³¹ − 1 for this subset. Count every chunk including empty ones.
+
+The largest reachable filtered image is 8,004,000 bytes at 500 × 4000.
+The reviewer's one-shot inflation probe peaked at about 16 MB of traced
+allocations. Measure the entire conversion separately. Require a finite
+monotonic deadline. Check after encoding and just before sending. Pass
+only the remaining time to the lab. Cancellation cannot undo a dispatch.
+The reviewer also rehearsed both callers with an in-memory stub using
+different invented pixels. All 16 crops and 96 boxes matched across
+four turns. This checked the previous engine without the new converter.
