@@ -60,3 +60,21 @@ finished step with revisions, findings and tests. Keep original trials,
 the model research, and the caller's acceptance policies separate.
 General number parsing, amounts, dates, handwriting and production
 accuracy remain open.
+
+## Independent plan reviews
+
+Two Codex reviewers checked `a600ef3`. The first checked 21 script
+cases, 2,000 glyph samples and a valid 1,600-word reply with overlapping
+boxes. Very small masks can coincide across digits. Use explicit digit
+ranges, distinct alternatives, minimum sizes and cumulative limits
+before copying pixels. Take the exact reading pixels already in memory.
+Keep the shared signed request validator strict. Separate an expired
+request from unavailable comparison tools.
+
+The second reviewer required independent geometry matching, all missed
+and extra readings and controls, false agreements, unsafe suggestions,
+distinct identifiers and repeated formats. See the [scoring rules](../bench/digits/).
+They sealed 52 other invented images with 102 comparisons, including
+21 JPEG conversions. Regeneration and visual checks passed. Manifest
+SHA-256 `020775f3e227cff0c62f3e315934420208e75851c903300d78e72febfd0aea69`.
+Keep that material separate until the comparison has been committed.
