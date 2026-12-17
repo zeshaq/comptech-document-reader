@@ -16,6 +16,17 @@ def _hex(value):
     return type(value) is str and re.fullmatch("[a-f0-9]{32}", value)
 
 
+def _same(actual, expected):
+    """JSON integer dimensions and indices cannot match booleans or floats."""
+    if type(actual) is not type(expected):
+        return False
+    if type(expected) is dict:
+        return actual.keys() == expected.keys() and all(_same(actual[k], v) for k, v in expected.items())
+    if type(expected) is list:
+        return len(actual) == len(expected) and all(map(_same, actual, expected))
+    return actual == expected
+
+
 def _grid(number, version):
     return dict(page=number, copy_version=version, coordinates="pixels-top-left")
 
@@ -42,9 +53,9 @@ class Frame:
             if self.raster:
                 raw = _grid(number, self.original["raster_version"])
                 src = _grid(number, self.original["copy_version"])
-                require(evidence["original_box"] == dict(raw, bounds=raster))
-                require(evidence["source_box"] == dict(src, bounds=stored,
-                                                       document_version=self.original["document_version"]))
+                require(_same(evidence["original_box"], dict(raw, bounds=raster)))
+                require(_same(evidence["source_box"], dict(src, bounds=stored,
+                                                          document_version=self.original["document_version"])))
             else:
                 require("source_box" not in evidence and "original_box" not in evidence)
         return dict(box=bounds, source_box=stored)
@@ -58,26 +69,38 @@ def _raster(doc, number, frame, page, nonce, digest):
                               orientation, w, h, frame["raster"])
     src = f"pdf-display-v1-144dpi-{w}x{h}" if pdf else "stored-v1"
     raw = f"{snapshot.conversion}-{nonce}"
-    require(page["page_count"] == len(doc.pages) and page["media_type"] == doc.media
+    require(_same(page["page_count"], len(doc.pages)) and page["media_type"] == doc.media
             and page["document_version"] == digest)
-    require(page["raster"] == dict(_grid(number, raw), width=w, height=h,
-                                   conversion=snapshot.conversion, image_base64=frame["raster"]))
+    require(_same(page["raster"], dict(_grid(number, raw), width=w, height=h,
+                                      conversion=snapshot.conversion, image_base64=frame["raster"])))
     expected = dict(_grid(number, src), width=frame["width"], height=frame["height"])
     if pdf:
-        expected.update(dpi=144, rotation=0, crop_box=[0, 0, w/2, h/2])
+        expected.update(dpi=144, rotation=0, crop_box=[0.0, 0.0, w/2, h/2])
     else:
         expected.update(orientation=orientation)
-    require(page["source"] == expected)
+    require(_same(page["source"], expected))
     return snapshot, src, raw
 
 
 def bind(doc, index, frame, exchange):
     """Return the verified frames, or None for a safe content-free failure."""
+    try:
+        return _bind(doc, index, frame, exchange)
+    except (AttributeError, IndexError, KeyError, TypeError, RecursionError):
+        raise ValueError("Malformed review trial record") from None
+
+
+def _bind(doc, index, frame, exchange):
     request, page, meta = exchange.request, exchange.response, exchange.metadata
     is_png = doc.media == "image/png"
     reader = engine.VERSION if is_png else document_lab.VERSION
     digest = sha256(doc.data).hexdigest()
-    require(type(index) is int and 0 <= index < len(doc.pages) and frame == source(doc, index))
+    require(type(index) is int and 0 <= index < len(doc.pages) and _same(frame, source(doc, index)))
+    wire = dict(request, image_base64="")
+    require("image_base64" not in request and wire.pop("check_digits") is True)
+    engine.validate_request(wire, document=not is_png)
+    require(_hex(request["idempotency_key"]) and request["timeout_ms"] == 2000
+            and type(exchange.status) is int and type(page["elapsed_ms"]) is int and page["elapsed_ms"] >= 0)
     require(type(request["page"]) is int and request["page"] == index+1
             and request["max_pages"] == len(doc.pages) and request["document_version"] == digest
             and request["media_type"] == doc.media and request["operation"] == "printed"
@@ -92,37 +115,56 @@ def bind(doc, index, frame, exchange):
     receipt = "rev-" + request["call_id"]
     if meta is not None:
         wanted = subset(request, *engine.IDENTITY, *engine.TRACE, "model_policy", "sensitivity")
-        require(meta == dict(wanted, reader_version=reader, copy_version=meta["copy_version"]))
+        angle = request["clockwise"]
+        version = layout.VERSION + (f"-cw{angle}" if angle else "")
+        if not is_png:
+            nonce = meta["copy_version"].rsplit("-", 1)[-1]
+            require(_hex(nonce))
+            version += "-" + nonce
+        require(_same(meta, dict(wanted, reader_version=reader, copy_version=version)))
     if "gateway_call_id" in page:
         require(meta is not None and page["gateway_call_id"] == receipt)
     if exchange.status != 200:
         code = page["error"]["code"]
+        if code in ("invalid_reply", "gateway_refused"):
+            require(meta is not None and page["gateway_call_id"] == receipt)
+        require(("page" in page) == (not is_png))
         require(page["status"] == "failure" and exchange.status == engine.ERRORS[code][0]
                 and page["error"] == dict(code=code, message=engine.ERRORS[code][1])
                 and page.keys() <= {"call_id", "correlation_id", "page", "reader_version",
                                     "gateway_call_id", "elapsed_ms", "status", "error"})
         return None
-    require(page["status"] == "success" and page["page"] == number
+    expected = {"reader_version", "call_id", "correlation_id", "page", "gateway_call_id", "status",
+                "copy_version", "lines", "model", "model_version", "usage", "reading_copy",
+                "alignment", "digit_checks", "elapsed_ms"}
+    if not is_png:
+        expected.update(("page_count", "document_version", "media_type", "source", "raster"))
+    require(page.keys() == expected and page["status"] == "success" and page["page"] == number
             and page["model"] == engine.MODEL and page["model_version"] == engine.MODEL_VERSION
             and meta is not None and page["gateway_call_id"] == receipt
-            and page["usage"] == USAGE and all(type(n) is int for n in page["usage"].values())
-            and "digit_checks" in page and page["lines"])
+            and _same(page["usage"], USAGE) and type(page["lines"]) is list and page["lines"])
     copy = layout.prepare(*png.decode(frame["raster"]), request["clockwise"])
     copy["page"] = number
     if is_png:
         require(number == 1 and not {"source", "raster", "document_version"} & page.keys())
         snapshot, src, raw = None, engine.COPY, engine.COPY
     else:
-        nonce = meta["copy_version"].rsplit("-", 1)[-1]
-        require(_hex(nonce))
         copy["copy_version"] += "-" + nonce
         snapshot, src, raw = _raster(doc, number, frame, page, nonce, digest)
-    require(page["reading_copy"] == copy and page["copy_version"] == copy["copy_version"]
+    require(_same(page["reading_copy"], copy) and page["copy_version"] == copy["copy_version"]
             and meta["copy_version"] == copy["copy_version"])
     original = dict(subset(frame, "width", "height", "image_base64", "sha256"),
                     document_version=digest, raster_version=raw, copy_version=src)
     grid = Frame(copy, original, snapshot)
+    keys = {"text", "confidence", "script", "box"}
+    if not is_png:
+        keys.update(("original_box", "source_box"))
+    boxes = []
     for line in page["lines"]:
-        for item in [line, *line["words"]]:
-            grid.positions(item["box"], evidence=item)
+        require(line.keys() == keys | {"words"} and type(line["words"]) is list and line["words"])
+        grid.positions(line["box"], evidence=line)
+        for word in line["words"]:
+            require(word.keys() == keys)
+            boxes.append(grid.positions(word["box"], evidence=word)["box"])
+    require(_same(page["alignment"], layout.compare(copy["regions"], boxes)))
     return grid

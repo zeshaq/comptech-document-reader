@@ -115,12 +115,12 @@ def build(*, faults=True, actions=None):
                     row, observed = _failure(key, frame, page), None
                 results.append(row)
                 records.append(_evidence(key, frame, exchange, grid, paper, observed))
-                assessments.append((key, paper, observed))
+                assessments.append((key, paper, observed, page))
     require(not actions and digest == roster_digest(roster))
     run = dict(version="pilot-v1", roster_sha256=digest, revision=_revision(results), pages=results)
     report = evaluate(roster, run)
     counts = report["total"]
-    checks = {key: audit.inspect(paper, observed) for key, paper, observed in assessments}
+    checks = {key: audit.inspect(paper, observed, page) for key, paper, observed, page in assessments}
     combined = Counter()
     for row in checks.values():
         combined.update(row)

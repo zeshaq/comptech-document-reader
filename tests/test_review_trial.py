@@ -5,6 +5,7 @@ from copy import deepcopy
 from hashlib import sha256
 from io import BytesIO, StringIO
 import json
+import os
 from pathlib import Path
 import socket
 from tempfile import TemporaryDirectory
@@ -16,11 +17,13 @@ from document_samples import IMAGES, PDF
 from reader import engine, server
 from reader.digit_shapes import FONTS, FONT_ROOT
 from trials.review.__main__ import main, publish
+from trials.review import audit
 from trials.review.binding import bind
 from trials.review.run import build
 from trials.review.samples import documents
 from trials.review.script import source
 from trials.review.transport import Exchange
+from trials.review.view import project
 
 if IMAGES:
     from PIL import Image, features
@@ -168,6 +171,7 @@ class ReviewTrial(unittest.TestCase):
 
     def test_failed_calls_retain_denominators_and_no_partial_results(self):
         bundle = guarded_build(faults=False, actions={"press-2": "stale", "bank-1": "refused"})
+        docs = list(documents())
         self.assertIsNone(bundle.review)
         for index, expected in [(1, "invalid_reply"), (2, "gateway_refused")]:
             row = bundle.run["pages"][index]
@@ -178,6 +182,29 @@ class ReviewTrial(unittest.TestCase):
             self.assertNotIn("observations", evidence)
             self.assertIn("gateway_call_id", evidence["response"])
             self.assertEqual(evidence["response"]["error"]["code"], expected)
+            doc = docs[0 if index == 1 else 1]
+            n = evidence["request"]["page"]-1
+            frame = source(doc, n)
+            original = Exchange(evidence["http_status"], evidence["request"],
+                                evidence["response"], evidence["metadata"])
+            for bad in ("receipt", "stale", "peer", "page", "partial"):
+                altered = deepcopy(original)
+                if bad == "receipt":
+                    del altered.response["gateway_call_id"]
+                elif bad == "stale":
+                    altered.metadata["copy_version"] = "old"
+                elif bad == "peer":
+                    del altered.response["gateway_call_id"]
+                    altered.metadata = None
+                elif bad == "page":
+                    if n:
+                        del altered.response["page"]
+                    else:
+                        altered.response["page"] = 1
+                else:
+                    altered.response["lines"] = []
+                with self.subTest(case=bad, index=index), self.assertRaises(ValueError):
+                    bind(doc, n, frame, altered)
         counts = bundle.report["total"]
         self.assertEqual((counts["pages"], counts["failed_pages"], counts["words"]), (6, 2, 227))
         self.assertEqual(counts["covered_numeric_errors"], 8)
@@ -203,11 +230,18 @@ class ReviewTrial(unittest.TestCase):
             bind(doc, 1, dict(frame, sha256="0"*64), clean)
         for path, wrong in [
                 (("request", "product"), "DataMesh"), (("metadata", "copy_version"), "old"),
+                (("request", "idempotency_key"), ""), (("response", "private"), True),
+                (("response", "elapsed_ms"), "0"), (("response", "page_count"), 2.0),
+                (("response", "raster", "page"), 2.0), (("response", "source", "height"), 1280.0),
                 (("response", "model_version"), "new"), (("response", "gateway_call_id"), "gw"),
                 (("response", "usage", "total_tokens"), 1), (("response", "correlation_id"), "bad"),
                 (("response", "source", "width"), 1), (("response", "document_version"), "old"),
                 (("response", "lines", 0, "source_box", "page"), 1),
-                (("response", "lines", 0, "words", 0, "source_box", "bounds", 0), 1)]:
+                (("response", "lines", 0, "words", 0, "source_box", "bounds", 0), 1),
+                (("response", "lines", 0, "source_box", "bounds", 0),
+                 float(clean.response["lines"][0]["source_box"]["bounds"][0])),
+                (("response", "alignment", "status"), "unknown"),
+                (("response", "lines", 0, "words", 0, "metadata"), "extra")]:
             copy = deepcopy(clean)
             obj = vars(copy)
             for key in path[:-1]:
@@ -215,6 +249,65 @@ class ReviewTrial(unittest.TestCase):
             obj[path[-1]] = wrong
             with self.subTest(path=path), self.assertRaises(ValueError):
                 bind(doc, 1, frame, copy)
+
+    def test_unboxed_issues_keep_distinct_line_numbers_without_assigning_coordinates(self):
+        doc = next(documents())
+        record = self.records[0]
+        x = Exchange(200, record["request"], record["response"], record["metadata"])
+        grid = bind(doc, 0, source(doc, 0), x)
+        observed = dict(record["observations"], issues=[
+            dict(code="line_conflict", refs=[], field_id=None, cell_id=None, box=None, line_index=i)
+            for i in (0, 1)])
+        view = project("press-1", x.response, observed, doc.pages[0].labels, grid)
+        for i, issue in enumerate(view["issues"], 1):
+            for name in issue["label"].values():
+                self.assertIn(str(i), name)
+            self.assertIsNone(issue["box"])
+            self.assertIsNone(issue["source_box"])
+        self.assertEqual(len(view["issues"]), 2)
+
+    def test_layout_credit_requires_actual_assignments_and_conversions(self):
+        paper = next(documents()).pages[0]
+        record = self.records[0]
+        observations = record["observations"]
+        extraction = observations["extraction"]
+        field = extraction["fields"][1]
+        cell = extraction["tables"][0]["cells"][7]
+        for target, change, count in (
+                (field, {"kind": "text"}, "exact_fields"),
+                (field["words"][0], {"word_index": 0}, "exact_fields"),
+                (field["box"], {"bounds": [0, 0, 1000, 1280]}, "exact_fields"),
+                (cell, {"kind": "text"}, "exact_cells"),
+                (cell, {"normalized": "999.99"}, "exact_cells"),
+                (cell["words"][0], {"line_index": 0}, "exact_cells")):
+            with patch.dict(target, change):
+                measured = audit.inspect(paper, observations, record["response"])
+                self.assertEqual(measured[count], self.bundle.structure["pages"]["press-1"][count]-1)
+                self.assertEqual((measured["exact_tables"], measured["located_cells"]), (1, 18))
+        with patch.dict(extraction, {"fields": extraction["fields"] + [field]}):
+            with self.assertRaises(ValueError):
+                audit.inspect(paper, observations, record["response"])
+
+    def test_failed_writes_do_not_replace_racing_targets_or_leave_partial_exports(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            data, html = root/"data", root/"view.html"
+            link = os.link
+            def interrupt(src, dest):
+                if dest.name == "report.json":
+                    raise OSError("full")
+                link(src, dest)
+            with patch("os.link", side_effect=interrupt), self.assertRaises(OSError):
+                publish(self.bundle, preview=html, export=data)
+            self.assertEqual(list(root.iterdir()), [])
+            def race(src, dest):
+                if dest == html:
+                    dest.write_text("Existing preview")
+                link(src, dest)
+            with patch("os.link", side_effect=race), self.assertRaises(FileExistsError):
+                publish(self.bundle, preview=html, export=data)
+            self.assertEqual(html.read_text(), "Existing preview")
+            self.assertFalse(data.exists())
 
     def test_export_hashes_safe_creation_and_repeatable_score(self):
         with TemporaryDirectory() as folder:

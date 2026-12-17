@@ -1,5 +1,6 @@
 """Generate the review example in memory. Write only to explicitly requested, new paths."""
 import argparse
+from contextlib import ExitStack
 from hashlib import sha256
 import json
 import os
@@ -15,11 +16,25 @@ def _json(data):
     return (json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode("utf-8")
 
 
-def _new(path, data):
+def _discard(path, created, *, directory=False):
+    """On a failed write remove only an unchanged name created in this call."""
+    try:
+        if os.path.samestat(path.lstat(), created):
+            if directory:
+                path.rmdir()
+            else:
+                path.unlink()
+    except OSError:
+        pass  # Preserve the original error and never recurse into an export.
+
+
+def _new(path, data, rollback):
     with NamedTemporaryFile(dir=path.parent) as staging:
         staging.write(data)
         staging.flush()
+        identity = os.fstat(staging.fileno())
         os.link(staging.name, path)  # No replacement, including symlinks.
+        rollback.callback(_discard, path, identity)
 
 
 def _check(preview, export):
@@ -36,18 +51,24 @@ def _check(preview, export):
 def publish(bundle, *, preview=None, export=None):
     _check(preview, export)
     html = None
-    if preview and bundle.review:
-        from ui.review import render
-        html = render(bundle.review).encode("utf-8")
-    if export:
-        payloads = {key+".json": _json(value) for key, value in vars(bundle).items() if value is not None}
-        hashes = {name: sha256(data).hexdigest() for name, data in payloads.items()}
-        export.mkdir(mode=0o700)
-        for name, data in payloads.items():
-            _new(export / name, data)
-        _new(export / "sha256.json", _json(hashes))
-    if html is not None:
-        _new(preview, html)
+    if bundle.review:
+        from ui.review import render, validate
+        if preview:
+            html = render(bundle.review).encode("utf-8")
+        else:
+            validate(bundle.review)
+    with ExitStack() as rollback:
+        if export:
+            payloads = {k+".json": _json(v) for k, v in vars(bundle).items() if v is not None}
+            hashes = {name: sha256(data).hexdigest() for name, data in payloads.items()}
+            export.mkdir(mode=0o700)
+            rollback.callback(_discard, export, export.lstat(), directory=True)
+            for name, data in payloads.items():
+                _new(export / name, data, rollback)
+            _new(export / "sha256.json", _json(hashes), rollback)
+        if html is not None:
+            _new(preview, html, rollback)
+        rollback.pop_all()
 
 
 def main(argv=None):

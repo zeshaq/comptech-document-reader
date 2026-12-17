@@ -40,7 +40,11 @@ def _issues(observed, frame):
         rank = priority.index(code) if code in priority else len(priority)
         if key not in seen or rank < seen[key][0]:
             row = subset(item, "code", "field_id", "cell_id", "refs")
-            seen[key] = (rank, dict(row, label=_TITLES.get(code, _GENERIC), **area))
+            title = _TITLES.get(code, _GENERIC)
+            if "line_index" in item:
+                n = item["line_index"]+1
+                title = label(f"Line {n} · {title['en']}", f"লাইন {n} · {title['bn']}")
+            seen[key] = (rank, dict(row, label=title, **area))
     return [row for rank, row in seen.values()]
 
 
