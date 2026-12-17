@@ -104,3 +104,13 @@ checks. The reviewer found ambiguous reference coordinates and lost focus
 at keyboard limits and after clearing search. The viewer now shows both
 sets of bounds with a coordinate system, focuses the selected word at
 either end, and restores focus after zoom limits and mobile search.
+
+Independent completion review of `fec1994` matched the built preview byte
+for byte. Five Python tests passed. Offline Chromium at 1440 × 900,
+390 × 844 and 320 × 568 checked 628 box placements and 13 text differences
+per size, including the search, keyboard, image, dialog, copy and privacy
+checks. The reviewer separately verified both coordinates and selection
+visibility for 1,570 word and image changes at five sizes, including the
+reported focus failures. Only the local file was requested. The full
+suite with the roadmap test passed 81 tests at `f92c094`. Other browser
+engines, screen readers and physical touch devices remain untested.

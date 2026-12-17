@@ -21,7 +21,7 @@ class RoadmapTests(unittest.TestCase):
             rows = [(row[0], row[2]) for row in table_rows(name) if FEATURE.fullmatch(row[0])]
             roles[name] = dict(rows)
             self.assertEqual(len(roles[name]), len(rows), f"Duplicated feature in {name}")
-            self.assertEqual(Counter(roles[name].values()), {"Reader":30, "both":41})
+            self.assertEqual(Counter(roles[name].values()), {"Reader": 30, "both": 41})
         expected = roles["CLAUDE.md"]
         self.assertEqual(expected, roles["docs/integration.md"])
         planned = {}
@@ -29,11 +29,16 @@ class RoadmapTests(unittest.TestCase):
         for row in table_rows("docs/roadmap.md"):
             if row[0] == "Owner":
                 owner = None
-            if row[0].startswith("Shared"):
+            elif row[0].startswith("Shared "):
                 owner = "both"
-            if row[0].startswith("Reader"):
+            elif row[0].startswith("Reader "):
                 owner = "Reader"
             for feature in FEATURE.findall(" ".join(row)):
                 self.assertNotIn(feature, planned, f"Duplicated milestone for {feature}")
-                planned[feature] = owner
+                if owner is None:
+                    self.assertIn(row[0], ("Reader", "Shared"))
+                    planned[feature] = "Reader" if row[0] == "Reader" else "both"
+                else:
+                    self.assertTrue(row[0].startswith("AIX-"))
+                    planned[feature] = owner
         self.assertEqual(planned, expected)

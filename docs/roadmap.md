@@ -231,3 +231,11 @@ Test offline operation, isolation under load and gateway failure. Record
 which configurations meet the agreed targets and which remain untested.
 Neither scripted timings nor a hosted feasibility trial establishes
 OpenShift capacity.
+
+## Allocation check
+
+Independent review of `f92c094` confirmed all 71 IDs, names, owners and
+responsibilities in the scope and contract, with each ID assigned exactly
+once. Milestones 1–8 cover 4, 2, 14, 6, 11, 11, 16 and 7 features. The
+roadmap test passed. It now also rejects misspelled owner cells instead
+of accidentally inheriting the previous row's allocation.
