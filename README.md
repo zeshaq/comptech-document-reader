@@ -6,6 +6,23 @@ photo or a multi-page TIFF. It also accepts a single greyscale PNG. The
 HTTP lab sends only a derived page or individual line crops to a simulated
 gateway and checks the returned word evidence. Live OCR remains separate.
 
+## Compare printed digits
+
+Try the [offline digit check](docs/digits.md). Choose a code on the
+invented book fair register to see its printed detail, scripted reading
+and any separate suggestion in English or Bangla. The first code shows
+why Bengali `৪` and English `8` can change an identifier's value.
+
+```sh
+mkdir -p preview
+python3 -B -m trials.digits --preview preview/digits.html
+```
+
+Open `preview/digits.html` locally. Building it requires the lab's
+Pillow, RAQM and Noto fonts. On either loopback route, the optional
+boolean `check_digits` requests the same comparison on a completed page.
+It leaves the OCR text, boxes and scores intact.
+
 ## Try PDF, JPEG and TIFF
 
 On the Linux lab machine, build the [five-page format comparison](docs/formats.md)
@@ -115,6 +132,7 @@ renders inclusive page ranges without a gateway.
 - [Roadmap for all 71 reader and shared features](docs/roadmap.md)
 - [Colour PNG conversion and workshop checks](docs/plan-6.md)
 - [Document rendering and source mapping checks](docs/plan-7.md)
+- [Printed digit comparison and independent review](docs/plan-8.md)
 - [Gateway gaps and development configuration](docs/gateway-development.md)
 - [Signed offline gateway trial, with isolated credentials and scripted results](docs/plan-5.md)
 - [Caller responsibilities](docs/integration.md)

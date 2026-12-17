@@ -120,3 +120,25 @@ pages timed out with receipts and no text. A local synchronization
 experiment avoided the duplicate builds. Guard one fixed reference
 set at a time and check cancellation before, during and after waiting.
 This changes scheduling only. Preserve the frozen samples and decisions.
+
+At `cea1a8c` the independent reviewer passed 105 targeted tests.
+The digit subset without optional packages passed 18 and skipped ten.
+Repeated concurrent pairs had exactly 168 cache misses for 168 sets.
+One-word pages took 804–817 ms cold. The 64-word pairs took
+1,473–1,534 ms cold and 746–761 ms warm. Four deliberately held
+deadlines and four client disconnects left receipts without partial
+evidence. No waiting request rendered a sample or released another
+request's lock. The two subsequent reads succeeded. These are local
+observations. The deadline still applies on slower machines.
+
+## Step 3 demonstration
+
+The [caller guide](digits.md) shows how to request the comparison,
+inspect one word and build a bilingual example. All seven synthetic
+codes, both languages and six browser widths passed offline checks for
+selection, crop, coordinates, highlighting, keyboard controls, score and
+evidence. The guided loopback example returned the scripted `১২৩`,
+score 0.91 and decimal string `123` with an inconclusive visual check.
+The full suite passed 233 tests on the primary installation, 232 with
+one exact regeneration skip on Pillow 13, and 182 with 51 optional
+skips under `python3 -B -S`.

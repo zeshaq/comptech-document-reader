@@ -14,6 +14,9 @@ See the [product screen handoff](ui-handoff.md) for an example, coordinate mappi
 The [offline document lab](formats.md) demonstrates how to select a page
 and trace each word through preparation to stored image pixels or the
 displayed PDF page. Its test caller selector provides no authentication.
+The optional [digit comparison](digits.md) links separate suggestions
+to the original words on either scripted route. A match does not confer
+acceptance. A caller must also account for inconclusive and omitted checks.
 
 ## Request and reply
 

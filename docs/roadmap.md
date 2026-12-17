@@ -10,7 +10,7 @@ also needs a test in the calling product before that product can release it.
 
 | Work | Status | Next evidence |
 | --- | --- | --- |
-| 1. Printed reading | [Scan lab](plan-4.md), [colour PNG](plan-6.md) and [PDF, JPEG and multi-page TIFF](formats.md) checked offline | [Compare Qwen and Tesseract](#qualify-the-models), [verify each word](#verify-each-word) and measure accuracy by format on unseen layouts |
+| 1. Printed reading | [Scan lab](plan-4.md), [colour PNG](plan-6.md), [PDF, JPEG and multi-page TIFF](formats.md) and [digit checks](digits.md) tested offline | [Compare Qwen and Tesseract](#qualify-the-models), [verify each word](#verify-each-word) and measure accuracy by format on unseen layouts |
 | [Reader interface](ui.md) | 16 synthetic examples in English and Bangla, including colour conversion, scan correction and two saved text-only runs | Check accessibility on physical devices and test the [screen handoff](ui-handoff.md) in each product |
 | Gateway | [Signed local trial](plan-5.md) linked both callers to receipts and tested whole pages and 28 crops | Test a [dedicated Reader budget](#test-the-gateway-budget) and verify a separate private vision service |
 | 2. Caller integration | [Screen examples and acceptance cases](ui-handoff.md) prepared for both teams | Prove each caller's identity, access and record handling before enabling reads |
@@ -48,6 +48,13 @@ still depends on the gateway and verified model evidence.
   [five-page comparison](formats.md) shows one small Bangla mark across
   three formats. This tests the renderer. The gateway replies in the
   transport tests are scripted.
+- **Printed digits.** On a [frozen retrospective replay](../bench/digits/),
+  the optional comparison suggested the correct alternative for 10 of
+  11 numeric errors across 128 renderings of 32 invented pages. One
+  error remained among 41 inconclusive checks. On separate controls it
+  helped 17 of 36 errors. Keep the original OCR and score. Check the
+  [ten frozen recognition runs](plan-9.md) with split and missing
+  numbers included before considering further changes.
 
 **Hosted application calls are blocked.** Every model used by the reader,
 including custom models, must go through Comptech AI Gateway. The local
