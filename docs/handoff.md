@@ -105,3 +105,27 @@ Resolve the Gateway billing restriction before relying on the full check
 suite. Keep Gateway PR #5 open until required checks and review are complete.
 Bengali AI's roadmap and session handoff are already on its `main` branch;
 its local checkout is clean.
+
+## 19 December 2026 status review
+
+[Reader PR #1](https://github.com/zeshaq/comptech-document-reader/pull/1)
+merged into `main` at `0486c93` and the local `main` was fast-forwarded.
+The [Gateway PR #5](https://github.com/zeshaq/comptech-ai-gateway/pull/5)
+review is done at `a1d594391c`. The tip comparison against Gateway `main`
+`07886659c9` shows only the isolated Comptech Reader CI workflow and its
+guide differ: 69 added lines, no code changes, so merging will not reapply
+Reader work. The workflow review found read-only permissions, a pinned
+checkout, the same-repository pull request guard and the isolated
+`gateway-ci` runner. No recorded review exists yet on the PR.
+
+Every GitHub-hosted Gateway check failed with the account billing message
+about failed payments or the spending limit. Only the account owner can
+resolve this in GitHub Billing and plans. The isolated runner checks
+passed twice with 1,412 passed and 157 skipped. Gateway `main` and
+`codex/reader-gateway` were fetched and the local Gateway `main`
+fast-forwarded to `07886659c9`.
+
+Next session: resolve the billing restriction, rerun the hosted checks and
+then record a review and merge Gateway PR #5 if they pass. The Gateway
+milestone after that is per-application quota recovery after restart,
+which needs Fable review at `xhigh` for limits and records changes.
