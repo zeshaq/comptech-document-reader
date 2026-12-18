@@ -41,6 +41,12 @@ customer document, Gateway deployment or product integration has been approved.
 
 ## Session start
 
+Use the [working agreement](../AGENTS.md), [acceptance cases](acceptance.md)
+and [recorded decisions](decisions.md). Reuse completed evidence for
+status questions. Keep the original text and suggested readings separate.
+To undo a local milestone, review its diff, use `git revert <commit>`
+on the feature branch and repeat the affected checks.
+
 In this repository, inspect `git status -sb` and `git log -5 --oneline`.
 The working tree has existing generated previews under `preview/amounts*`.
 They are intentionally ignored by Git and contain only synthetic examples.
