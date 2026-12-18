@@ -1,5 +1,26 @@
 # Document Reader session handoff
 
+## Resume here · 18 December 2026
+
+Use `codex/session-practices` for this checkpoint. It adds the working
+agreement, [acceptance cases](acceptance.md) and [review record](decisions.md)
+to `12561de`. The 13 focused digit tests passed again at closeout.
+The changes cover project settings and guidance. The Reader runtime
+is unchanged.
+
+**Next comparison.** Coordinate one set of new printed development
+pages with Bengali AI. Preserve the original and one matched JPEG
+copy per source. Check word positions, script, leading zeroes, nearby
+codes and warnings on correct amounts. Report complete pages and
+silent numeric errors separately. Keep these examples outside the
+release set. Use [the page budget check](roadmap.md#test-the-gateway-budget) before
+attempting any approved multi-crop trial.
+
+The [offline replay](https://github.com/zeshaq/comptech-bengali-ai/blob/main/results/READER-BUDGET103.md)
+preserved 768 lines per caller. Only 58 of 96 synthetic receipts were
+fully correct. The trial used simulated usage. It does not qualify a
+live model or either caller.
+
 ## Project status
 
 The offline bilingual Reader prototype supports scripted PDF, JPEG and
@@ -52,9 +73,34 @@ The working tree has existing generated previews under `preview/amounts*`.
 They are intentionally ignored by Git and contain only synthetic examples.
 Do not add credentials, raw OCR responses, weights or private source material.
 
-The Bengali AI model work is in the separate `codex/llm-evaluation` branch.
-Its [model operations guide](https://github.com/zeshaq/comptech-bengali-ai/blob/main/docs/MODEL-OPERATIONS.md)
-sets the evaluation and release responsibilities. The AI Gateway branch
-`codex/reader-gateway` documents the signed transport trial. Reader owns
+The three projects each have a `codex/session-practices` branch.
+Resume with the [Bengali AI handoff](https://github.com/zeshaq/comptech-bengali-ai/blob/codex/session-practices/docs/SESSION-HANDOFF.md)
+and [Gateway handoff](https://github.com/zeshaq/comptech-ai-gateway/blob/codex/session-practices/docs/comptech/session-handoff.md).
+Reader owns
 source preparation and evidence mapping. Bengali AI owns model evaluation.
 Gateway owns model access and accounting.
+
+## 18 December 2026 session close-out
+
+The low-usage Codex defaults and project working agreement are on
+`codex/session-practices`. The recorded review at `f4db451` covers 13
+digit checks and 27 documentation links. The branch has not been merged.
+
+Gateway's isolated `gateway-ci` runner ran the focused Comptech workflow
+successfully twice on commit `a1d594391c` (runs `50236507108` and
+`50236513983`; 1,412 passed, 157 skipped). The broader GitHub-hosted checks
+remain blocked by account billing. That workflow is a focused repository
+check, not the full upstream matrix. The Gateway handoff documents its
+remaining work and the runner boundaries.
+
+On ze-tower, Cloudflare WARP was connected and key-based SSH to GPU-0 and
+GPU-1 was verified through the private network. The SSH config also
+provides Cloudflare Access SSH aliases. Keep private network addresses,
+SSH keys and tokens out of Git; refer to ze-tower's local SSH config.
+
+Next session: review the Reader `codex/session-practices` pull request and
+the Gateway session handoff before choosing the next change. Resolve the
+Gateway billing restriction before relying on the full check suite. Keep
+the Gateway PR open until required checks and review are complete. Bengali
+AI's roadmap and session handoff are already on its `main` branch; its local
+checkout is clean.
