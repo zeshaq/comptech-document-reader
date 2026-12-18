@@ -98,9 +98,10 @@ GPU-1 was verified through the private network. The SSH config also
 provides Cloudflare Access SSH aliases. Keep private network addresses,
 SSH keys and tokens out of Git; refer to ze-tower's local SSH config.
 
-Next session: review the Reader `codex/session-practices` pull request and
-the Gateway session handoff before choosing the next change. Resolve the
-Gateway billing restriction before relying on the full check suite. Keep
-the Gateway PR open until required checks and review are complete. Bengali
-AI's roadmap and session handoff are already on its `main` branch; its local
-checkout is clean.
+Next session: review [Reader PR #1](https://github.com/zeshaq/comptech-document-reader/pull/1),
+[Gateway PR #5](https://github.com/zeshaq/comptech-ai-gateway/pull/5)
+and the [Gateway session handoff](https://github.com/zeshaq/comptech-ai-gateway/blob/codex/session-practices/docs/comptech/session-handoff.md).
+Resolve the Gateway billing restriction before relying on the full check
+suite. Keep Gateway PR #5 open until required checks and review are complete.
+Bengali AI's roadmap and session handoff are already on its `main` branch;
+its local checkout is clean.
