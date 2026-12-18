@@ -116,7 +116,8 @@ review is done at `a1d594391c`. The tip comparison against Gateway `main`
 guide differ: 69 added lines, no code changes, so merging will not reapply
 Reader work. The workflow review found read-only permissions, a pinned
 checkout, the same-repository pull request guard and the isolated
-`gateway-ci` runner. No recorded review exists yet on the PR.
+`gateway-ci` runner. The independent review is recorded below in this
+handoff; nothing has been posted on the PR itself.
 
 Every GitHub-hosted Gateway check failed with the account billing message
 about failed payments or the spending limit. Only the account owner can
@@ -125,7 +126,37 @@ passed twice with 1,412 passed and 157 skipped. Gateway `main` and
 `codex/reader-gateway` were fetched and the local Gateway `main`
 fast-forwarded to `07886659c9`.
 
-Next session: resolve the billing restriction, rerun the hosted checks and
-then record a review and merge Gateway PR #5 if they pass. The Gateway
-milestone after that is per-application quota recovery after restart,
-which needs Fable review at `xhigh` for limits and records changes.
+**Recheck after publication.** Making the three repositories public removed
+the billing blocker without an account change: hosted Actions is free on
+public repositories, and the failed runs started once rerun. After the
+rerun the smoke suite, CodeQL, the GitHub Actions Security Analysis and
+the PR title check passed. The remaining failures are pre-existing on
+`main` and were hidden while billing blocked every hosted job. The OSV
+scan reports upstream npm vulnerabilities in the dashboard and VS Code
+extension lockfiles and fails identically on `main`. The lint suite
+reports 13 Ruff PT011 errors in `tests/comptech/test_signin.py`, which the
+signed trial merge landed without the PR-only lint workflow ever running.
+The coverage guard reports `gateway/comptech/Dockerfile` and
+`Dockerfile.ubi` as built by no job and not allowlisted. The Cost map
+guard fails at startup on every recent branch, including non-Comptech
+ones. The unit matrix was still queued when this record was written.
+
+**Independent review recorded.** A Codex Sol low-effort read-only review
+of the effective 69-line diff at revision `a1d594391c` recommends request
+changes before treating the workflow as a merge gate. Unreviewed
+same-repository code executes on a persistent self-hosted runner; one
+counterexample tampers with the runner's `uv` so later pull requests
+report success without running pytest. The path filters omit `Makefile`,
+the setup action and shared modules, and fork pull requests skip every
+job, which counts as success for required checks. Verified safeguards:
+pinned checkout, read-only token permissions, no `pull_request_target`,
+no shell interpolation of pull request content, and pytest failures
+propagate. The documented network isolation reduces blast radius but is
+not a security boundary.
+
+Next session: read the unit matrix result, then decide whether to merge
+PR #5 with the pre-existing failures documented, or first fix the
+coverage allowlist, the Ruff violations and the runner-hardening
+findings. The Gateway milestone after that is per-application quota
+recovery after restart, which needs Fable review at `xhigh` for limits
+and records changes.
