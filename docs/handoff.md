@@ -84,7 +84,7 @@ Gateway owns model access and accounting.
 
 The low-usage Codex defaults and project working agreement are on
 `codex/session-practices`. The recorded review at `f4db451` covers 13
-digit checks and 27 documentation links. The branch has not been merged.
+digit checks and 27 documentation links. Reader PR #1 carries this work.
 
 Gateway's isolated `gateway-ci` runner ran the focused Comptech workflow
 successfully twice on commit `a1d594391c` (runs `50236507108` and
