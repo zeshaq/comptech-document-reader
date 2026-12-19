@@ -105,3 +105,58 @@ Resolve the Gateway billing restriction before relying on the full check
 suite. Keep Gateway PR #5 open until required checks and review are complete.
 Bengali AI's roadmap and session handoff are already on its `main` branch;
 its local checkout is clean.
+
+## 19 December 2026 status review
+
+[Reader PR #1](https://github.com/zeshaq/comptech-document-reader/pull/1)
+merged into `main` at `0486c93` and the local `main` was fast-forwarded.
+The [Gateway PR #5](https://github.com/zeshaq/comptech-ai-gateway/pull/5)
+review is done at `a1d594391c`. The tip comparison against Gateway `main`
+`07886659c9` shows only the isolated Comptech Reader CI workflow and its
+guide differ: 69 added lines, no code changes, so merging will not reapply
+Reader work. The workflow review found read-only permissions, a pinned
+checkout, the same-repository pull request guard and the isolated
+`gateway-ci` runner. The independent review is recorded below in this
+handoff; nothing has been posted on the PR itself.
+
+Every GitHub-hosted Gateway check failed with the account billing message
+about failed payments or the spending limit. Only the account owner can
+resolve this in GitHub Billing and plans. The isolated runner checks
+passed twice with 1,412 passed and 157 skipped. Gateway `main` and
+`codex/reader-gateway` were fetched and the local Gateway `main`
+fast-forwarded to `07886659c9`.
+
+**Recheck after publication.** Making the three repositories public removed
+the billing blocker without an account change: hosted Actions is free on
+public repositories, and the failed runs started once rerun. After the
+rerun the smoke suite, CodeQL, the GitHub Actions Security Analysis and
+the PR title check passed. The remaining failures are pre-existing on
+`main` and were hidden while billing blocked every hosted job. The OSV
+scan reports upstream npm vulnerabilities in the dashboard and VS Code
+extension lockfiles and fails identically on `main`. The lint suite
+reports 13 Ruff PT011 errors in `tests/comptech/test_signin.py`, which the
+signed trial merge landed without the PR-only lint workflow ever running.
+The coverage guard reports `gateway/comptech/Dockerfile` and
+`Dockerfile.ubi` as built by no job and not allowlisted. The Cost map
+guard fails at startup on every recent branch, including non-Comptech
+ones. The unit matrix was still queued when this record was written.
+
+**Independent review recorded.** A Codex Sol low-effort read-only review
+of the effective 69-line diff at revision `a1d594391c` recommends request
+changes before treating the workflow as a merge gate. Unreviewed
+same-repository code executes on a persistent self-hosted runner; one
+counterexample tampers with the runner's `uv` so later pull requests
+report success without running pytest. The path filters omit `Makefile`,
+the setup action and shared modules, and fork pull requests skip every
+job, which counts as success for required checks. Verified safeguards:
+pinned checkout, read-only token permissions, no `pull_request_target`,
+no shell interpolation of pull request content, and pytest failures
+propagate. The documented network isolation reduces blast radius but is
+not a security boundary.
+
+Next session: read the unit matrix result, then decide whether to merge
+PR #5 with the pre-existing failures documented, or first fix the
+coverage allowlist, the Ruff violations and the runner-hardening
+findings. The Gateway milestone after that is per-application quota
+recovery after restart, which needs Fable review at `xhigh` for limits
+and records changes.
